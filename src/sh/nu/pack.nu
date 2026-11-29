@@ -137,10 +137,10 @@ def --env packExists [manager: string, raw: string] {
     return false
   }
   match $manager {
-    # --non-interactive: an inherited tty (wut's own) would otherwise pass ghpm's isatty
+    # --non-interactive: an inherited tty (wut's own) would otherwise pass gitbin's isatty
     # check, letting an unresolved name fall through to an interactive search-and-pick prompt
     # mid-plan instead of just failing
-    ghpm => (packOk [ghpm info $name --non-interactive]),
+    gitbin => (packOk [gitbin info $name --non-interactive]),
     cargo => (packOk [cargo info $name]),
     uv => (packExistsPypi $name),
     # bun and pnpm are npm clients; jsr is deno's own registry, so it answers there first
@@ -334,7 +334,7 @@ def --env packInstalledDeno [name: string] {
 # it keeps its global installs as shim directories — so it answers through packDenoInstalled instead
 def packListCmd [manager: string] {
   match $manager {
-    ghpm => [ghpm list],
+    gitbin => [gitbin list],
     cargo => [cargo install --list],
     uv => [uv tool list],
     pnpm => [pnpm list --global],
@@ -416,7 +416,7 @@ def --env packInstalledCheck [manager: string, raw: string] {
     return false
   }
   match $manager {
-    ghpm => (packListedHas [ghpm list --long-names] $name { |l| $l | str trim }),
+    gitbin => (packListedHas [gitbin list --long-names] $name { |l| $l | str trim }),
     cargo => (packListedHas (packListCmd 'cargo') $name { |l| packListedHead $l }),
     uv => (packListedHas (packListCmd 'uv') $name { |l| packListedHead $l }),
     pnpm => (packNamesHas (packPnpmInstalled) $name),
@@ -471,7 +471,7 @@ def --env packRefresh [manager: string] {
   }
   $env.PACK_REFRESHED = ($done | append $key)
   match $manager {
-    ghpm => { packOp [ghpm pull] },
+    gitbin => { packOp [gitbin pull] },
     goup => { packOp [goup pull] },
     apk => { packOp [(packElevate 'apk') update] },
     apt => { packOp [(packElevate 'apt') update] },
@@ -622,7 +622,7 @@ def packNativeTrees [] {
 }
 
 # what kind of install a copy is, the way add orders its managers from the most portable: 0 for one in the home, as a
-# toolchain's own manager or an installer puts it (dotnetup's, goup's, rustup's, ghpm's, ~/.bun/bin), 1 for one a
+# toolchain's own manager or an installer puts it (dotnetup's, goup's, rustup's, gitbin's, ~/.bun/bin), 1 for one a
 # native manager keeps in its own tree, and 2 for the system's (/usr/bin, Program Files)
 def packCopyTier [dir: string] {
   if (packNativeTrees | any { |t| packUnder $dir $t }) {
@@ -797,7 +797,7 @@ def --env packCopiesApart [ids: list<string>] {
   $kept
 }
 
-# pull is a manager's refresh asked for by itself: its index, or for ghpm its repo sources and own tools. a go row is
+# pull is a manager's refresh asked for by itself: its index, or for gitbin its repo sources and own tools. a go row is
 # goup's to refresh, where the go is goup's
 def --env packPull [id: string] {
   let saved = (packCopyEnter $id)
@@ -842,7 +842,7 @@ def --env packClaimsAll [managers: list<string>, name: string] {
 }
 
 # add's search asks every manager rather than stopping at the first that has a name, since the first in wut's order is
-# not always the one wanted: ghpm has a github repo's release binary, go builds the same tool from source. a name only
+# not always the one wanted: gitbin has a github or gitlab repo's release binary, go builds the same tool from source. a name only
 # one manager has goes there; when any has several, every name under every manager that has it is a row of a second
 # pick, and each name goes to the first picked row for it. -y picks every row, which is wut's order again
 def --env packSearchPick [names: list<string>] {
@@ -911,7 +911,7 @@ def --env packCallManager [id: string] {
 
 def --env packCallBase [manager: string] {
   match $manager {
-    ghpm => { packGhpm }, cargo => { packCargo }, uv => { packUv }, pnpm => { packPnpm },
+    gitbin => { packGitbin }, cargo => { packCargo }, uv => { packUv }, pnpm => { packPnpm },
     dotnet => { packDotnet },
     bun => { packBun }, deno => { packDeno }, go => { packGo }, brew => { packBrew }, apk => { packApk },
     apt => { packApt }, dnf => { packDnf }, emerge => { packEmerge }, yay => { packPacman }, paru => { packPacman },
@@ -1408,7 +1408,7 @@ def --env packTermPlanRun [names_key: string] {
 
   # what a manager matched is kept twice: the terms, which its op is handed after the gate, and the lines of its
   # listing they matched, which are what the summary shows. a term starts a word rather than being a name, so the
-  # term itself is not something the manager has: `go` under ghpm is goup, and under winget it is goose game
+  # term itself is not something the manager has: `go` under gitbin is goup, and under winget it is goose game
   mut hits = {}
   mut entries = {}
   for m in $here {
@@ -1602,7 +1602,7 @@ def packSkip [declared: string, probe?: string] {
   )
 }
 
-# which ops want a manager's index refreshed first. ghpm states its own, narrower rule
+# which ops want a manager's index refreshed first. gitbin states its own, narrower rule
 def --env packRefreshForOp [manager: string] {
   if $env.PACK_OP in ['add', 'info', 'outdated', 'renew', 'sync'] {
     packRefresh $manager

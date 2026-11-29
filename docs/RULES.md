@@ -127,7 +127,7 @@ aliases:
 operation:
   add:
     manager:
-      ghpm:
+      gitbin:
         names:
           - nu
       pacman:
@@ -167,9 +167,9 @@ inside the file, one newline at the end.
 
 A group's managers are tried in one fixed order, whatever order its yaml lists them, and the first one this machine has
 wins. The yaml says which managers can serve the group and by what names; the order is not its to state, so no two
-groups can disagree about ghpm against brew. `script` is a key inside the flat `manager` map, not beside it: it is a
+groups can disagree about gitbin against brew. `script` is a key inside the flat `manager` map, not beside it: it is a
 project's own installer — the way in its docs call official, with a package manager the fallback — and takes the slot
-between the user managers and the system's. So ghpm or cargo serves a group before its script does, and its script
+between the user managers and the system's. So gitbin or cargo serves a group before its script does, and its script
 before any system manager; a group whose script is its only way in short of a system package (rustup, dotnetup) simply
 names no user manager. A yaml that also declared a tier could declare it wrongly (a system manager filed under `user:`
 silently never matched), so there is none.
@@ -180,7 +180,7 @@ numbered prompt's answer, not a flag's.
 That order is stated once, in `GROUP_ORDER` (`MANAGERS` with `script` in its slot), and loose names take `MANAGERS`:
 
 ```
-ghpm  pnpm  deno  bun  uv                  user space, no sudo: release binaries, js, scripting
+gitbin  pnpm  deno  bun  uv                user space, no sudo: release binaries, js, scripting
 dotnet  go  cargo                          user space, no sudo: the compiled stacks, nearest the system last
 script                                     what a group runs instead of a package
 brew  paru  yay  pacman                    darwin, then arch
@@ -204,7 +204,7 @@ Four axes decide it, applied in that order:
   for the narrower one first would install less than asked
 
 Alphabetical is not one of them. Sorting the list reads as an order without being one, and it put `choco` ahead of
-`winget` and `bun` ahead of `ghpm` for no reason anyone stated.
+`winget` and `bun` ahead of `gitbin` for no reason anyone stated.
 
 `paru`, `yay` and `pacman` are one manager as far as a machine is concerned, so the client collapses them to whichever
 of the three is here, in that order — see [PACK.md](PACK.md#the-pacman-family-is-one-manager). Declare the narrowest one
@@ -245,12 +245,12 @@ family dnf enables epel and crb before an add, since that is where a group's rpm
 ## Managed tool updates
 
 Wut manages updates for the tools its configuration covers. Disable each tool's automatic self-updater and update
-notifications where it supports doing so. Apply the same settings to portable, ghpm and system-package installations;
+notifications where it supports doing so. Apply the same settings to portable, gitbin and system-package installations;
 the update preference does not need installation-source detection or an unset-only default. Use a setup script to merge
 managed keys into settings the tool also writes, or file sync for a file the repo owns entirely.
 
 Explicit `wut pack sync` still updates tools through their owning managers or their own `sync` scripts. Keep that path
-distinction: a self-update command must not overwrite a binary ghpm or a system manager owns. Disabling background
+distinction: a self-update command must not overwrite a binary gitbin or a system manager owns. Disabling background
 updates and notices does not mean removing the explicit sync operation. If a tool's setting also prevents an explicit
 update, report that refusal rather than temporarily enabling its updater.
 
@@ -269,7 +269,7 @@ aliases:
 operation:
   add:
     manager:
-      ghpm:
+      gitbin:
         names:
           - nu
       pacman:
@@ -280,9 +280,9 @@ operation:
 `wut p f nushell`, `wut p add nushell` and `wut p rem nushell` now all reach this group, and `find` shows the alias in
 the heading (`shell/nu (nushell)`) so the match explains itself.
 
-Aliases are a lookup key only — never an install name. Each manager still gets exactly the `names` it declares, so ghpm
-and cargo keep asking for `nu` while pacman asks for `nushell`. That matters wherever the binary, the package and the
-group disagree: `rg` vs `ripgrep`, `nu` vs `nushell`.
+Aliases are a lookup key only — never an install name. Each manager still gets exactly the `names` it declares, so
+gitbin and cargo keep asking for `nu` while pacman asks for `nushell`. That matters wherever the binary, the package and
+the group disagree: `rg` vs `ripgrep`, `nu` vs `nushell`.
 
 **Naming:** a group is named for its binary, not its project — `code.yaml` with alias `vscode`, `7z.yaml` with alias
 `7zip`, `gpg.yaml` with alias `gnupg`. Aliases are listed sorted, and `find` shows them sorted.

@@ -693,7 +693,7 @@ Deno.test('nu / arch / sync (pinned)', async (t) => {
   const body = await (await runSrv(req(`/sh/nu/pack/sync?${PIN_ARCH}`))).text()
   await assertSnapshot(t, body)
   await checkSyntax('nu', body)
-  for (const fn of ['packGhpm', 'packCargo', 'packUv', 'packPnpm', 'packBun', 'packDeno', 'packPacman']) {
+  for (const fn of ['packGitbin', 'packCargo', 'packUv', 'packPnpm', 'packBun', 'packDeno', 'packPacman']) {
     assertEquals(body.includes(fn), true)
   }
 })
@@ -753,7 +753,7 @@ Deno.test('nu / arch / info (pinned, each manager its own name)', async (t) => {
   await assertSnapshot(t, body)
   await checkSyntax('nu', body)
   assertEquals(body.includes('"pacman":["nushell"]'), true)
-  assertEquals(body.includes('"ghpm":["nu"]'), true)
+  assertEquals(body.includes('"gitbin":["nu"]'), true)
   assertEquals(body.includes('$env.PACK_INFO_NAMES = [  ]'), true)
   const offered = managersOffered(body)
   assertEquals(offered.includes('pacman'), true)
@@ -793,8 +793,8 @@ Deno.test('nu / arch / add (pinned, by alias installs declared names)', async (t
   await checkSyntax('nu', body)
   assertEquals(body.includes("$env.PACK_ADD_NAMES = [ r#'nu'# ]"), true)
   assertEquals(body.includes("$env.PACK_ADD_NAMES = [ r#'nushell'# ]"), true)
-  // ghpm and cargo keep their own name for it, the alias is never handed to a manager
-  assertEquals(body.includes("$env.PACK_MANAGER = r#'ghpm'#"), true)
+  // gitbin and cargo keep their own name for it, the alias is never handed to a manager
+  assertEquals(body.includes("$env.PACK_MANAGER = r#'gitbin'#"), true)
 })
 Deno.test('nu / arch / rem (pinned, by alias)', async (t) => {
   const body = await (await runSrv(req(`/sh/nu/pack/rem/nushell?${PIN_ARCH}`))).text()
@@ -886,7 +886,7 @@ Deno.test('nu / arch / find (pinned, candidates travel to the client)', async (t
   await assertSnapshot(t, body)
   await checkSyntax('nu', body)
   assertEquals(
-    body.includes('"shell/nu":[{"manager":"ghpm","pkg":"nu"},{"manager":"cargo","pkg":"nu"}'),
+    body.includes('"shell/nu":[{"manager":"gitbin","pkg":"nu"},{"manager":"cargo","pkg":"nu"}'),
     true,
   )
 })
@@ -920,7 +920,7 @@ Deno.test('nu / arch / add (pinned, emits a plan and a dispatcher)', async (t) =
   assertEquals(body.includes('"name":"nu"'), true)
   assertEquals(body.includes('packPlanRun'), true)
   // no cascade of prompts any more
-  assertEquals(body.includes("input r#'use ghpm"), false)
+  assertEquals(body.includes("input r#'use gitbin"), false)
 })
 // each unit carries the cli name that produced it, so the client can fall that name through when no path works
 Deno.test('nu / arch / add (pinned, units carry their cli name)', async (t) => {

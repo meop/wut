@@ -35,11 +35,11 @@ export class PackCmd extends CmdBase implements Cmd {
 
 // every manager wut knows, in the order to prefer them. which of these a machine actually has is a question only
 // the client can answer, so there is no platform or distro map here to go stale
-// after ghpm, a project's own release binary, the user managers run from the furthest from the system to the closest:
+// after gitbin, a project's own release binary, the user managers run from the furthest from the system to the closest:
 // the js runtimes, then python, then the compiled ones, with cargo last since a rust tool is the nearest kin of what a
 // system installer ships. a dotnet would sit between python and go
 const PORTABLE_MANAGERS: Array<string> = [
-  'ghpm',
+  'gitbin',
   // ahead of deno and bun: it holds node for the packages it installs, and can hold bun and deno as well, where a
   // package bun installs runs on whatever node PATH finds
   'pnpm',
@@ -150,7 +150,7 @@ const ARM_OPS = ['add', 'info', 'list', 'outdated', 'remove', 'renew', 'sync', '
 // the managers with something to pull: an index, repo sources, or goup's own tools for a go that is goup's. the rest
 // fetch what they need when asked, so pulling them is nothing
 const PULL_MANAGERS = [
-  'ghpm',
+  'gitbin',
   'go',
   'brew',
   'paru',
@@ -346,7 +346,7 @@ function isGroupNamed(groupParts: Array<string>, content: unknown, query: string
 }
 
 // a group provides a manager when it goes by that manager's name, its own or an alias: lang/python is also uv, lang/node
-// pnpm, sys/manager/ghpm ghpm. it is a forecast, not a promise — the path that wins here may put down something else —
+// pnpm, sys/manager/gitbin gitbin. it is a forecast, not a promise — the path that wins here may put down something else —
 // so the client still checks the manager is there before a group waiting on it runs
 function groupProvides(groupParts: Array<string>, content: unknown): Array<string> {
   const own = groupParts.at(-1) ?? ''

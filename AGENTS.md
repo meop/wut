@@ -159,7 +159,7 @@ A blank line means the run has moved to the next step of its flow. Nothing else 
 - A step never ends itself with a blank line; the step after it asks for one.
 - `-y` answers a prompt without showing it; the prompt's blank line still comes, where the prompt would have been.
 
-The rule is the same, word for word, in golie, ghpm, goup, shire, wut and wut-config.
+The rule is the same, word for word, in golie, gitbin, goup, shire, wut and wut-config.
 
 Here: the steps are the probes, the listing, the gate table, its question, and the work the question lets through; each
 group's block in a listing is one too. A step prints its blank (`opPrint ''`) only once something has printed before it

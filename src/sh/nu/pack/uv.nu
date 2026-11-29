@@ -12,7 +12,7 @@ def --env packUvPythons [] {
   packUvListing | uniq-by key
 }
 
-# the links uv keeps in its bin dir, each a pin the way a ghpm name is: `python` follows the newest python there is,
+# the links uv keeps in its bin dir, each a pin the way a gitbin name is: `python` follows the newest python there is,
 # `python3` the newest 3, `python3.14` the newest 3.14, and one naming a patch stays on it (python.exe and the rest on
 # windows). uv lists each under the install it reaches, and a link it does not own is not listed at all
 def --env packUvLinks [listing: list<any>] {
@@ -63,7 +63,7 @@ def --env packUvHeld [] {
   packHeld
 }
 
-# a python uv holds is let go once nothing links to it, the way ghpm lets go of a release no pin is on. its links are
+# a python uv holds is let go once nothing links to it, the way gitbin lets go of a release no pin is on. its links are
 # the ones in uv's bin dir and the minor's own beside it in uv's python dir (cpython-3.14-...), which a venv uv made
 # runs through, so a patch `python upgrade` moved past is left with none. what a project's venv or a tool rests on is
 # not otherwise known, so a python that still has a link stays, however old: uv uninstalls it by hand

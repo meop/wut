@@ -73,7 +73,7 @@ def --env packGoupUpdate [] {
 }
 
 # goup keeps every archive it downloaded, and whatever a failed install left behind, until asked: its own tidy is the
-# only thing that lets them go, as ghpm's is
+# only thing that lets them go, as gitbin's is
 def --env packGoupTidy [] {
   if (which goup | is-not-empty) {
     packOp [goup tidy]

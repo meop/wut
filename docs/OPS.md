@@ -29,8 +29,8 @@ Each command has one client-side predicate for its half:
 
 Every predicate above reads PATH, and the PATH wut inherits is the calling shell's, as it was when that shell started. A
 tool installed since then — by an earlier run, or by this one — lands somewhere it may not reach yet: `~/.cargo/bin`
-after a first rustup, `~/.ghpm/bin` after ghpm bootstraps itself, brew's keg-only `opt` dirs. Answering "not here" for
-those, or asking for a new shell, would hand work back that wut can do itself.
+after a first rustup, `~/.gitbin/bin` after gitbin bootstraps itself, brew's keg-only `opt` dirs. Answering "not here"
+for those, or asking for a new shell, would hand work back that wut can do itself.
 
 wut already knows where such tools land: the env stage it deploys (the files `file` syncs into `~/.zsh/env`,
 `~/.pwsh/env`, `env.nu`) states every one, per platform and install approach, and adds each once it exists. So the
@@ -51,7 +51,7 @@ Order matters. The filter comes first so a machine with nothing installed is _to
 rather than asked a question whose answer changes nothing. And the ask is once, for the plan as a whole.
 
 `pack` and `virt` ask it as a numbered selection over the summary rather than a yes/no: empty takes everything, `0`
-quits, and `1 3` / `1,3` / `1-3` take a subset, in ghpm's syntax. The rows were already built and shown, so answering
+quits, and `1 3` / `1,3` / `1-3` take a subset, in gitbin's syntax. The rows were already built and shown, so answering
 them is cheaper than cancelling to re-run behind a filter flag — which is why neither command has one. `-y` takes
 everything. It answers wut's question only: a tool's own prompts are the tool's, and wut never answers them for the user
 (see [PACK.md](PACK.md)).

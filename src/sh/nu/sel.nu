@@ -1,4 +1,4 @@
-# ghpm's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
+# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
 # row fills says nothing, so it is left out: a plan of only loose names has no group to show
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = ($headers | enumerate | where { |h|

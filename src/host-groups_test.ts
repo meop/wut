@@ -8,7 +8,7 @@ Deno.test('named host groups resolve once for file, map, script and pack gates w
   const input = {
     files: { agent: { gate, maps: [{ in: 'private', gate }] } },
     scripts: { agent: { setup: { nu: gate } } },
-    pack: { operation: { add: { manager: { ghpm: { gate } } } } },
+    pack: { operation: { add: { manager: { gitbin: { gate } } } } },
   }
   const before = structuredClone(input)
   let loads = 0
@@ -20,7 +20,7 @@ Deno.test('named host groups resolve once for file, map, script and pack gates w
   assertEquals<unknown>(resolved.files.agent.gate, expected)
   assertEquals<unknown>(resolved.files.agent.maps[0].gate, expected)
   assertEquals<unknown>(resolved.scripts.agent.setup.nu, expected)
-  assertEquals<unknown>(resolved.pack.operation.add.manager.ghpm.gate, expected)
+  assertEquals<unknown>(resolved.pack.operation.add.manager.gitbin.gate, expected)
   assertEquals<unknown>(input, before)
   assertEquals<unknown>(loads, 1)
   for (const sys_host of ['stone', 'metal', 'work', 'stone-work', undefined]) {

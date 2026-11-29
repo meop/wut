@@ -156,7 +156,7 @@ Deno.test('getCfgFileLoad - loads pack config with an operation add map', async 
   const result = await getCfgFileLoad(['pack', 'shell', 'nu'], { extension: 'yaml' })
   assertEquals(result !== null, true)
   assertEquals(typeof result.operation, 'object')
-  assertEquals(typeof result.operation.add.manager.ghpm, 'object')
+  assertEquals(typeof result.operation.add.manager.gitbin, 'object')
 })
 
 Deno.test('getCfgFileLoad - non-existent file returns null', async () => {

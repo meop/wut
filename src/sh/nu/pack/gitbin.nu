@@ -1,11 +1,11 @@
-def --env packGhpm [] {
-  let cmd = 'ghpm'
+def --env packGitbin [] {
+  let cmd = 'gitbin'
   if (packSkip $cmd) {
     return
   }
 
 
-  if $env.PACK_OP in ['add', 'sync'] { packRefresh 'ghpm' }
+  if $env.PACK_OP in ['add', 'sync'] { packRefresh 'gitbin' }
 
   match $env.PACK_OP {
     add => {

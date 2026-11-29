@@ -787,7 +787,7 @@ def --env wutPathRefresh [] {
 
 wutPathRefresh
 
-# ghpm's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
+# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
 # row fills says nothing, so it is left out: a plan of only loose names has no group to show
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
@@ -1663,7 +1663,7 @@ wutPathRefresh
 
 \$env.FILE_FIND_PARTS = r#'zsh'#
 
-# ghpm's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
+# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
 # row fills says nothing, so it is left out: a plan of only loose names has no group to show
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
@@ -2539,7 +2539,7 @@ wutPathRefresh
 
 \$env.FILE_SYNC_PARTS = r#'zsh'#
 
-# ghpm's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
+# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
 # row fills says nothing, so it is left out: a plan of only loose names has no group to show
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
@@ -3424,7 +3424,7 @@ wutPathRefresh
 
 \$env.FILE_SYNC_PARTS = r#'nu'#
 
-# ghpm's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
+# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
 # row fills says nothing, so it is left out: a plan of only loose names has no group to show
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
@@ -4309,7 +4309,7 @@ wutPathRefresh
 
 \$env.FILE_SYNC_PARTS = r#'ssh'#
 
-# ghpm's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
+# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
 # row fills says nothing, so it is left out: a plan of only loose names has no group to show
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
@@ -5194,7 +5194,7 @@ wutPathRefresh
 
 \$env.FILE_OUTDATED_PARTS = r#'zsh'#
 
-# ghpm's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
+# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
 # row fills says nothing, so it is left out: a plan of only loose names has no group to show
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
@@ -6077,7 +6077,7 @@ wutPathRefresh
 
 \$env.FILE_LIST_PARTS = r#'zsh'#
 
-# ghpm's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
+# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
 # row fills says nothing, so it is left out: a plan of only loose names has no group to show
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
@@ -7342,7 +7342,7 @@ wutPathRefresh
 
 \$env.FILE_FIND_PARTS = r#'nu'#
 
-# ghpm's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
+# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
 # row fills says nothing, so it is left out: a plan of only loose names has no group to show
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
@@ -8218,7 +8218,7 @@ wutPathRefresh
 
 \$env.FILE_FIND_PARTS = r#'gitconfig'#
 
-# ghpm's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
+# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
 # row fills says nothing, so it is left out: a plan of only loose names has no group to show
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|

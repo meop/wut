@@ -6,7 +6,7 @@ How `pack add` and `pack remove` decide what to do, and when they ask.
 
 A group exists to state something the client cannot work out for itself:
 
-- **a naming difference between platforms** — `nu` on ghpm and cargo, `nushell` on pacman
+- **a naming difference between platforms** — `nu` on gitbin and cargo, `nushell` on pacman
 - **companions that ship separately** — `nodejs` plus `npm` on pacman, one package on brew
 - **its own scripts** — none named in it: the ones in the script directory of its name
 - **a place in a folder** — an optional companion of the group above it, or a tool of the same kind as its neighbours,
@@ -83,10 +83,10 @@ The server cannot know which managers exist on the machine, so it emits resolved
 - **Group rows** need no search when adding. The winner is the first manager that exists here, in that order, with names
   for this group. The yaml already stated what works; there is nothing to verify.
 - **Loose rows** need a search, because nothing has stated anything. Every manager is asked, not just until one claims
-  the name: the first in wut's order is not always the one wanted (ghpm has a github repo's release binary, go builds
-  the same tool from source). A name one manager claims goes there; when any name has several, each name under each
-  manager that claims it is a row of a second numbered pick (`packSearchPick`), and a name goes to the first row picked
-  for it. `-y` picks every row, which is wut's order again.
+  the name: the first in wut's order is not always the one wanted (gitbin has a github or gitlab repo's release binary,
+  go builds the same tool from source). A name one manager claims goes there; when any name has several, each name under
+  each manager that claims it is a row of a second numbered pick (`packSearchPick`), and a name goes to the first row
+  picked for it. `-y` picks every row, which is wut's order again.
 - A group with no manager on this machine is **config rot**: it blocks the run. Nothing installs, the row says so, and
   one yaml edit fixes it.
 - A loose name nothing can serve is a **typo**: it shows as unservable and the rest of the plan proceeds.
@@ -143,17 +143,17 @@ every check reads that and the tree stays the dump.
 
 Each manager answers the installed question the exact way it can: a query that succeeds or fails by exit code where one
 exists (`pacman --query`, `brew list --versions`, `dpkg-query`, `rpm --query`), and its own listing parsed to entry
-names where none does (`uv tool list`, `cargo install --list`, `ghpm list --long-names`). apt's answers come from dpkg,
-its listing too: a package removed with its config kept is still in dpkg's database, where `dpkg-query --show` finds it,
-so the check asks for its status and only `installed` counts; and apt's own listing warns a script that its output is
-for people. Adding asks `apt show`, whose exit code says whether any repo has the name. Parsing matters more than it
-looks: these listings hang detail off their entries — uv restates each tool as `- name` beneath it, cargo indents the
-binaries a crate installs — and reading that detail as an entry is how a check starts agreeing with everything. deno and
-go have no listing command at all. deno keeps a shim per install in its bin dir, and go keeps the one binary it built,
-which names the package and module it came from (`go version -m`) — so both answer by reading their bin dir. The user
-managers run from the furthest from the system to the closest — js, then python, then go, then cargo, whose rust tools
-are the nearest kin of what a system installer ships — and all of them ahead of the system installers, whose tools are
-older. `src/sh/nu/pack_test.ts` pins those formats against stub managers.
+names where none does (`uv tool list`, `cargo install --list`, `gitbin list --long-names`). apt's answers come from
+dpkg, its listing too: a package removed with its config kept is still in dpkg's database, where `dpkg-query --show`
+finds it, so the check asks for its status and only `installed` counts; and apt's own listing warns a script that its
+output is for people. Adding asks `apt show`, whose exit code says whether any repo has the name. Parsing matters more
+than it looks: these listings hang detail off their entries — uv restates each tool as `- name` beneath it, cargo
+indents the binaries a crate installs — and reading that detail as an entry is how a check starts agreeing with
+everything. deno and go have no listing command at all. deno keeps a shim per install in its bin dir, and go keeps the
+one binary it built, which names the package and module it came from (`go version -m`) — so both answer by reading their
+bin dir. The user managers run from the furthest from the system to the closest — js, then python, then go, then cargo,
+whose rust tools are the nearest kin of what a system installer ships — and all of them ahead of the system installers,
+whose tools are older. `src/sh/nu/pack_test.ts` pins those formats against stub managers.
 
 ## One decision
 
@@ -164,7 +164,7 @@ decision:
 pacman
   shell/zsh
     zsh, zsh-completions
-ghpm
+gitbin
   lang/goup
     goup
     then: goup/setup
@@ -175,21 +175,22 @@ ghpm
 manager   group                 package
 -------   -----                 -------
 1) pacman shell/zsh
-2) ghpm   lang/goup
-3) ghpm   lang/goup/golangci-lint
-4) ghpm                         bat
-5) ghpm                         fd
+2) gitbin lang/goup
+3) gitbin lang/goup/golangci-lint
+4) gitbin                       bat
+5) gitbin                       fd
 6) ?                            lazygit
 
 enter number(s) [empty=all] (0=quit | 1[,][-]6):
 ```
 
-Empty takes every row, `0` quits, and anything else is a selection in ghpm's syntax — `1 3`, `1,3`, `1-3`, or a mix. The
-summary is where what a row carries is listed — a group's packages and its `first:` and `then:` scripts — and the table
-never repeats it as a list, so a row stays one line however big the group ([OPS.md](OPS.md#filter-summarise-ask-once)).
+Empty takes every row, `0` quits, and anything else is a selection in gitbin's syntax — `1 3`, `1,3`, `1-3`, or a mix.
+The summary is where what a row carries is listed — a group's packages and its `first:` and `then:` scripts — and the
+table never repeats it as a list, so a row stays one line however big the group
+([OPS.md](OPS.md#filter-summarise-ask-once)).
 
 A row is a group rather than a manager because a folder brings its groups along: `wut p a go` is the toolchain in
-`lang/goup.yaml` and golangci-lint in `lang/goup/golangci-lint.yaml`, both served by ghpm, and a row per manager could
+`lang/goup.yaml` and golangci-lint in `lang/goup/golangci-lint.yaml`, both served by gitbin, and a row per manager could
 only take both or neither. A group's own packages are never split further — it states they go together, and a package
 wanted on its own is a group of its own. Each loose name is its own row, since nothing ties it to another, and so is
 each `?` name, add's names still to be searched for: picking one is picking that search. When add's search finds a name
@@ -214,10 +215,10 @@ The server emits the plan as data (`PACK_PLAN`) and the bodies behind ids in a g
 code and the plan stays data. The client picks each group's winner and resolves loose names with an exact per-manager
 check — `packExists` when adding, `packInstalled` when removing. Refreshes run before add's checks so the answers are
 current, once a run for each manager, so the install that follows does not refresh again; remove refreshes nothing,
-since a remote index has no bearing on what is already here. ghpm's pull also moves its own wedge to its latest, so it
-runs before a sync too, after ghpm has updated itself. `find`'s remaining names resolve the way add's do, every manager
-asked (`packClaimsAll`), just after its own gate rather than add's, and each is listed under every manager that has it.
-They answer to a `?` row so they can be taken or left like any manager.
+since a remote index has no bearing on what is already here. gitbin's pull also moves its own wedge to its latest, so it
+runs before a sync too, after gitbin has updated itself. `find`'s remaining names resolve the way add's do, every
+manager asked (`packClaimsAll`), just after its own gate rather than add's, and each is listed under every manager that
+has it. They answer to a `?` row so they can be taken or left like any manager.
 
 `tidy`, `info` and a bare `sync` have no per-package decision to make — the only question is which managers this run
 touches — so they share a plainer plan, `packManagerPlanRun`, whose rows are just the managers present. A `sync` given
@@ -298,8 +299,8 @@ rather than be a whole name ([COMMANDS.md](COMMANDS.md)). The listing the check 
 dump prints, so the answer before the gate and the output after it cannot drift.
 
 What the summary shows under each manager is the lines of its listing that matched, and the table is a row per such
-manager. It is never the term: a term that starts a word is not a name, so `wut p l go` finds `goup` under ghpm, `gopls`
-under go and `Goose Game` under winget, and showing `go` under all three said each had a package called go.
+manager. It is never the term: a term that starts a word is not a name, so `wut p l go` finds `goup` under gitbin,
+`gopls` under go and `Goose Game` under winget, and showing `go` under all three said each had a package called go.
 
 ## The pacman family is one manager
 
@@ -332,13 +333,14 @@ answer is an exit code and the output would bury the plan:
 ```
 http get https://registry.npmjs.org/ripgrep-x
 cargo info ripgrep-x
-ghpm search ripgrep-x
+gitbin search ripgrep-x
 pacman --sync --info ripgrep-x
 no manager had: ripgrep-x
 ```
 
-Two managers answer fuzzily and need reading rather than an exit code: `ghpm search` always exits 0, so the name column
-decides, and npm and jsr are checked by name (`registry.npmjs.org/<name>`) rather than through their search endpoints.
+Two managers answer fuzzily and need reading rather than an exit code: `gitbin search` always exits 0, so the name
+column decides, and npm and jsr are checked by name (`registry.npmjs.org/<name>`) rather than through their search
+endpoints.
 
 ## A group's own scripts
 
@@ -367,14 +369,14 @@ way it answers for every manager.
 
 ## Pull and renew
 
-`pull` is a manager's refresh asked for by itself: apt's and dnf's indexes, brew's and pacman's databases, ghpm's repo
+`pull` is a manager's refresh asked for by itself: apt's and dnf's indexes, brew's and pacman's databases, gitbin's repo
 sources and its own wedge, goup's tools for a go that is goup's. It has the plain manager table, like `tidy`, offering
 only the managers with something to pull. The refreshes add, info, outdated, renew and sync run first are the same ones,
 so a pull just before one of them makes that run's refresh a no op.
 
 `renew` installs again what a manager already holds, at the version it holds: `pacman --sync` without `--needed`,
 `apt
-install --reinstall`, `brew reinstall`, `ghpm renew`. It asks remove's question, who already has this, so a name
+install --reinstall`, `brew reinstall`, `gitbin renew`. It asks remove's question, who already has this, so a name
 goes only to a manager holding it, and a manager offers it only where that manager's file has a `renew` arm: the ones
 that cannot put a package back in place (deno, bun, pnpm, go, dotnet, nix) are not a choice. It takes names, as add and
 remove do. A group's own scripts and files are not part of it: a renew puts the package back, and a sync is what writes
@@ -405,12 +407,12 @@ it. The plan is resolved before anything installs, so without more it would find
 with pnpm and node but no node-gyp.
 
 A group **provides** a manager when it goes by that manager's name, its own or an alias: `lang/pnpm` is pnpm, `lang/uv`
-uv, `lang/rustup` also `cargo`, `lang/goup` also `go`, `sys/manager/ghpm` ghpm. The server states it on the unit
+uv, `lang/rustup` also `cargo`, `lang/goup` also `go`, `sys/manager/gitbin` gitbin. The server states it on the unit
 (`provides`), and when a group's managers are not here, one another picked group provides counts as here for the plan.
 The group is planned under that manager, and the summary says what it waits for:
 
 ```
-ghpm
+gitbin
   lang/pnpm
     pnpm
     then: pnpm/setup
@@ -420,8 +422,8 @@ pnpm
     after: lang/pnpm
 
 manager group
-1) ghpm lang/pnpm
-2) pnpm lang/pnpm/node-gyp
+1) gitbin lang/pnpm
+2) pnpm   lang/pnpm/node-gyp
 ```
 
 The table is unchanged — one row per group, one prompt — since this is only a matter of order. The run goes a stage at a
@@ -433,7 +435,7 @@ node-gyp goes while pnpm is still there to take it out; sync walks them forwards
 Providing is a forecast, not a promise: the install that wins `lang/pnpm` might fail. So a group that waited is checked
 again when its stage comes. If its manager is there, it runs; if not, the next manager its yaml lists that is here now
 runs instead, and the run says so (`node-gyp: pnpm is
-not here, using ghpm`); with none left it is skipped, and says
+not here, using gitbin`); with none left it is skipped, and says
 that. Nothing is added to a run that was not asked for — `wut p a node-gyp` alone on a machine without pnpm does not
 install pnpm to serve it.
 
@@ -445,14 +447,14 @@ second pick for loose names is the one place a method is chosen, since no yaml s
 A tool installed by its own installer — the group's own `add` script — is held by no manager, so no manager's sync would
 reach it. Its group's own `sync` script updates it, running the binary at the path that installer put it at, never
 whatever the name resolves to on PATH: the name can resolve to another manager's copy, and `deno upgrade` run against
-ghpm's deno overwrites a file ghpm owns. The script is gated with `has_path` on that file, so the check is a file
+gitbin's deno overwrites a file gitbin owns. The script is gated with `has_path` on that file, so the check is a file
 existing at a known path — no command runs to answer it, and it reads the same on every platform. A bare sync offers
 every group's own `sync` script whose gates are met here; a named sync treats it as one more place the name can be held.
 
-A group that provides a manager — ghpm, uv, deno, bun, pnpm, and goup's go and dotnetup's dotnet — has its `sync` script
-run right before that manager's sync, in that manager's row, so it syncs as its newest self: picking the manager's row
-is what lets it run. The copy it runs before is the one whose dir holds the file the script is gated on. The rest run at
-the `script` row, after every manager, which is offered only when there is one of them, and lists them.
+A group that provides a manager — gitbin, uv, deno, bun, pnpm, and goup's go and dotnetup's dotnet — has its `sync`
+script run right before that manager's sync, in that manager's row, so it syncs as its newest self: picking the
+manager's row is what lets it run. The copy it runs before is the one whose dir holds the file the script is gated on.
+The rest run at the `script` row, after every manager, which is offered only when there is one of them, and lists them.
 
 Updating is best effort. A distro build usually has self update compiled out, and a user can turn it off; a copy that
 refuses answers exactly that, so a `sync` script says it as a warning and does not fail — the rest of the sync runs.
@@ -474,7 +476,7 @@ leaves the toolchains alone.
   following the newest 1.99 patch, `1.99.0` staying on it — and `rustup update` moves each in place, leaving nothing
   behind, so a cargo tidy lets no toolchain go: one a project's `rust-toolchain.toml` asked for is as much a pin as one
   installed by hand, and `rustup toolchain uninstall` drops it.
-- **uv** is its own top layer — it installs pythons and tools and updates itself — and pins its pythons the way ghpm
+- **uv** is its own top layer — it installs pythons and tools and updates itself — and pins its pythons the way gitbin
   pins a name, by the links in its bin dir: `python` follows the newest stable python, `python3` the newest 3,
   `python3.14` the newest 3.14 patch, and a link naming a patch stays on it. A bare sync moves each link as far as its
   pin allows. `uv python upgrade` moves each installed minor to its newest patch, and the `pythonX.Y` links with it. A
@@ -486,17 +488,17 @@ leaves the toolchains alone.
   given a python, so a tool that has not caught up with a new minor moves anyway. With no bare link the tools upgrade
   where they are, and a machine with no python of uv's is not given one by a sync.
 
-  uv keeps every python it installs, and sync lets none go: a tidy uninstalls the ones nothing links to, as ghpm lets go
-  of a release no pin is on. A python's links are the ones in uv's bin dir and the minor's own beside it in uv's python
-  dir (`cpython-3.14-...`), which a venv uv made runs through, so the patch `uv python upgrade` moved past is left with
-  none. What a project's venv or a tool rests on is not otherwise known, so a python that still has a link stays,
-  however old, until `uv python uninstall` drops it. A tool is added with `--managed-python`, so it never lands on a
-  distro's python.
+  uv keeps every python it installs, and sync lets none go: a tidy uninstalls the ones nothing links to, as gitbin lets
+  go of a release no pin is on. A python's links are the ones in uv's bin dir and the minor's own beside it in uv's
+  python dir (`cpython-3.14-...`), which a venv uv made runs through, so the patch `uv python upgrade` moved past is
+  left with none. What a project's venv or a tool rests on is not otherwise known, so a python that still has a link
+  stays, however old, until `uv python uninstall` drops it. A tool is added with `--managed-python`, so it never lands
+  on a distro's python.
 - **pnpm** records a runtime as the exact version it installed, so `update` cannot move one: a runtime is set again at
   `latest` — `pnpm runtime set node latest --global` — before the packages update to theirs. pnpm runs no package
   itself: a package's command runs on the node beside it in pnpm's bin dir, and falls back to whatever node PATH finds
   only when pnpm holds none. So an add to a pnpm that holds no node sets one first.
-- **dotnetup** keeps .NET SDKs and runtimes side by side under its own root, and pins them the way ghpm does: its
+- **dotnetup** keeps .NET SDKs and runtimes side by side under its own root, and pins them the way gitbin does: its
   manifest records each install spec — `lts`, `latest`, `10`, `10.0.4xx`, `10.0.402` — apart from what is installed, and
   `dotnetup update` moves each spec to the newest release it allows and then removes whatever no spec needs, so it
   leaves nothing for a tidy. Where the dotnet row is dotnetup's copy, a bare sync runs `dotnetup self update`, then
@@ -506,7 +508,7 @@ leaves the toolchains alone.
   own: the go row that is goup's copy — the one in `~/.goup/bin` — runs `goup pull` and `goup sync` first on a bare
   sync, best effort like a self update, so its one go moves to the newest release its channel allows before the tools
   rebuild. A distro's go beside goup's is the system's install, and is left to the distro; one alone is the go row, with
-  no goup behind it, and the distro moves it. goup keeps every archive it downloaded until its own tidy, as ghpm does,
+  no goup behind it, and the distro moves it. goup keeps every archive it downloaded until its own tidy, as gitbin does,
   so a go tidy runs `goup tidy` before it cleans the module cache.
 
 ### The copies used
@@ -518,7 +520,7 @@ there is claims the work, the way add's first manager claims a package — with 
 installed by it:
 
 1. one in the home, where a toolchain's own manager or an installer puts it: dotnetup's, goup's, rustup's
-   `~/.cargo/bin`, ghpm's, `~/.bun/bin`
+   `~/.cargo/bin`, gitbin's, `~/.bun/bin`
 2. one a native manager keeps in its own tree: scoop's, homebrew's prefix, the links winget makes for a user's install
 3. the system's: `/usr/bin`, Program Files
 

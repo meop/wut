@@ -23,7 +23,7 @@ async function withManagers(present: Array<string>, probe: string): Promise<stri
 async function withStubs(
   stubs: Record<string, string>,
   probe: string,
-  managers: Array<string> = ['ghpm', 'brew', 'paru', 'yay', 'pacman', 'apt'],
+  managers: Array<string> = ['gitbin', 'brew', 'paru', 'yay', 'pacman', 'apt'],
   // manager files to source too, when the test runs an op end to end rather than probing one decision
   managerFiles: Array<string> = [],
   allowFailure = false,
@@ -93,7 +93,7 @@ const RUSTC = `printf 'rustc 1.99.1 (58cf8f9c3 2026-10-13)\\n'`
 
 // what each manager really prints, trimmed to the shapes that have to parse correctly
 const LISTINGS: Record<string, string> = {
-  ghpm: `case "$*" in
+  gitbin: `case "$*" in
   "list --long-names") printf 'bat\\nnu\\nripgrep\\n' ;;
   *) exit 1 ;;
 esac`,
@@ -196,12 +196,12 @@ Deno.test('nu / pack / a declared manager widens to an aur helper, never narrows
 // walk stopped at the first one in preference order and uninstalled from a manager that never had it
 Deno.test('nu / pack / remove picks the manager that has the name, not the first that could serve it', async () => {
   const out = await withStubs(
-    { ghpm: LISTINGS.ghpm, cargo: LISTINGS.cargo, uv: LISTINGS.uv },
+    { gitbin: LISTINGS.gitbin, cargo: LISTINGS.cargo, uv: LISTINGS.uv },
     [
       `$env.PACK_OP = 'remove'`,
       `print (packFindFirstIn (packManagersHere) 'git-filter-repo' | default 'none')`,
     ].join('\n'),
-    ['ghpm', 'cargo', 'uv'],
+    ['gitbin', 'cargo', 'uv'],
   )
   if (out == null) {
     return
@@ -211,12 +211,12 @@ Deno.test('nu / pack / remove picks the manager that has the name, not the first
 
 Deno.test('nu / pack / a name no manager has installed resolves to nothing rather than to the first manager', async () => {
   const out = await withStubs(
-    { ghpm: LISTINGS.ghpm, cargo: LISTINGS.cargo, uv: LISTINGS.uv },
+    { gitbin: LISTINGS.gitbin, cargo: LISTINGS.cargo, uv: LISTINGS.uv },
     [
       `$env.PACK_OP = 'remove'`,
       `print (packFindFirstIn (packManagersHere) 'ripgrep-x' | default 'none')`,
     ].join('\n'),
-    ['ghpm', 'cargo', 'uv'],
+    ['gitbin', 'cargo', 'uv'],
   )
   if (out == null) {
     return
@@ -236,7 +236,7 @@ Deno.test('nu / pack / the listings parse to entry names, not to their detail li
     ['cargo', 'cargo-update', 'true'],
     // the binaries cargo-update installs are indented under it; neither is a crate you can uninstall
     ['cargo', 'cargo-install-update', 'false'],
-    ['ghpm', 'nu', 'true'],
+    ['gitbin', 'nu', 'true'],
     ['pnpm', 'node', 'true'],
     ['pnpm', 'npm', 'true'],
     ['pnpm', 'nod', 'false'],
@@ -271,7 +271,7 @@ Deno.test('nu / pack / removing a group skips a present manager that never insta
     name: 'nu',
     paths: [
       { id: 'nu|cargo', manager: 'cargo', names: ['nu'] },
-      { id: 'nu|ghpm', manager: 'ghpm', names: ['nu'] },
+      { id: 'nu|gitbin', manager: 'gitbin', names: ['nu'] },
     ],
   })
   const probe = (op: string) =>
@@ -279,29 +279,29 @@ Deno.test('nu / pack / removing a group skips a present manager that never insta
       `$env.PACK_OP = '${op}'`,
       `print (packPickPaths (${JSON.stringify(unit)} | from json) | each { |p| $p.id } | str join ' ')`,
     ].join('\n')
-  const out = await withStubs({ ghpm: LISTINGS.ghpm, cargo: LISTINGS.cargo }, probe('remove'), ['cargo', 'ghpm'])
+  const out = await withStubs({ gitbin: LISTINGS.gitbin, cargo: LISTINGS.cargo }, probe('remove'), ['cargo', 'gitbin'])
   if (out == null) {
     return
   }
-  // cargo is present and stated first, but ghpm is the one holding nu
-  assertEquals(out, 'nu|ghpm')
+  // cargo is present and stated first, but gitbin is the one holding nu
+  assertEquals(out, 'nu|gitbin')
   // adding still takes the first manager that is simply here, since nothing is installed yet to ask about
   assertEquals(
-    await withStubs({ ghpm: LISTINGS.ghpm, cargo: LISTINGS.cargo }, probe('add'), ['cargo', 'ghpm']),
+    await withStubs({ gitbin: LISTINGS.gitbin, cargo: LISTINGS.cargo }, probe('add'), ['cargo', 'gitbin']),
     'nu|cargo',
   )
   // sync asks the same installed question remove does, and being WIDE keeps every manager that answered yes
   assertEquals(
-    await withStubs({ ghpm: LISTINGS.ghpm, cargo: LISTINGS.cargo }, probe('sync'), ['cargo', 'ghpm']),
-    'nu|ghpm',
+    await withStubs({ gitbin: LISTINGS.gitbin, cargo: LISTINGS.cargo }, probe('sync'), ['cargo', 'gitbin']),
+    'nu|gitbin',
   )
 })
 
 // what started this: `p l <name>` found the name in uv while `p r <name>` did not, because one asked the manager's
 // own listing and the other asked a registry. both now walk the same listings, so they agree by construction
 Deno.test('nu / pack / list and remove agree on which manager holds a name', async () => {
-  const stubs = { ghpm: LISTINGS.ghpm, cargo: LISTINGS.cargo, uv: LISTINGS.uv }
-  const managers = ['ghpm', 'cargo', 'uv']
+  const stubs = { gitbin: LISTINGS.gitbin, cargo: LISTINGS.cargo, uv: LISTINGS.uv }
+  const managers = ['gitbin', 'cargo', 'uv']
   const listed = await withStubs(
     stubs,
     `print ((packManagersHere) | where { |m| packLinesLike (packListedRaw $m) 'git-filter-repo' } | str join ' ')`,
@@ -367,7 +367,7 @@ Deno.test('nu / pack / list runs a listing before the gate only when it has a te
   const started = await run([`$env.PACK_LIST_NAMES = ['filter']`, `packTermPlanRun 'PACK_LIST_NAMES'`].join('\n'))
   assertEquals(stripVTControlCharacters(started!).includes('git-filter-repo v2.47.0'), true)
 
-  // the summary before the gate names what matched, never the term: `wut p l go` showed `go` under ghpm, go and
+  // the summary before the gate names what matched, never the term: `wut p l go` showed `go` under gitbin, go and
   // winget, which read as each having a package called go when they had goup, gopls and goose game. hf is not
   // shown, since filter starts no word of it
   const summary = stripVTControlCharacters(started!).split('1) uv')[0].split('uv tool list').slice(1).join('')
@@ -436,7 +436,7 @@ Deno.test('nu / pack / names carrying different flags are issued as separate inv
 Deno.test('nu / pack / a named sync only runs the managers that hold the name', async () => {
   const run = (names: Array<string>) =>
     withStubs(
-      { ghpm: LISTINGS.ghpm, uv: LISTINGS.uv },
+      { gitbin: LISTINGS.gitbin, uv: LISTINGS.uv },
       [
         `$env.PACK_OP = 'sync'`,
         `$env.YES = '1'`,
@@ -445,34 +445,34 @@ Deno.test('nu / pack / a named sync only runs the managers that hold the name', 
         `$env.PACK_SYNC_NAMES = ${JSON.stringify(names).replaceAll('"', "'")}`,
         'packPlanRun',
       ].join('\n'),
-      ['ghpm', 'uv'],
-      ['ghpm', 'uv'],
+      ['gitbin', 'uv'],
+      ['gitbin', 'uv'],
     )
 
   const held = await run(['nu'])
   if (held == null) {
     return
   }
-  // ghpm has nu, uv does not: one row, one sync, and uv is never handed the name
-  assertEquals(held.includes('1) ghpm'), true)
+  // gitbin has nu, uv does not: one row, one sync, and uv is never handed the name
+  assertEquals(held.includes('1) gitbin'), true)
   assertEquals(held.includes('uv)'), false)
-  assertEquals(held.includes('ghpm sync nu'), true)
+  assertEquals(held.includes('gitbin sync nu'), true)
   // its refresh brings its own wedge up to date before it syncs with it
-  assertEquals(held.indexOf('ghpm pull') > -1 && held.indexOf('ghpm pull') < held.indexOf('ghpm sync nu'), true)
+  assertEquals(held.indexOf('gitbin pull') > -1 && held.indexOf('gitbin pull') < held.indexOf('gitbin sync nu'), true)
   assertEquals(held.includes('uv tool upgrade'), false)
 
   const absent = await run(['vlc'])
   // nothing has it, so there is nothing to ask about: the checks answer and the run stops
   assertEquals(absent!.includes('no manager has installed: vlc'), true)
-  assertEquals(absent!.includes('ghpm sync'), false)
+  assertEquals(absent!.includes('gitbin sync'), false)
   assertEquals(absent!.includes('uv tool upgrade'), false)
 })
 
-// add's search asks every manager, not just the first that has a name: ghpm and cargo both have lazygit here, so the
+// add's search asks every manager, not just the first that has a name: gitbin and cargo both have lazygit here, so the
 // managers are a second pick and the name goes to the one picked. a name only one has goes there without asking,
 // and -y picks every row, which is wut's order again
 Deno.test('nu / pack / add picks between the managers that all have a name', async () => {
-  const ghpm = `case "$*" in
+  const gitbin = `case "$*" in
   "info lazygit --non-interactive") exit 0 ;;
   "info "*) exit 1 ;;
   *) exit 0 ;;
@@ -484,7 +484,7 @@ esac`
 esac`
   const run = (names: Array<string>, pick: string | null) =>
     withStubs(
-      { ghpm, cargo, 'cargo-binstall': '', rustc: RUSTC },
+      { gitbin, cargo, 'cargo-binstall': '', rustc: RUSTC },
       [
         `$env.PACK_OP = 'add'`,
         ...(pick == null ? [`$env.YES = '1'`] : []),
@@ -493,14 +493,14 @@ esac`
         `$env.PACK_ADD_NAMES = ${JSON.stringify(names).replaceAll('"', "'")}`,
         'packPlanRun',
       ].join('\n'),
-      ['ghpm', 'cargo'],
-      ['ghpm', 'cargo'],
+      ['gitbin', 'cargo'],
+      ['gitbin', 'cargo'],
       false,
-      // the first table holds only '?'; the second, ghpm then cargo, is answered with cargo
+      // the first table holds only '?'; the second, gitbin then cargo, is answered with cargo
       pick ?? undefined,
     )
   const installs = (out: string) =>
-    out.split('\n').filter((l) => /^(ghpm install|cargo binstall) /.test(l)).map((l) => l.split(' ').at(-1))
+    out.split('\n').filter((l) => /^(gitbin install|cargo binstall) /.test(l)).map((l) => l.split(' ').at(-1))
 
   const picked = await run(['lazygit'], 'if $max == 1 { [1] } else { [2] }')
   if (picked == null) {
@@ -508,11 +508,11 @@ esac`
   }
   assertEquals(picked.includes('2) cargo'), true)
   assertEquals(installs(picked), ['lazygit'])
-  assertEquals(picked.includes('ghpm install'), false)
+  assertEquals(picked.includes('gitbin install'), false)
 
   const every = (await run(['lazygit'], null))!
   assertEquals(installs(every), ['lazygit'])
-  assertEquals(every.includes('ghpm install lazygit'), true)
+  assertEquals(every.includes('gitbin install lazygit'), true)
 
   // one manager has it: no second table
   const single = (await run(['onlycargo'], 'if $max == 1 { [1] } else { [] }'))!
@@ -549,7 +549,7 @@ Deno.test('nu / pack / add refreshes each manager once, before its search and it
 // a plan whose rows are all '?' has no summary above its table, so the table's blank is the only one: never two
 Deno.test("nu / pack / a plan of '?' rows alone has one blank before its table", async () => {
   const out = await withStubs(
-    { ghpm: LISTINGS.ghpm },
+    { gitbin: LISTINGS.gitbin },
     [
       `$env.PACK_OP = 'add'`,
       `$env.YES = '1'`,
@@ -560,8 +560,8 @@ Deno.test("nu / pack / a plan of '?' rows alone has one blank before its table",
       `$env.PACK_ADD_NAMES = ['nowhere']`,
       'packPlanRun',
     ].join('\n'),
-    ['ghpm'],
-    ['ghpm'],
+    ['gitbin'],
+    ['gitbin'],
   )
   if (out == null) {
     return
@@ -573,10 +573,10 @@ Deno.test("nu / pack / a plan of '?' rows alone has one blank before its table",
 // remove and sync both offer every manager holding a name: a name two managers both hold is not settled by whichever
 // sorts first, the table is where one is picked. picking uv takes hf out of uv alone
 Deno.test('nu / pack / remove and sync offer every manager holding a name, and the pick decides', async () => {
-  const ghpm = `case "$*" in\n  "list --long-names") printf 'hf\\n' ;;\n  *) exit 0 ;;\nesac`
+  const gitbin = `case "$*" in\n  "list --long-names") printf 'hf\\n' ;;\n  *) exit 0 ;;\nesac`
   const run = (op: string, pick: Array<number>) =>
     withStubs(
-      { ghpm, uv: LISTINGS.uv },
+      { gitbin, uv: LISTINGS.uv },
       [
         `$env.PACK_OP = '${op}'`,
         `$env.DRYRUN = '1'`,
@@ -584,8 +584,8 @@ Deno.test('nu / pack / remove and sync offer every manager holding a name, and t
         `$env.PACK_${op.toUpperCase()}_NAMES = ['hf']`,
         'packPlanRun',
       ].join('\n'),
-      ['ghpm', 'uv'],
-      ['ghpm', 'uv'],
+      ['gitbin', 'uv'],
+      ['gitbin', 'uv'],
       false,
       pick,
     )
@@ -593,13 +593,13 @@ Deno.test('nu / pack / remove and sync offer every manager holding a name, and t
   if (removed == null) {
     return
   }
-  assertEquals(removed.includes('1) ghpm'), true)
+  assertEquals(removed.includes('1) gitbin'), true)
   assertEquals(removed.includes('2) uv'), true)
   assertEquals(removed.includes('uv tool uninstall hf'), true)
-  assertEquals(removed.includes('ghpm uninstall'), false)
-  assertEquals((await run('remove', [1, 2]))!.includes('ghpm uninstall hf'), true)
+  assertEquals(removed.includes('gitbin uninstall'), false)
+  assertEquals((await run('remove', [1, 2]))!.includes('gitbin uninstall hf'), true)
   const synced = (await run('sync', [1, 2]))!
-  assertEquals(synced.includes('ghpm sync hf'), true)
+  assertEquals(synced.includes('gitbin sync hf'), true)
   assertEquals(synced.includes('uv tool upgrade hf'), true)
 })
 
@@ -610,12 +610,12 @@ Deno.test('nu / pack / syncing a group no manager holds says so rather than pick
     group: 'media/vlc',
     name: 'vlc',
     paths: [
-      { id: 'media/vlc|ghpm', manager: 'ghpm', names: ['vlc'] },
+      { id: 'media/vlc|gitbin', manager: 'gitbin', names: ['vlc'] },
       { id: 'media/vlc|uv', manager: 'uv', names: ['vlc'] },
     ],
   })
   const out = await withStubs(
-    { ghpm: LISTINGS.ghpm, uv: LISTINGS.uv },
+    { gitbin: LISTINGS.gitbin, uv: LISTINGS.uv },
     [
       `$env.PACK_OP = 'sync'`,
       `$env.YES = '1'`,
@@ -624,14 +624,14 @@ Deno.test('nu / pack / syncing a group no manager holds says so rather than pick
       `$env.PACK_SYNC_NAMES = [  ]`,
       'packPlanRun',
     ].join('\n'),
-    ['ghpm', 'uv'],
-    ['ghpm', 'uv'],
+    ['gitbin', 'uv'],
+    ['gitbin', 'uv'],
   )
   if (out == null) {
     return
   }
   assertEquals(out.includes('no manager has installed: vlc'), true)
-  assertEquals(out.includes('ghpm sync'), false)
+  assertEquals(out.includes('gitbin sync'), false)
   assertEquals(out.includes('uv tool upgrade'), false)
 })
 
@@ -640,7 +640,7 @@ Deno.test('nu / pack / syncing a group no manager holds says so rather than pick
 Deno.test('nu / pack / sync never installs a name the manager does not hold', async () => {
   const run = (manager: string, names: Array<string>, files: Array<string>) =>
     withStubs(
-      { ghpm: LISTINGS.ghpm, uv: LISTINGS.uv, pacman: LISTINGS.pacman },
+      { gitbin: LISTINGS.gitbin, uv: LISTINGS.uv, pacman: LISTINGS.pacman },
       [
         `$env.PACK_OP = 'sync'`,
         `$env.DRYRUN = '1'`,
@@ -648,21 +648,21 @@ Deno.test('nu / pack / sync never installs a name the manager does not hold', as
         `$env.PACK_SYNC_NAMES = ${JSON.stringify(names).replaceAll('"', "'")}`,
         `pack${manager[0].toUpperCase()}${manager.slice(1)}`,
       ].join('\n'),
-      ['ghpm', 'uv', 'pacman'],
+      ['gitbin', 'uv', 'pacman'],
       files,
     )
 
-  // deno is not on this PATH at all, so the guard is asked through a manager that is: ghpm holds nu, not vlc
-  const mixed = await run('ghpm', ['nu', 'vlc'], ['ghpm'])
+  // deno is not on this PATH at all, so the guard is asked through a manager that is: gitbin holds nu, not vlc
+  const mixed = await run('gitbin', ['nu', 'vlc'], ['gitbin'])
   if (mixed == null) {
     return
   }
-  assertEquals(mixed.includes('ghpm sync nu'), true)
+  assertEquals(mixed.includes('gitbin sync nu'), true)
   assertEquals(mixed.includes('vlc'), false)
 
   // nothing asked for is held, so the manager runs nothing — never the whole-manager upgrade
-  const none = await run('ghpm', ['vlc'], ['ghpm'])
-  assertEquals(none!.includes('ghpm sync'), false)
+  const none = await run('gitbin', ['vlc'], ['gitbin'])
+  assertEquals(none!.includes('gitbin sync'), false)
 
   // `pacman --sync --needed` would install a name it does not find, the same way. the check that answers that
   // names vlc out loud, as every check does, so what matters is that no install line carries it
@@ -756,15 +756,15 @@ Deno.test('nu / pack / info asks each manager the name that manager declared', a
         `$env.PACK_INFO_NAMES = ${JSON.stringify(loose).replaceAll('"', "'")}`,
         `print (packInfoNames | str join ' ')`,
       ].join('\n'),
-      ['ghpm', 'pacman'],
+      ['gitbin', 'pacman'],
     )
-  const map = `{"ghpm":["nu"],"pacman":["nushell"]}`
+  const map = `{"gitbin":["nu"],"pacman":["nushell"]}`
   const declared = await probe('pacman', map, [])
   if (declared == null) {
     return
   }
   assertEquals(declared, 'nushell')
-  assertEquals(await probe('ghpm', map, []), 'nu')
+  assertEquals(await probe('gitbin', map, []), 'nu')
   // the aur helpers answer to what the group declared for pacman
   assertEquals(await probe('yay', map, []), 'nushell')
   // a manager the group never named has nothing declared, and only the unclaimed names to ask about
@@ -1015,14 +1015,14 @@ Deno.test('nu / pack / each group and each loose name is its own row', async () 
   const unit = (group: string, names: Array<string>) => ({
     group,
     name: 'go',
-    paths: [{ id: `${group}|ghpm`, manager: 'ghpm', names }],
+    paths: [{ id: `${group}|gitbin`, manager: 'gitbin', names }],
   })
   const plan = [unit('lang/go', ['golangci-lint']), unit('lang/go/goup', ['goup'])]
-  const ghpm =
+  const gitbin =
     `case "$*" in\n  "list --long-names") printf 'golangci-lint\\ngoup\\nbat\\nfd\\n' ;;\n  *) exit 0 ;;\nesac`
   const run = (pick: Array<number> | undefined) =>
     withStubs(
-      { ghpm },
+      { gitbin },
       [
         `def --env packRunUnit [id: string] { print $"ran ($id)" }`,
         ...(pick == null ? [`$env.YES = '1'`] : []),
@@ -1032,13 +1032,13 @@ Deno.test('nu / pack / each group and each loose name is its own row', async () 
         `$env.PACK_REMOVE_NAMES = ['bat' 'fd']`,
         'packPlanRun',
       ].join('\n'),
-      ['ghpm'],
-      ['ghpm'],
+      ['gitbin'],
+      ['gitbin'],
       false,
       pick,
     )
   const ran = (out: string) => out.split('\n').filter((l) => l.startsWith('ran ')).map((l) => l.slice(4))
-  const uninstalls = (out: string) => out.split('\n').filter((l) => l.startsWith('ghpm uninstall'))
+  const uninstalls = (out: string) => out.split('\n').filter((l) => l.startsWith('gitbin uninstall'))
 
   const one = await run([1])
   if (one == null) {
@@ -1046,19 +1046,24 @@ Deno.test('nu / pack / each group and each loose name is its own row', async () 
   }
   const rows = one.split('\n').filter((l) => /^\d+\) /.test(l))
   // a row holds one thing: the summary above is where a group's packages are listed
-  assertEquals(rows, ['1) ghpm lang/go', '2) ghpm lang/go/goup', '3) ghpm              bat', '4) ghpm              fd'])
-  assertEquals(ran(one), ['lang/go|ghpm'])
+  assertEquals(rows, [
+    '1) gitbin lang/go',
+    '2) gitbin lang/go/goup',
+    '3) gitbin              bat',
+    '4) gitbin              fd',
+  ])
+  assertEquals(ran(one), ['lang/go|gitbin'])
   assertEquals(uninstalls(one), [])
 
   // one loose name runs alone
   const loose = (await run([4]))!
   assertEquals(ran(loose), [])
-  assertEquals(uninstalls(loose), ['ghpm uninstall fd'])
+  assertEquals(uninstalls(loose), ['gitbin uninstall fd'])
 
   // -y is still every row
   const every = (await run(undefined))!
-  assertEquals(ran(every), ['lang/go|ghpm', 'lang/go/goup|ghpm'])
-  assertEquals(uninstalls(every), ['ghpm uninstall bat fd'])
+  assertEquals(ran(every), ['lang/go|gitbin', 'lang/go/goup|gitbin'])
+  assertEquals(uninstalls(every), ['gitbin uninstall bat fd'])
 })
 
 // a group's own sync script, as the server states it: gated on the file a standalone install put down, or on a command
@@ -1125,24 +1130,24 @@ Deno.test('nu / pack / own sync scripts whose gates are met are the script row',
 Deno.test('nu / pack / a manager updates itself right before its own sync', async () => {
   const scripts = [
     syncScript('ai/agent/codex', 'codex/sync', { paths: ['~/.local/bin/codex'] }),
-    syncScript('sys/manager/ghpm', 'ghpm/sync', { paths: ['~/.ghpm/bin/ghpm'] }, ['ghpm']),
+    syncScript('sys/manager/gitbin', 'gitbin/sync', { paths: ['~/.gitbin/bin/gitbin'] }, ['gitbin']),
   ]
   const run = (pick?: Array<number>) =>
     withStubs(
-      { brew: '', ghpm: '' },
+      { brew: '', gitbin: '' },
       [
         `hide-env PROBE_QUIET`,
-        `mkdir ($env.HOME | path join .ghpm bin) ($env.HOME | path join .local bin)`,
-        `touch ($env.HOME | path join .ghpm bin ghpm) ($env.HOME | path join .local bin codex)`,
+        `mkdir ($env.HOME | path join .gitbin bin) ($env.HOME | path join .local bin)`,
+        `touch ($env.HOME | path join .gitbin bin gitbin) ($env.HOME | path join .local bin codex)`,
         `def --env packBrew [] { print 'ran brew' }`,
-        `def --env packGhpm [] { print 'ran ghpm' }`,
+        `def --env packGitbin [] { print 'ran gitbin' }`,
         runStub,
         `$env.PACK_OP = 'sync'`,
         pick ? '' : `$env.YES = '1'`,
         `$env.PACK_SCRIPTS = ${JSON.stringify(JSON.stringify(scripts))}`,
         'packManagerPlanRun',
       ].join('\n'),
-      ['brew', 'ghpm'],
+      ['brew', 'gitbin'],
       [],
       false,
       pick,
@@ -1152,12 +1157,12 @@ Deno.test('nu / pack / a manager updates itself right before its own sync', asyn
   if (every == null) {
     return
   }
-  assertEquals(order(every), ['ran brew', 'ran script ghpm/sync', 'ran ghpm', 'ran script codex/sync'])
+  assertEquals(order(every), ['ran brew', 'ran script gitbin/sync', 'ran gitbin', 'ran script codex/sync'])
   // picking the manager alone still updates it first, and the script row is a row of its own
   const alone = (await run([2]))!
   assertEquals(alone.includes('3) script'), true)
-  assertStringIncludes(alone, 'ghpm\n  updates itself first\n')
-  assertEquals(order(alone), ['ran script ghpm/sync', 'ran ghpm'])
+  assertStringIncludes(alone, 'gitbin\n  updates itself first\n')
+  assertEquals(order(alone), ['ran script gitbin/sync', 'ran gitbin'])
 })
 
 // goup's group provides go, so its own sync runs in the go row, before goup pulls and moves its go and the tools
@@ -1227,22 +1232,22 @@ Deno.test("nu / pack / dotnetup's own sync runs in dotnet's row, before dotnet s
 Deno.test('nu / pack / own tidy scripts run in the script row', async () => {
   const scripts = [syncScript('editor/code', 'code/tidy', { cmds: ['code'] })]
   const out = await withStubs(
-    { ghpm: '', code: '' },
+    { gitbin: '', code: '' },
     [
       `hide-env PROBE_QUIET`,
-      `def --env packGhpm [] { print 'ran ghpm' }`,
+      `def --env packGitbin [] { print 'ran gitbin' }`,
       runStub,
       `$env.PACK_OP = 'tidy'`,
       `$env.YES = '1'`,
       `$env.PACK_SCRIPTS = ${JSON.stringify(JSON.stringify(scripts))}`,
       'packManagerPlanRun',
     ].join('\n'),
-    ['ghpm'],
+    ['gitbin'],
   )
   if (out == null) {
     return
   }
-  assertEquals(out.split('\n').filter((l) => l.startsWith('ran ')), ['ran ghpm', 'ran script code/tidy'], out)
+  assertEquals(out.split('\n').filter((l) => l.startsWith('ran ')), ['ran gitbin', 'ran script code/tidy'], out)
 })
 
 // a named sync holds a group through its own sync script where that script's gates are met, as a manager holds it
@@ -1536,7 +1541,7 @@ Deno.test('nu / pack / go tidy has goup tidy its toolchains, only where goup is'
 Deno.test('nu / pack / a coloured listing still matches, for list and for the installed check', async () => {
   const bold = (s: string) => `\\033[1m${s}\\033[0m`
   const stubs = {
-    ghpm: `case "$*" in
+    gitbin: `case "$*" in
   "list --long-names") printf '${bold('bat')}\\n${bold('ripgrep')}\\n' ;;
   "list") printf '${bold('bat')} 0.24.0\\n${bold('ripgrep')} 14.1.0\\n' ;;
   *) exit 1 ;;
@@ -1545,15 +1550,15 @@ esac`,
   const out = await withStubs(
     stubs,
     [
-      `print (packInstalled 'ghpm' 'bat')`,
-      `print (packInstalled 'ghpm' 'ripgr')`,
+      `print (packInstalled 'gitbin' 'bat')`,
+      `print (packInstalled 'gitbin' 'ripgr')`,
       `$env.PACK_OP = 'list'`,
       `$env.PACK_LIST_NAMES = ['bat']`,
-      `$env.PACK_MANAGER = 'ghpm'`,
-      'packGhpm',
+      `$env.PACK_MANAGER = 'gitbin'`,
+      'packGitbin',
     ].join('\n'),
-    ['ghpm'],
-    ['ghpm'],
+    ['gitbin'],
+    ['gitbin'],
   )
   if (out == null) {
     return
@@ -1674,21 +1679,21 @@ Deno.test('nu / pack / nix sync upgrades a profile only when it holds something'
 // failure that kept PACK_COPY had the next manager's checks asking about a copy that was not theirs
 Deno.test('nu / pack / a manager that fails leaves its copy behind', async () => {
   const out = await withStubs(
-    { ghpm: 'exit 1' },
+    { gitbin: 'exit 1' },
     [
       `$env.PACK_OP = 'add'`,
       `$env.PACK_ADD_NAMES = ['bat']`,
-      `$env.PACK_MANAGER = 'ghpm'`,
+      `$env.PACK_MANAGER = 'gitbin'`,
       `$env.PACK_COPY = 'outer'`,
       'let path = $env.PATH',
-      `try { packCallManager ghpm } catch { |e| print 'manager failed' }`,
+      `try { packCallManager gitbin } catch { |e| print 'manager failed' }`,
       `let state = { [$env.PACK_COPY ('PACK_SHELL_PATH' in $env) ($env.PATH == $path)] | str join ' ' }`,
       'print (do $state)',
-      `try { packInCopy ghpm { error make {msg: 'boom'} } } catch { |e| print 'body failed' }`,
+      `try { packInCopy gitbin { error make {msg: 'boom'} } } catch { |e| print 'body failed' }`,
       'print (do $state)',
     ].join('\n'),
-    ['ghpm'],
-    ['ghpm'],
+    ['gitbin'],
+    ['gitbin'],
   )
   if (out == null) {
     return
@@ -1701,15 +1706,15 @@ Deno.test('nu / pack / a manager that fails leaves its copy behind', async () =>
 // came back as a value nobody read, and `wut p t` showed the command but never what it said
 Deno.test("nu / pack / a manager's tidy says what it did", async () => {
   const out = await withStubs(
-    { ghpm: `echo 'nothing to tidy'` },
-    [`$env.PACK_OP = 'tidy'`, `$env.PACK_MANAGER = 'ghpm'`, 'packCallManager ghpm'].join('\n'),
-    ['ghpm'],
-    ['ghpm'],
+    { gitbin: `echo 'nothing to tidy'` },
+    [`$env.PACK_OP = 'tidy'`, `$env.PACK_MANAGER = 'gitbin'`, 'packCallManager gitbin'].join('\n'),
+    ['gitbin'],
+    ['gitbin'],
   )
   if (out == null) {
     return
   }
-  assertEquals(out.split('\n'), ['try { ghpm tidy }', 'nothing to tidy'])
+  assertEquals(out.split('\n'), ['try { gitbin tidy }', 'nothing to tidy'])
 })
 
 // pnpm records a runtime as the exact version it installed, so `update` cannot move it: a runtime is set again at its
@@ -1853,7 +1858,7 @@ const STAGED_PLAN = (gypPaths: Array<string>) => [
     group: 'lang/node',
     name: 'node',
     provides: ['pnpm'],
-    paths: [{ id: 'lang/node|ghpm', manager: 'ghpm', names: ['pnpm'] }],
+    paths: [{ id: 'lang/node|gitbin', manager: 'gitbin', names: ['pnpm'] }],
     post: [{ id: 'pnpm/setup', cmds: ['pnpm'] }],
   },
   {
@@ -1868,7 +1873,7 @@ async function runStaged(gypPaths: Array<string>, putsPnpm: boolean, op = 'add',
     return null
   }
   return await withStubs(
-    { ghpm: '', ...stubs },
+    { gitbin: '', ...stubs },
     [
       `$env.SYS_OS_PLAT = 'linux'`,
       `$env.PATH = ($env.PATH | append ['/usr/bin' '/bin'])`,
@@ -1876,7 +1881,7 @@ async function runStaged(gypPaths: Array<string>, putsPnpm: boolean, op = 'add',
       `def --env packRunUnit [id: string] {`,
       ...(putsPnpm
         ? [
-          `  if $id == 'lang/node|ghpm' {`,
+          `  if $id == 'lang/node|gitbin' {`,
           `    mkdir ($env.HOME | path join .pnpm)`,
           `    "#!/bin/sh\\n" | save ($env.HOME | path join .pnpm pnpm)`,
           `    ^/bin/chmod +x ($env.HOME | path join .pnpm pnpm)`,
@@ -1891,7 +1896,7 @@ async function runStaged(gypPaths: Array<string>, putsPnpm: boolean, op = 'add',
       `$env.PACK_${op.toUpperCase()}_NAMES = [  ]`,
       'packPlanRun',
     ].join('\n'),
-    ['ghpm', 'pnpm'],
+    ['gitbin', 'pnpm'],
     // a pnpm here is asked what it runs on, as every client is sent each manager's file
     ['pnpm'],
   )
@@ -1905,28 +1910,28 @@ Deno.test('nu / pack / a group waits for the group that puts its manager down', 
   }
   // the summary says what it waits for; the row is still one group under the manager it will run through
   assertEquals(out.includes('pnpm\n  lang/node/node-gyp\n    - after lang/node\n    - install node-gyp\n'), true)
-  assertEquals(out.includes('2) pnpm lang/node/node-gyp'), true)
+  assertEquals(out.includes('2) pnpm   lang/node/node-gyp'), true)
   // pnpm, then its setup, then what pnpm serves
-  assertEquals(ranOf(out), ['lang/node|ghpm', 'pnpm/setup', 'lang/node/node-gyp|pnpm'])
+  assertEquals(ranOf(out), ['lang/node|gitbin', 'pnpm/setup', 'lang/node/node-gyp|pnpm'])
 })
 
 Deno.test('nu / pack / a group whose manager never turns up falls to the next one here, and says so', async () => {
-  const fell = await runStaged(['pnpm', 'ghpm'], false)
+  const fell = await runStaged(['pnpm', 'gitbin'], false)
   if (fell == null) {
     return
   }
-  assertEquals(fell.includes('lang/node/node-gyp: pnpm is not here, using ghpm'), true)
-  assertEquals(ranOf(fell), ['lang/node|ghpm', 'lang/node/node-gyp|ghpm'])
+  assertEquals(fell.includes('lang/node/node-gyp: pnpm is not here, using gitbin'), true)
+  assertEquals(ranOf(fell), ['lang/node|gitbin', 'lang/node/node-gyp|gitbin'])
 
   const none = (await runStaged(['pnpm'], false))!
   assertEquals(none.includes('lang/node/node-gyp skipped: pnpm is not here'), true)
-  assertEquals(ranOf(none), ['lang/node|ghpm'])
+  assertEquals(ranOf(none), ['lang/node|gitbin'])
 })
 
 // removing walks the stages the other way: node-gyp goes while pnpm is still there to take it out
 Deno.test('nu / pack / remove takes a tool out before the group that put its manager down', async () => {
   const out = await runStaged(['pnpm'], false, 'remove', {
-    ghpm: `case "$*" in\n  "list --long-names") printf 'pnpm\\n' ;;\n  *) exit 0 ;;\nesac`,
+    gitbin: `case "$*" in\n  "list --long-names") printf 'pnpm\\n' ;;\n  *) exit 0 ;;\nesac`,
     pnpm:
       `case "$*" in\n  "list --global --parseable") printf '/g/node_modules/node\\n/g/node_modules/node-gyp\\n' ;;\n  "bin --global") printf '%s\\n' "\${0%/*}" ;;\n  *) exit 0 ;;\nesac`,
     node: `printf 'v26.12.0\\n'`,
@@ -1935,7 +1940,7 @@ Deno.test('nu / pack / remove takes a tool out before the group that put its man
     return
   }
   // the fixture's post script is add's; the server never sends it with a remove, so only the units matter here
-  assertEquals(ranOf(out).filter((r) => r.includes('|')), ['lang/node/node-gyp|pnpm', 'lang/node|ghpm'])
+  assertEquals(ranOf(out).filter((r) => r.includes('|')), ['lang/node/node-gyp|pnpm', 'lang/node|gitbin'])
 })
 
 // a manager and what it runs on come from one install. what each runs on is its row's toolchain, and one that is split
@@ -2018,9 +2023,9 @@ Deno.test('nu / pack / cargo is split from a rustc or rustup another install put
 
 Deno.test('nu / pack / a split manager is not offered', async () => {
   const out = await withStubs(
-    { '~/other/rustc': RUSTC, cargo: LISTINGS.cargo, ghpm: '' },
+    { '~/other/rustc': RUSTC, cargo: LISTINGS.cargo, gitbin: '' },
     [`$env.PACK_OP = 'sync'`, 'packManagerPlanRun'].join('\n'),
-    ['ghpm', 'cargo'],
+    ['gitbin', 'cargo'],
     ['cargo'],
     false,
     'null',
@@ -2030,7 +2035,7 @@ Deno.test('nu / pack / a split manager is not offered', async () => {
   }
   const rows = stripVTControlCharacters(out).split('\n')
   assertEquals(rows.filter((l) => l.includes('skipped:')).length, 1)
-  assertEquals(rows.some((l) => /^1\) ghpm/.test(l)), true)
+  assertEquals(rows.some((l) => /^1\) gitbin/.test(l)), true)
   assertEquals(rows.some((l) => /^\d\) cargo/.test(l)), false)
 })
 
@@ -2199,7 +2204,7 @@ const uvRun = (stub: string, op: string, names: Array<string>, setup: Array<stri
 const uvLines = (out: string, text: string) => out.split('\n').filter((l) => l.includes(text)).map((l) => l.trim())
 const uvUninstalls = (out: string) => uvLines(out, 'uv python uninstall').map((l) => l.split(' ').at(-2))
 
-// each link in uv's bin dir is a pin, as a ghpm name is: python follows the newest stable python, python3 the newest
+// each link in uv's bin dir is a pin, as a gitbin name is: python follows the newest stable python, python3 the newest
 // 3, python3.14 the newest 3.14 patch. the tools follow the bare link, and sync lets nothing go: that is tidy's
 Deno.test('nu / pack / uv sync moves each python link as far as its pin allows', async () => {
   const downloads = ['3.16.0a1', '3.15.0', '3.14.8', '3.13.2']
@@ -2253,7 +2258,7 @@ Deno.test('nu / pack / uv moves a major link without taking the bare link off th
   assertEquals(uvLines(patch, 'uv python install'), [])
 })
 
-// tidy lets a python go once nothing links to it, as ghpm lets go of a release no pin is on: a link in uv's bin dir
+// tidy lets a python go once nothing links to it, as gitbin lets go of a release no pin is on: a link in uv's bin dir
 // keeps one, a minor's own link in uv's python dir keeps one, and an old minor that still has a link is uv's to drop
 Deno.test('nu / pack / uv tidy lets go of every python nothing links to', async () => {
   const pythons = ['3.16.0a1', '3.15.0', '3.14.5', '3.14.8', '3.13.0', '3.13.2']
@@ -2607,20 +2612,20 @@ Deno.test('nu / pack / scoop removes an app by its own name, without its bucket'
 // pull is each picked manager's refresh asked for by itself, and only that: no install, upgrade or listing follows
 Deno.test('nu / pack / pull refreshes each manager and does nothing more', async () => {
   const out = await withStubs(
-    { ghpm: '', pacman: '' },
+    { gitbin: '', pacman: '' },
     [
       `$env.PACK_OP = 'pull'`,
       `$env.YES = '1'`,
       `$env.DRYRUN = '1'`,
       'packManagerPlanRun',
     ].join('\n'),
-    ['ghpm', 'pacman'],
-    ['ghpm', 'pacman'],
+    ['gitbin', 'pacman'],
+    ['gitbin', 'pacman'],
   )
   if (out == null) {
     return
   }
-  assertStringIncludes(out, 'ghpm pull')
+  assertStringIncludes(out, 'gitbin pull')
   assertStringIncludes(out, 'pacman --sync --refresh')
   assertEquals(out.includes('--sysupgrade'), false, out)
 })
@@ -2708,10 +2713,10 @@ Deno.test('nu / pack / a group writes its own files between its install and its 
 // scripts, and offers none for a tool that is not here
 Deno.test('nu / pack / a bare sync has a file row for the tools here', async () => {
   const out = await withStubs(
-    { ghpm: '', zellij: '' },
+    { gitbin: '', zellij: '' },
     [
       ...fileStubs,
-      `def --env packGhpm [] { print 'ran ghpm' }`,
+      `def --env packGitbin [] { print 'ran gitbin' }`,
       `$env.PACK_OP = 'sync'`,
       `$env.YES = '1'`,
       `$env.PACK_FILES = ${JSON.stringify(JSON.stringify([ownFiles('zellij'), ownFiles('tmux')]))}`,
@@ -2720,7 +2725,7 @@ Deno.test('nu / pack / a bare sync has a file row for the tools here', async () 
       }`,
       'packManagerPlanRun',
     ].join('\n'),
-    ['ghpm'],
+    ['gitbin'],
   )
   if (out == null) {
     return
@@ -2729,5 +2734,5 @@ Deno.test('nu / pack / a bare sync has a file row for the tools here', async () 
   assertStringIncludes(out, 'file\n  zellij\n')
   assertEquals(/2\) file +\S/.test(out), false, out)
   assertEquals(out.includes('tmux'), false, out)
-  assertEquals(ranLines(out), ['ghpm', 'files zellij', 'zellij/sync'], out)
+  assertEquals(ranLines(out), ['gitbin', 'files zellij', 'zellij/sync'], out)
 })
