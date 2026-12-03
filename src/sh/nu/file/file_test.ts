@@ -236,6 +236,23 @@ Deno.test('nu / file / shared files sync when only the second consumer is picked
   )
 })
 
+// one source two tools write to places of their own, as claude's skills and the shared ones are: two writes, one fetch
+Deno.test('nu / file / a source written to two places is fetched once', async () => {
+  await withFiles(
+    SOURCES,
+    async () => {},
+    () => [
+      `$env.FILE_OP = 'sync'`,
+      `$env.FILE_SYNC_PATH_PAIRS = ['ssh|claude/skills/hosts/SKILL.md|{HOME}/a/SKILL.md' 'zellij|claude/skills/hosts/SKILL.md|{HOME}/b/SKILL.md']`,
+    ],
+    async (out, home) => {
+      assertEquals(out.split('/file/claude/skills/hosts/SKILL.md').length - 1, 1, out)
+      assertEquals(await Deno.readTextFile(`${home}/a/SKILL.md`), 'hosts\n')
+      assertEquals(await Deno.readTextFile(`${home}/b/SKILL.md`), 'hosts\n')
+    },
+  )
+})
+
 Deno.test('nu / file / explicitly selected shared groups need no binary', async () => {
   await withFiles(
     SOURCES,

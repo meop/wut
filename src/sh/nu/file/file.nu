@@ -65,10 +65,16 @@ def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string] {
   true
 }
 
-def fileFetch [src: string] {
+def --env fileFetch [src: string] {
+  let fetched = ($env.FILE_FETCHED? | default {})
+  if $src in $fetched {
+    return ($fetched | get $src)
+  }
   let srcUrl = $"($env.REQ_URL_CFG)/file/($src | str trim --left --char '/')"
   opPrintCmd http get --raw --redirect-mode follow $"r#'($srcUrl)'#"
-  http get --raw --redirect-mode follow $srcUrl
+  let content = (http get --raw --redirect-mode follow $srcUrl)
+  $env.FILE_FETCHED = ($fetched | insert $src $content)
+  $content
 }
 
 def fileDone [kind: string, value: string] {
