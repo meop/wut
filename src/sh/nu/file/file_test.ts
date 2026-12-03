@@ -4,6 +4,7 @@ import { runNu } from '../../../_test.ts'
 import { getScriptFlavorOpPreamble } from '../../../sh.ts'
 
 const LOCK_NU = new URL('../lock.nu', import.meta.url).pathname
+const APP_NU = new URL('../app.nu', import.meta.url).pathname
 const SEL_NU = new URL('../sel.nu', import.meta.url).pathname
 const FILE_NU = new URL('./file.nu', import.meta.url).pathname
 
@@ -31,6 +32,7 @@ async function withFiles(
       await getScriptFlavorOpPreamble('nu'),
       await Deno.readTextFile(SEL_NU),
       await Deno.readTextFile(LOCK_NU),
+      await Deno.readTextFile(APP_NU),
       await Deno.readTextFile(FILE_NU),
       `$env.GRAYSCALE = '1'`,
       `$env.HOME = '${home}'`,

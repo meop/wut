@@ -11,7 +11,7 @@ def replaceEnv [line] {
 
 # a tool's key is the bin to look for: a config for something not installed is skipped rather than written
 def fileBinHere [tool: string] {
-  ($tool in ($env.FILE_SHARED_KEYS? | default [])) or (which $tool | is-not-empty)
+  ($tool in ($env.FILE_SHARED_KEYS? | default [])) or (wutHas $tool)
 }
 
 # one field of a plan entry, which is the key and then its parts, joined by |
@@ -40,6 +40,7 @@ def fileToolHere [tool: string, pairs: list] {
 # tool to pick. outdated fetches every source sync would, so it is gated the same
 def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string] {
   let pairs = ($env | get -o $pairsKey | default [])
+  wutAppsLoad ($pairs | each { |p| fileField $p 0 } | uniq)
   let tools = ($pairs | each { |p| fileField $p 0 } | uniq | sort | where { |t| fileToolHere $t $pairs })
   if ($tools | is-empty) {
     opPrintWarn (if $env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
@@ -229,6 +230,7 @@ def --env file [] {
   let dirs = ($env | get -o $"FILE_($key)_DIRS" | default [])
   let perms = ($env | get -o $"FILE_($key)_PATH_PERMS" | default [])
   let tools = ($pairs | each { |p| fileField $p 0 } | uniq | sort | where { |t| fileToolChosen $"FILE_($key)_TOOLS" $t })
+  wutAppsLoad ($tools ++ ($env.FILE_FIND_KEYS? | default [] | each { |e| $e | split row '|' | first }))
   match $op {
     find => {
       let here = (

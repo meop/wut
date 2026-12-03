@@ -5,13 +5,30 @@ How `file` maps config into place. The `file.yaml` shape — `maps`, `permission
 
 ## A key is its own bin check
 
-A `file.yaml` key is the tool's name and the binary `fileBinHere` looks for: `zed` is present if `zed` is on PATH, so a
-config for something not installed is skipped rather than written. A normal key has no other names — one that needs to
-answer to a second binary is a second key. `shared: true` instead declares reusable files without a tool binary; shared
-groups are reached by `requires`, or selected explicitly, rather than automatically offered as installed tools.
+A `file.yaml` key is the tool's name and the command `fileBinHere` looks for: `zed` is present if `zed` is on PATH, or
+if the desktop knows an app whose command is `zed`, so a config for something not installed is skipped rather than
+written. Who answers what the desktop knows is in [Apps the desktop knows](#apps-the-desktop-knows). A normal key has no
+other names — one that needs to answer to a second binary is a second key. `shared: true` instead declares reusable
+files without a tool binary; shared groups are reached by `requires`, or selected explicitly, rather than automatically
+offered as installed tools.
 
 The key travels to the client as `zed|settings.json` — the name to check on the left, the `in` paths on the right — and
 is what `find` prints as a heading.
+
+## Apps the desktop knows
+
+A gui app is often installed without its command on PATH: a macos bundle, a flatpak, a windows store or start menu app.
+So a command is also here when the desktop lists an app that declares it (`wutHas` in `src/sh/nu/app.nu`), read from the
+list the desktop itself launches from:
+
+| desktop                      | the list                                                                                                 | an app's command                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| macos                        | the bundles spotlight finds in `/Applications`, `~/Applications`                                         | `CFBundleExecutable` in its `Info.plist`                  |
+| linux: gnome, plasma, others | the freedesktop desktop entries in each data dir's `applications`, flatpak's and snap's exports included | `TryExec`, else `Exec`'s program, a flatpak's `--command` |
+| windows                      | the start menu: App Paths, its shortcuts, store apps                                                     | the exe, a store app's manifest exe or alias              |
+
+Names are compared case aside. The list is read once a run, and only when a command it may ask about is not on PATH:
+each op's entry loads it (`wutAppsLoad`) for the keys and gates its plan holds.
 
 ## Five ops, the same as pack's
 

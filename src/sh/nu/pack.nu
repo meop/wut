@@ -1089,6 +1089,7 @@ def --env packStageId [d: record] {
 }
 
 def --env packPlanRun [] {
+  wutAppsLoad (packAppCmds)
   packManagerCheck
   let units = ($env.PACK_PLAN? | default '[]' | from json)
 
@@ -1486,6 +1487,14 @@ def --env packSelfUpdate [what: string, path: string, args: list<string>] {
   }
 }
 
+# the commands this run's gates and files may ask the desktop for
+def packAppCmds [] {
+  let files = ($env.PACK_FILES? | default '[]' | from json | each { |f| $f.key })
+  let plan = ($env.PACK_PLAN? | default '[]' | from json)
+  let scripts = ($env.PACK_SCRIPTS? | default '[]' | from json)
+  $files ++ (wutGateCmds $plan) ++ (wutGateCmds $scripts) | uniq
+}
+
 # the groups' own scripts a bare sync or tidy can run here: every one whose gates are met
 def packScriptsHere [] {
   $env.PACK_SCRIPTS? | default '[]' | from json | where { |s| packScriptNeeded $s }
@@ -1506,6 +1515,7 @@ def packScriptRow [s: record, rows: list<string>] {
 # sync, tidy, outdated and info know nothing until a manager runs, so there is no detail to show first:
 # the only question is which managers this run touches
 def --env packManagerPlanRun [] {
+  wutAppsLoad (packAppCmds)
   packManagerCheck
   let managers = (packManagersHere)
   let scripts = (packScriptsHere)

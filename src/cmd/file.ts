@@ -225,6 +225,7 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
   _shell = _shell
     .with(await _shell.fileLoad(['sel'], import.meta.resolve, ['..']))
     .with(await _shell.fileLoad(['lock'], import.meta.resolve, ['..']))
+    .with(await _shell.fileLoad(['app'], import.meta.resolve, ['..']))
     .with(await loadFileFns(_shell))
 
   const sharedKeys = validKeys.filter((key) => content[key].shared)

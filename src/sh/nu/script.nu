@@ -1,5 +1,5 @@
 def scriptHasCmd [...cmds: string] {
-  $cmds | any { |cmd| which $cmd | is-not-empty }
+  $cmds | any { |cmd| wutHas $cmd }
 }
 
 
@@ -86,6 +86,7 @@ def scriptPlanHere [] {
 }
 
 def --env scriptPlanRun [] {
+  wutAppsLoad (wutGateCmds ($env.SCRIPT_PLAN? | default '[]' | from json))
   let here = (scriptPlanHere)
   if ($here | is-empty) {
     opPrintWarn 'nothing to do'
@@ -116,7 +117,8 @@ def scriptFindRows [units: list] {
 
 # the listing: each action with the tools needed here, then a group per reason for the ones the gates leave out. a
 # missing tool is named with the command or service it is short of
-def scriptFindRun [] {
+def --env scriptFindRun [] {
+  wutAppsLoad (wutGateCmds ($env.SCRIPT_PLAN? | default '[]' | from json))
   let units = ($env.SCRIPT_PLAN? | default '[]' | from json | each { |u|
     let skipped = (scriptSkip $u)
     let tool = (if $skipped == $SCRIPT_SKIP_MISSING { scriptShortName $u } else { $u.tool })

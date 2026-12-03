@@ -40,14 +40,14 @@ fixture that holds that.
 what the client has — so `script find` and `script exec` with an action alone hand the client the plan as data
 (`SCRIPT_PLAN`), and `scriptPlanHere` in `src/sh/nu/script.nu` answers them:
 
-- **has_cmd** — one of its commands is on PATH (`scriptHasCmd`, a `which`). A setup for a tool that is not there has
-  nothing to set up
-- **no_cmd** — none of its commands is on PATH. An install whose tool is already in has nothing to install
+- **has_cmd** — one of its commands is here (`scriptHasCmd`): on PATH, or an app the desktop knows, as a file key is
+  ([FILE.md](FILE.md#apps-the-desktop-knows)). A setup for a tool that is not there has nothing to set up
+- **no_cmd** — none of its commands is here. An install whose tool is already in has nothing to install
 - **has_svc** / **no_svc** — the same for services (`scriptHasSvc`), which is how a windows feature shows it is
   installed: `sc.exe query` on windows, a systemd unit file on linux. A windows feature's install gates on `no_svc`, and
   a setup of it on `has_svc`
-- **has_path** — one of its paths exists (`scriptHasPath`), `~` being the home dir. A macos app is a bundle under
-  `/Applications`, not a command on PATH, and this is how a setup of one knows it is there
+- **has_path** — one of its paths exists (`scriptHasPath`), `~` being the home dir: a file the script itself works on
+  that is not a command, such as a standalone install's own binary, or the macos bundle a setup reads its paths from
 - **no_ssh** — the session is not ssh (`SSH_CONNECTION` is unset). Some tools (`utmctl`) only answer the desktop session
   logged in at the machine, which an ssh session is not
 

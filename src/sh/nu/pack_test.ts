@@ -6,6 +6,7 @@ import { runNu } from '../../_test.ts'
 import { getScriptFlavorOpPreamble } from '../../sh.ts'
 
 const LOCK_NU = new URL('./lock.nu', import.meta.url).pathname
+const APP_NU = new URL('./app.nu', import.meta.url).pathname
 const PACK_NU = new URL('./pack.nu', import.meta.url).pathname
 const SCRIPT_NU = new URL('./script.nu', import.meta.url).pathname
 const FILE_NU = new URL('./file/file.nu', import.meta.url).pathname
@@ -63,6 +64,7 @@ async function withStubs(
         } }`,
       ),
       await Deno.readTextFile(LOCK_NU),
+      await Deno.readTextFile(APP_NU),
       await Deno.readTextFile(SCRIPT_NU),
       // a probe that stubs a file function brings its own, so the real one is left out rather than defined twice
       (await Deno.readTextFile(FILE_NU)).replace(

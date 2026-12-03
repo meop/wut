@@ -4,6 +4,7 @@ import { runNu } from '../../_test.ts'
 import { getScriptFlavorOpPreamble } from '../../sh.ts'
 
 const LOCK_NU = new URL('./lock.nu', import.meta.url).pathname
+const APP_NU = new URL('./app.nu', import.meta.url).pathname
 const SCRIPT_NU = new URL('./script.nu', import.meta.url).pathname
 const SEL_NU = new URL('./sel.nu', import.meta.url).pathname
 
@@ -13,6 +14,7 @@ async function withPlan(units: Array<Record<string, unknown>>, probe: string) {
     await getScriptFlavorOpPreamble('nu'),
     await Deno.readTextFile(SEL_NU),
     await Deno.readTextFile(LOCK_NU),
+    await Deno.readTextFile(APP_NU),
     await Deno.readTextFile(SCRIPT_NU),
     `$env.SCRIPT_PLAN = r#'${JSON.stringify(units)}'#`,
     probe,

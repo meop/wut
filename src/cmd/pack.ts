@@ -177,6 +177,7 @@ async function loadManagerFiles(
   let _shell = shell
     .with(await shell.fileLoad(['sel'], import.meta.resolve, ['..']))
     .with(await shell.fileLoad(['lock'], import.meta.resolve, ['..']))
+    .with(await shell.fileLoad(['app'], import.meta.resolve, ['..']))
     .with(await shell.fileLoad(['match'], import.meta.resolve, ['..']))
     // a group's own scripts are gated the way `script exec` gates them, and its own files written the way `file sync`
     // writes them
