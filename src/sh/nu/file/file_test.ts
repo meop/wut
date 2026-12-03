@@ -4,6 +4,7 @@ import { runNu } from '../../../_test.ts'
 import { getScriptFlavorOpPreamble } from '../../../sh.ts'
 
 const LOCK_NU = new URL('../lock.nu', import.meta.url).pathname
+const APP_NU = new URL('../app.nu', import.meta.url).pathname
 const SEL_NU = new URL('../sel.nu', import.meta.url).pathname
 const FILE_NU = new URL('./file.nu', import.meta.url).pathname
 
@@ -31,6 +32,7 @@ async function withFiles(
       await getScriptFlavorOpPreamble('nu'),
       await Deno.readTextFile(SEL_NU),
       await Deno.readTextFile(LOCK_NU),
+      await Deno.readTextFile(APP_NU),
       await Deno.readTextFile(FILE_NU),
       `$env.GRAYSCALE = '1'`,
       `$env.HOME = '${home}'`,
@@ -280,6 +282,22 @@ Deno.test('nu / file / a link replaces a copy, stays put, and goes alone', async
       assertEquals(await Deno.readTextFile(`${home}/shared/skill/SKILL.md`), 'shared\n')
     },
   )
+})
+
+// a file links as a folder does: claude's CLAUDE.md is the shared AGENTS.md
+Deno.test('nu / file / a file link replaces a copy', async () => {
+  await withFiles(SOURCES, async (home) => {
+    await Deno.mkdir(`${home}/shared`)
+    await Deno.writeTextFile(`${home}/shared/AGENTS.md`, 'shared\n')
+    await Deno.mkdir(`${home}/c`)
+    await Deno.writeTextFile(`${home}/c/CLAUDE.md`, 'old copy\n')
+  }, () => [
+    `$env.FILE_OP = 'sync'`,
+    `$env.FILE_SYNC_LINKS = ['ssh|{HOME}/shared/AGENTS.md|{HOME}/c/CLAUDE.md']`,
+  ], async (out, home) => {
+    assertEquals(await Deno.readLink(`${home}/c/CLAUDE.md`), `${home}/shared/AGENTS.md`, out)
+    assertEquals(await Deno.readTextFile(`${home}/c/CLAUDE.md`), 'shared\n')
+  })
 })
 
 // a file two tools share is written once, so the plan lists it once

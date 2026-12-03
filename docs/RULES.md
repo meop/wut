@@ -37,9 +37,9 @@ other consumers. Shared groups can be removed explicitly.
 **Map Properties:**
 
 - `in` - Source path (supports directories and template substitution)
-- `link` - In place of `in`: a folder already on the machine, usually another map's `out`, that `out` becomes a link to
-  rather than a copy of (a symlink, or a junction on windows, which needs no admin or developer mode). For a tool that
-  reads the same files from a place of its own, as claude's skills are the shared ones
+- `link` - In place of `in`: a file or folder already on the machine, usually another map's `out`, that `out` becomes a
+  link to rather than a copy of. For a tool that reads the same files from a place of its own, as claude's skills and
+  CLAUDE.md are the shared ones
 - `out` - Destination mapping object keyed by platform (darwin, linux, windows)
 - `permission` - Optional permission settings (Windows ACLs, Unix chmod), per map only — there is no entry level
   `permission`

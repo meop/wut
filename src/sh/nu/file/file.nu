@@ -249,8 +249,8 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, link
   }
 }
 
-# a link at dst to target, in place of whatever is there: a symlink, or on windows a junction, which needs no admin or
-# developer mode. a dir is all a link is made for, so a junction always does
+# a link at dst to target, in place of whatever is there. on windows a folder's is a junction, which needs no admin or
+# developer mode, and a file's a symlink, which needs one of them
 def --env fileLinkSync [target: string, dst: string] {
   fileClaim $"link:($target)" $dst
   if (fileDone 'sync' $dst) or (fileLinkTarget $dst) == $target {
@@ -264,25 +264,34 @@ def --env fileLinkSync [target: string, dst: string] {
   if not ($parent | path exists) {
     opPrintMaybeRunCmd mkdir $"r#'($parent)'#"
   }
-  if $env.SYS_OS_PLAT? == 'windows' {
+  if $env.SYS_OS_PLAT? != 'windows' {
+    opPrintMaybeRunCmd ^ln -s $"r#'($target)'#" $"r#'($dst)'#"
+  } else if ($target | path type) == 'dir' {
     opPrintMaybeRunCmd ^cmd /c mklink /J $"r#'($dst)'#" $"r#'($target)'#"
   } else {
-    opPrintMaybeRunCmd ^ln -s $"r#'($target)'#" $"r#'($dst)'#"
+    try {
+      opPrintMaybeRunCmd ^cmd /c mklink $"r#'($dst)'#" $"r#'($target)'#"
+    } catch { |e|
+      opRethrowInterrupt $e
+      opPrintWarn $"($dst) is not linked: a file link on windows needs developer mode, which `wut s e add sudo` turns on"
+      return false
+    }
   }
   fileRemember 'sync' $dst
   true
 }
 
-# takes out what is at dst: a link alone, never what it points to, else the file or folder itself
+# takes out what is at dst: a link alone, never what it points to, else the file or folder itself. on windows a link to
+# a folder goes with rmdir and one to a file with del
 def fileUnlink [dst: string] {
-  if ($dst | path type) == 'symlink' {
-    if $env.SYS_OS_PLAT? == 'windows' {
-      opPrintMaybeRunCmd ^cmd /c rmdir $"r#'($dst)'#"
-    } else {
-      opPrintMaybeRunCmd ^rm $"r#'($dst)'#"
-    }
-  } else {
+  if ($dst | path type) != 'symlink' {
     opPrintMaybeRunCmd rm --force --permanent --recursive $"r#'($dst)'#"
+  } else if $env.SYS_OS_PLAT? != 'windows' {
+    opPrintMaybeRunCmd ^rm $"r#'($dst)'#"
+  } else if ($dst | path expand | path type) == 'dir' {
+    opPrintMaybeRunCmd ^cmd /c rmdir $"r#'($dst)'#"
+  } else {
+    opPrintMaybeRunCmd ^cmd /c del $"r#'($dst)'#"
   }
 }
 
