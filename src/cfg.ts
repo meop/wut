@@ -3,6 +3,7 @@ import { Fmt, parse } from '@meop/shire/serde'
 import { join } from '@std/path'
 
 import { getFileBinaryContent, getFileContent, getFilePaths, isDirPath, isPath } from './fs.ts'
+import { gateMatches } from './gate.ts'
 import { ensureGeneratedSources } from './generate.ts'
 import { resolveHostGroupGates } from './host-groups.ts'
 import { type Match, partsMatch } from './match.ts'
@@ -82,10 +83,7 @@ export async function getCfgDirDump(
           valid = false
           break
         }
-        const matches = key === 'sys_os_like'
-          ? contextFilterValue.some((v) => contextKey.includes(v))
-          : contextFilterValue.includes(contextKey)
-        if (!matches) {
+        if (!gateMatches(key, contextFilterValue, contextKey)) {
           valid = false
           break
         }
