@@ -35,7 +35,8 @@ export type FileConfig = Record<string, {
   requires?: Array<string>
   maps?: Array<{
     gate?: Record<string, Array<string>>
-    in: string
+    in?: string
+    link?: string
     out: Record<string, string>
     permission?: AclPerm
   }>
@@ -87,6 +88,7 @@ const FILE_OP_DIRS_KEY = (op: string) => [FILE_KEY, op, 'dirs']
 const FILE_OP_PATH_PAIRS_KEY = (op: string) => [FILE_KEY, op, 'path', 'pairs']
 const FILE_OP_PATH_PERMS_KEY = (op: string) => [FILE_KEY, op, 'path', 'perms']
 const FILE_OP_TOOLS_KEY = (op: string) => [FILE_KEY, op, 'tools']
+const FILE_OP_LINKS_KEY = (op: string) => [FILE_KEY, op, 'links']
 
 // the nu name for a key, matching how varSet* renders it
 const shellEnvKey = (parts: Array<string>) => parts.join('_').toUpperCase()
@@ -94,11 +96,13 @@ const shellEnvKey = (parts: Array<string>) => parts.join('_').toUpperCase()
 // one key's files for this platform: each source and destination pair, the directories a folder map writes into, and
 // the permission commands to run after a write, every entry prefixed with the key. pack reads the same for a group's
 // own key, so a pack writes its files exactly as `file sync <key>` would
-export type FilePlan = { pairs: Array<string>; dirs: Array<string>; perms: Array<string> }
+export type FilePlan = { pairs: Array<string>; dirs: Array<string>; perms: Array<string>; links: Array<string> }
+
+const hasFiles = (plan: FilePlan) => plan.pairs.length > 0 || plan.links.length > 0
 
 async function keyPlan(shell: Sh, context: Ctx, key: string, entry: Sync[string], owner = key): Promise<FilePlan> {
   const sysOsPlat = context.sys_os_plat ?? ''
-  const plan: FilePlan = { pairs: [], dirs: [], perms: [] }
+  const plan: FilePlan = { pairs: [], dirs: [], perms: [], links: [] }
   if (!evaluateGate(entry?.gate, context)) {
     return plan
   }
@@ -106,11 +110,15 @@ async function keyPlan(shell: Sh, context: Ctx, key: string, entry: Sync[string]
     if (!evaluateGate(map.gate, context)) {
       continue
     }
-    const map_in = withCtx(map.in, context)
     const map_out = map.out
     if (!(sysOsPlat in map_out)) {
       continue
     }
+    if (map.link) {
+      plan.links.push(joinVal(owner, withCtx(map.link, context), map_out[sysOsPlat]))
+      continue
+    }
+    const map_in = withCtx(map.in ?? '', context)
     const localEntryPaths = await localCfgPaths([FILE_KEY, key, map_in])
     if (!localEntryPaths.length) {
       continue
@@ -160,10 +168,10 @@ export async function resolveFilePlan(
   key: string,
   dependencies = true,
 ): Promise<FilePlan> {
-  const plan: FilePlan = { pairs: [], dirs: [], perms: [] }
+  const plan: FilePlan = { pairs: [], dirs: [], perms: [], links: [] }
   for (const name of fileDependencies(content, key, dependencies, context)) {
     const one = await keyPlan(shell, context, name, content[name], key)
-    for (const field of ['pairs', 'dirs', 'perms'] as const) {
+    for (const field of ['pairs', 'dirs', 'perms', 'links'] as const) {
       plan[field].push(...one[field].filter((value) => !plan[field].includes(value)))
     }
   }
@@ -176,7 +184,7 @@ export async function ownFilePlan(shell: Sh, context: Ctx, key: string, dependen
     return null
   }
   const plan = await resolveFilePlan(shell, context, content, key, dependencies)
-  return plan.pairs.length ? plan : null
+  return hasFiles(plan) ? plan : null
 }
 
 // the file functions pack runs a group's files with
@@ -204,12 +212,12 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
           // take the start of a word, and look further, into the paths the tool's files come from
           return op === 'find' || op === 'list' || op === 'outdated'
             ? wordStartsWith(k, f) ||
-              content[k]?.maps?.some((m) => evaluateGate(m.gate, context) && wordStartsWith(m.in, f))
+              content[k]?.maps?.some((m) => evaluateGate(m.gate, context) && wordStartsWith(m.in ?? m.link ?? '', f))
             : sameName(k, f)
         }))
     )
   ) {
-    if (sysOsPlat && (await resolveFilePlan(shell, context, content, key, op !== 'remove')).pairs.length) {
+    if (sysOsPlat && hasFiles(await resolveFilePlan(shell, context, content, key, op !== 'remove'))) {
       validKeys.push(key)
     }
   }
@@ -239,24 +247,28 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
         FILE_OP_KEYS_KEY(op),
         validKeys.map((x) => {
           const inPart = fileDependencies(content, x, true, context).flatMap((name) =>
-            (content[name].maps ?? []).filter((m) => evaluateGate(m.gate, context)).map((m) => withCtx(m.in, context))
+            (content[name].maps ?? []).filter((m) => evaluateGate(m.gate, context)).map((m) =>
+              withCtx(m.in ?? m.link ?? '', context)
+            )
           ).join(', ')
           return inPart ? `${x}|${inPart}` : x
         }).toSorted(),
       ),
     )
   } else {
-    const plan: FilePlan = { pairs: [], dirs: [], perms: [] }
+    const plan: FilePlan = { pairs: [], dirs: [], perms: [], links: [] }
     for (const key of validKeys) {
       const one = await resolveFilePlan(_shell, context, content, key, op !== 'remove')
       plan.pairs.push(...one.pairs)
       plan.dirs.push(...one.dirs)
       plan.perms.push(...one.perms)
+      plan.links.push(...one.links)
     }
     _shell = _shell
       .with(_shell.varSetArr(FILE_OP_PATH_PAIRS_KEY(op), plan.pairs))
       .with(_shell.varSetArr(FILE_OP_DIRS_KEY(op), plan.dirs))
       .with(_shell.varSetArr(FILE_OP_PATH_PERMS_KEY(op), plan.perms))
+      .with(_shell.varSetArr(FILE_OP_LINKS_KEY(op), plan.links))
   }
 
   _shell = _shell.with(_shell.varSetStr(FILE_OP_KEY, op))
@@ -267,7 +279,7 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
     ? [
       `if not (filePlanShow '${shellEnvKey(FILE_OP_PATH_PAIRS_KEY(op))}' '${shellEnvKey(FILE_OP_DIRS_KEY(op))}' '${
         shellEnvKey(FILE_OP_TOOLS_KEY(op))
-      }') {`,
+      }' '${shellEnvKey(FILE_OP_LINKS_KEY(op))}') {`,
       '  return',
       '}',
       FILE_KEY,

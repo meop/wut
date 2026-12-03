@@ -4,7 +4,6 @@ import { runNu } from '../../../_test.ts'
 import { getScriptFlavorOpPreamble } from '../../../sh.ts'
 
 const LOCK_NU = new URL('../lock.nu', import.meta.url).pathname
-const APP_NU = new URL('../app.nu', import.meta.url).pathname
 const SEL_NU = new URL('../sel.nu', import.meta.url).pathname
 const FILE_NU = new URL('./file.nu', import.meta.url).pathname
 
@@ -32,7 +31,6 @@ async function withFiles(
       await getScriptFlavorOpPreamble('nu'),
       await Deno.readTextFile(SEL_NU),
       await Deno.readTextFile(LOCK_NU),
-      await Deno.readTextFile(APP_NU),
       await Deno.readTextFile(FILE_NU),
       `$env.GRAYSCALE = '1'`,
       `$env.HOME = '${home}'`,
@@ -121,7 +119,7 @@ Deno.test('nu / file / sync through the plan writes only the tools here', async 
           : l
       ),
       `$env.YES = '1'`,
-      `if not (filePlanShow 'FILE_SYNC_PATH_PAIRS' 'FILE_SYNC_DIRS' 'FILE_SYNC_TOOLS') { return }`,
+      `if not (filePlanShow 'FILE_SYNC_PATH_PAIRS' 'FILE_SYNC_DIRS' 'FILE_SYNC_TOOLS' 'FILE_SYNC_LINKS') { return }`,
     ],
     async (out, home) => {
       assertEquals(await Deno.readTextFile(`${home}/z/cert.pem`), 'cert\n', out)
@@ -232,6 +230,71 @@ Deno.test('nu / file / shared files sync when only the second consumer is picked
     async (out, home) => {
       assertEquals(out.split('/file/claude/skills/hosts/SKILL.md').length - 1, 1, out)
       assertEquals(await Deno.readTextFile(`${home}/c/hosts/SKILL.md`), 'hosts\n')
+    },
+  )
+})
+
+// a link map puts a link where a copy would go, in place of the copy a sync wrote before, and takes back the link alone
+Deno.test('nu / file / a link replaces a copy, stays put, and goes alone', async () => {
+  const run = (op: string, extra: Array<string> = []) => [
+    `$env.FILE_OP = '${op}'`,
+    `$env.FILE_${op.toUpperCase()}_LINKS = ['ssh|{HOME}/shared/skill|{HOME}/c/skill']`,
+    ...extra,
+  ]
+  const lived = async (home: string) => {
+    await Deno.mkdir(`${home}/shared/skill`, { recursive: true })
+    await Deno.writeTextFile(`${home}/shared/skill/SKILL.md`, 'shared\n')
+    await Deno.mkdir(`${home}/c/skill`, { recursive: true })
+    await Deno.writeTextFile(`${home}/c/skill/SKILL.md`, 'old copy\n')
+  }
+  await withFiles(SOURCES, lived, () => run('outdated'), async (out) => {
+    assertStringIncludes(out, '/c/skill -> ')
+  })
+  await withFiles(SOURCES, lived, () => run('sync'), async (out, home) => {
+    assertEquals(await Deno.readLink(`${home}/c/skill`), `${home}/shared/skill`, out)
+    assertEquals(await Deno.readTextFile(`${home}/c/skill/SKILL.md`), 'shared\n')
+  })
+  await withFiles(
+    SOURCES,
+    async (home) => {
+      await lived(home)
+      await Deno.remove(`${home}/c/skill`, { recursive: true })
+      await Deno.symlink(`${home}/shared/skill`, `${home}/c/skill`)
+    },
+    () => run('sync'),
+    async (out, home) => {
+      assertEquals(out.includes('ln -s'), false, out)
+      assertEquals(await Deno.readLink(`${home}/c/skill`), `${home}/shared/skill`)
+    },
+  )
+  await withFiles(
+    SOURCES,
+    async (home) => {
+      await lived(home)
+      await Deno.remove(`${home}/c/skill`, { recursive: true })
+      await Deno.symlink(`${home}/shared/skill`, `${home}/c/skill`)
+    },
+    () => run('remove'),
+    async (out, home) => {
+      assertEquals(await gone(`${home}/c/skill`), true, out)
+      assertEquals(await Deno.readTextFile(`${home}/shared/skill/SKILL.md`), 'shared\n')
+    },
+  )
+})
+
+// a file two tools share is written once, so the plan lists it once
+Deno.test('nu / file / the plan lists a shared file once', async () => {
+  await withFiles(
+    SOURCES,
+    async () => {},
+    () => [
+      `$env.FILE_OP = 'sync'`,
+      `$env.FILE_SYNC_PATH_PAIRS = ['ssh|ssh/config|{HOME}/s/config' 'zellij|ssh/config|{HOME}/s/config']`,
+      `$env.YES = '1'`,
+      `if not (filePlanShow 'FILE_SYNC_PATH_PAIRS' 'FILE_SYNC_DIRS' 'FILE_SYNC_TOOLS' 'FILE_SYNC_LINKS') { return }`,
+    ],
+    async (out) => {
+      assertEquals(out.split('/s/config\n').length - 1, 1, out)
     },
   )
 })

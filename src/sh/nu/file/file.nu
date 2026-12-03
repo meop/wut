@@ -23,14 +23,29 @@ def fileDst [raw: string] {
   replaceEnv $raw | path expand
 }
 
+# a link's own place and its target, as written: expanding through a link would name what it points to
+def fileLinkPath [raw: string] {
+  replaceEnv $raw | path expand --no-symlink
+}
+
 def fileOf [entries: list, tool: string] {
   $entries | where { |e| (fileField $e 0) == $tool }
 }
 
+# where a link at dst points, or null when dst is not a link
+def fileLinkTarget [dst: string] {
+  if ($dst | path type) == 'symlink' {
+    ls --long --directory $dst | get 0.target | path expand --no-symlink
+  }
+}
+
 # remove takes back what is on disk, whether or not the tool still is: a pack removes a tool's files before the tool
-def fileToolHere [tool: string, pairs: list] {
+def fileToolHere [tool: string, pairs: list, links: list = []] {
   if $env.FILE_OP? == 'remove' {
-    fileOf $pairs $tool | any { |p| fileDst (fileField $p 2) | path exists }
+    (
+      (fileOf $pairs $tool | any { |p| fileDst (fileField $p 2) | path exists }) or
+        (fileOf $links $tool | any { |l| fileLinkTarget (fileLinkPath (fileField $l 2)) | is-not-empty })
+    )
   } else {
     fileBinHere $tool
   }
@@ -38,20 +53,32 @@ def fileToolHere [tool: string, pairs: list] {
 
 # the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
 # tool to pick. outdated fetches every source sync would, so it is gated the same
-def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string] {
+def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, linksKey: string] {
   let pairs = ($env | get -o $pairsKey | default [])
-  wutAppsLoad ($pairs | each { |p| fileField $p 0 } | uniq)
-  let tools = ($pairs | each { |p| fileField $p 0 } | uniq | sort | where { |t| fileToolHere $t $pairs })
+  let links = ($env | get -o $linksKey | default [])
+  wutAppsLoad ($pairs ++ $links | each { |p| fileField $p 0 } | uniq)
+  let tools = (
+    $pairs ++ $links | each { |p| fileField $p 0 } | uniq | sort | where { |t| fileToolHere $t $pairs $links }
+  )
   if ($tools | is-empty) {
     opPrintWarn (if $env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
     return false
   }
+  # a file two tools share is one file: it is listed under the first, as it is written once
+  mut shown = []
   for t in $tools {
     opPrint $t
     for p in (fileOf $pairs $t) {
       let dst = (fileDst (fileField $p 2))
-      if $env.FILE_OP != 'remove' or ($dst | path exists) {
+      if $dst not-in $shown and ($env.FILE_OP != 'remove' or ($dst | path exists)) {
         opPrint $"  ($dst)"
+        $shown = ($shown | append $dst)
+      }
+    }
+    for l in (fileOf $links $t) {
+      let dst = (fileLinkPath (fileField $l 2))
+      if $env.FILE_OP != 'remove' or (fileLinkTarget $dst | is-not-empty) {
+        opPrint $"  ($dst) -> (fileLinkPath (fileField $l 1))"
       }
     }
   }
@@ -119,7 +146,7 @@ def fileStray [tool: string, pairs: list, dirs: list] {
 
 # what a sync of one tool would change, said and not done: each file it would write, with the diff of a changed one,
 # and each it would take out
-def --env fileOutdatedTool [tool: string, pairs: list, dirs: list] {
+def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list = []] {
   mut pending = 0
   for p in (fileOf $pairs $tool) {
     let dst = (fileDst (fileField $p 2))
@@ -152,6 +179,14 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list] {
   for d in $dueDirs {
     fileRemember 'outdated-dir' (fileDst (fileField $d 1))
   }
+  for l in (fileOf $links $tool) {
+    let target = (fileLinkPath (fileField $l 1))
+    let dst = (fileLinkPath (fileField $l 2))
+    if (fileLinkTarget $dst) != $target {
+      $pending += 1
+      opPrint $"  link: ($dst) -> ($target)"
+    }
+  }
   if $pending == 0 {
     opPrintInfo $"($tool): up to date"
   }
@@ -159,7 +194,7 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list] {
 
 # a sync of one tool writes only what differs from its source, takes out what its folder maps no longer have, and
 # sets permissions where it wrote, so a sync that changes nothing writes nothing
-def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list] {
+def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] {
   mut wrote = false
   mut same = 0
   for p in (fileOf $pairs $tool) {
@@ -195,6 +230,11 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list] {
   for d in $dueDirs {
     fileRemember 'sync-dir' (fileDst (fileField $d 1))
   }
+  for l in (fileOf $links $tool) {
+    if (fileLinkSync (fileLinkPath (fileField $l 1)) (fileLinkPath (fileField $l 2))) {
+      $wrote = true
+    }
+  }
   if $wrote {
     for perm in (fileOf $perms $tool) {
       let cmd = (replaceEnv (fileField $perm 1))
@@ -209,8 +249,45 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list] {
   }
 }
 
-# a remove of one tool takes out every folder map's destination whole, and each file it wrote elsewhere
-def --env fileRemoveTool [tool: string, pairs: list, dirs: list] {
+# a link at dst to target, in place of whatever is there: a symlink, or on windows a junction, which needs no admin or
+# developer mode. a dir is all a link is made for, so a junction always does
+def --env fileLinkSync [target: string, dst: string] {
+  fileClaim $"link:($target)" $dst
+  if (fileDone 'sync' $dst) or (fileLinkTarget $dst) == $target {
+    fileRemember 'sync' $dst
+    return false
+  }
+  if ($dst | path type) != null {
+    fileUnlink $dst
+  }
+  let parent = ($dst | path dirname)
+  if not ($parent | path exists) {
+    opPrintMaybeRunCmd mkdir $"r#'($parent)'#"
+  }
+  if $env.SYS_OS_PLAT? == 'windows' {
+    opPrintMaybeRunCmd ^cmd /c mklink /J $"r#'($dst)'#" $"r#'($target)'#"
+  } else {
+    opPrintMaybeRunCmd ^ln -s $"r#'($target)'#" $"r#'($dst)'#"
+  }
+  fileRemember 'sync' $dst
+  true
+}
+
+# takes out what is at dst: a link alone, never what it points to, else the file or folder itself
+def fileUnlink [dst: string] {
+  if ($dst | path type) == 'symlink' {
+    if $env.SYS_OS_PLAT? == 'windows' {
+      opPrintMaybeRunCmd ^cmd /c rmdir $"r#'($dst)'#"
+    } else {
+      opPrintMaybeRunCmd ^rm $"r#'($dst)'#"
+    }
+  } else {
+    opPrintMaybeRunCmd rm --force --permanent --recursive $"r#'($dst)'#"
+  }
+}
+
+# a remove of one tool takes out every folder map's destination whole, each file it wrote elsewhere, and its links
+def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] {
   let dirPaths = (fileOf $dirs $tool | each { |d| fileDst (fileField $d 1) })
   for d in ($dirPaths | where { |d| $d | path exists }) {
     opPrintMaybeRunCmd rm --force --permanent --recursive $"r#'($d)'#"
@@ -221,6 +298,12 @@ def --env fileRemoveTool [tool: string, pairs: list, dirs: list] {
       continue
     }
     opPrintMaybeRunCmd rm --force --permanent $"r#'($dst)'#"
+  }
+  for l in (fileOf $links $tool) {
+    let dst = (fileLinkPath (fileField $l 2))
+    if (fileLinkTarget $dst | is-not-empty) {
+      fileUnlink $dst
+    }
   }
 }
 
@@ -235,7 +318,10 @@ def --env file [] {
   let pairs = ($env | get -o $"FILE_($key)_PATH_PAIRS" | default [])
   let dirs = ($env | get -o $"FILE_($key)_DIRS" | default [])
   let perms = ($env | get -o $"FILE_($key)_PATH_PERMS" | default [])
-  let tools = ($pairs | each { |p| fileField $p 0 } | uniq | sort | where { |t| fileToolChosen $"FILE_($key)_TOOLS" $t })
+  let links = ($env | get -o $"FILE_($key)_LINKS" | default [])
+  let tools = (
+    $pairs ++ $links | each { |p| fileField $p 0 } | uniq | sort | where { |t| fileToolChosen $"FILE_($key)_TOOLS" $t }
+  )
   wutAppsLoad ($tools ++ ($env.FILE_FIND_KEYS? | default [] | each { |e| $e | split row '|' | first }))
   match $op {
     find => {
@@ -257,7 +343,10 @@ def --env file [] {
     list => {
       # what is in place on this machine: each file a tool here has, where it is
       for t in ($tools | where { |t| fileBinHere $t }) {
-        let present = (fileOf $pairs $t | each { |p| fileDst (fileField $p 2) } | where { |d| $d | path exists })
+        let present = (
+          (fileOf $pairs $t | each { |p| fileDst (fileField $p 2) } | where { |d| $d | path exists }) ++
+            (fileOf $links $t | each { |l| fileLinkPath (fileField $l 2) } | where { |d| fileLinkTarget $d | is-not-empty })
+        )
         if ($present | is-not-empty) {
           opPrint $t
           for d in $present {
@@ -269,19 +358,19 @@ def --env file [] {
     outdated => {
       for t in $tools {
         opPrint $t
-        fileOutdatedTool $t $pairs $dirs
+        fileOutdatedTool $t $pairs $dirs $links
       }
     }
     sync => {
       wutLockHold
       for t in $tools {
-        fileSyncTool $t $pairs $dirs $perms
+        fileSyncTool $t $pairs $dirs $perms $links
       }
     }
     remove => {
       wutLockHold
       for t in $tools {
-        fileRemoveTool $t $pairs $dirs
+        fileRemoveTool $t $pairs $dirs $links
       }
     }
   }

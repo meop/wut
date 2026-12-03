@@ -1337,7 +1337,7 @@ def packScriptsShown [ids: list<string>, group: string] {
 def --env packRunFiles [files: list] {
   for f in $files {
     if $env.PACK_OP == 'remove' {
-      fileRemoveTool $f.key $f.pairs $f.dirs
+      fileRemoveTool $f.key $f.pairs $f.dirs ($f.links? | default [])
       continue
     }
     if not (fileBinHere $f.key) {
@@ -1345,7 +1345,7 @@ def --env packRunFiles [files: list] {
       continue
     }
     try {
-      fileSyncTool $f.key $f.pairs $f.dirs $f.perms
+      fileSyncTool $f.key $f.pairs $f.dirs $f.perms ($f.links? | default [])
     } catch { |e|
       packMarkFailed $"($f.key) files" $e
     }

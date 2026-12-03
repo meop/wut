@@ -2656,8 +2656,8 @@ Deno.test('nu / pack / renew installs a held package again', async () => {
 // a group's own files, as the server states them on its unit
 const ownFiles = (key: string) => ({ key, pairs: [`${key}|${key}/config|{HOME}/.${key}/config`], dirs: [], perms: [] })
 const fileStubs = [
-  `def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list] { print $"ran files ($tool)" }`,
-  `def --env fileRemoveTool [tool: string, pairs: list, dirs: list] { print $"ran unfiles ($tool)" }`,
+  `def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] { print $"ran files ($tool)" }`,
+  `def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] { print $"ran unfiles ($tool)" }`,
   `def --env packRunUnit [id: string] { print $"ran ($id)" }`,
 ]
 const ranLines = (out: string) => out.split('\n').filter((l) => l.startsWith('ran ')).map((l) => l.slice(4))

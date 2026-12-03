@@ -29,6 +29,14 @@ list the desktop itself launches from:
 
 Names are compared case aside. The list is read once a run, and only when a command it may ask about is not on PATH:
 each op's entry loads it (`wutAppsLoad`) for the keys and gates its plan holds.
+## Links
+
+A map with `link` in place of `in` puts a link at `out` to a folder already on the machine, where a copy would otherwise
+be: a tool that reads the shared files from a place of its own gets them without a second copy to keep in step. Sync
+makes the link, in place of whatever is there, and leaves one already pointing there alone; outdated lists one that is
+missing or points elsewhere; remove takes out the link alone, never what it points to. It is a symlink on macos and
+linux, and a junction on windows, since a symlink there needs admin or developer mode and a junction does not; a
+junction only links a folder, so a link is only ever for one.
 
 ## Five ops, the same as pack's
 
