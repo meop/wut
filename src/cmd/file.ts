@@ -199,7 +199,7 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
   for (
     const key of Object.keys(content).filter((k) =>
       (!content[k].shared || filters.length > 0) && (!filters.length ||
-        filters.every((f) => {
+        filters.some((f) => {
           // a key is the one name a tool goes by. the acting ops take it whole; find, list and outdated read, so they
           // take the start of a word, and look further, into the paths the tool's files come from
           return op === 'find' || op === 'list' || op === 'outdated'

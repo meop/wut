@@ -153,6 +153,15 @@ Deno.test('nu / linux / sync (pinned, no match)', async (t) => {
   assertEquals(body.includes('no file matched: nosuchfile'), true)
   assertEquals(body.includes('FILE_SYNC_PATH_PAIRS'), false)
 })
+// several names are each their own, as pack's are: two keys, not one key that has to answer to both
+Deno.test('nu / linux / sync (pinned, two keys)', async (t) => {
+  const body = await (await runSrv(req(`/sh/nu/file/sync/nu/zsh?${PIN}`))).text()
+  await assertSnapshot(t, body)
+  await checkSyntax('nu', body)
+  assertEquals(body.includes("'nu|"), true)
+  assertEquals(body.includes("'zsh|"), true)
+  assertEquals(body.includes("'git|"), false)
+})
 // a key is the one name a tool goes by: find takes the start of a word of it
 Deno.test('nu / linux / find (pinned, matches a key)', async (t) => {
   const body = await (await runSrv(req(`/sh/nu/file/find/nu?${PIN}`))).text()

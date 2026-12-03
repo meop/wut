@@ -37,7 +37,7 @@ has to say where in the tree its level sits.
 | `pack`   | `<folder>/…/<group>`           | each is its own name: `wut p a nu zsh` is two groups                |
 | `virt`   | `<manager>/[<pod>/]<instance>` | all must match, in any order: `qemu glass` and `glass qemu` are one |
 | `script` | `<tool>/<action>`              | all must match; the cli reads action first, the tree is tool first  |
-| `file`   | a key in `file.yaml`           | all must match the one key, through its own name or a path          |
+| `file`   | a key in `file.yaml`           | each is its own name: `wut f s nu zsh` is two keys                  |
 
 A pack group's full name is its path joined with `/` (`ai/agent/claude`), and a term may name any run of whole levels of
 it: `claude`, `agent`, `ai/agent`, `agent/claude`. `/` is the one character a file name cannot hold, so a level spells
