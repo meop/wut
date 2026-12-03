@@ -4,6 +4,7 @@ import { runNu } from '../../../_test.ts'
 import { getScriptFlavorOpPreamble } from '../../../sh.ts'
 
 const LOCK_NU = new URL('../lock.nu', import.meta.url).pathname
+const SEL_NU = new URL('../sel.nu', import.meta.url).pathname
 const FILE_NU = new URL('./file.nu', import.meta.url).pathname
 
 // a config server of the sources given, and a home of its own, with each tool a stub on a PATH of its own, since being
@@ -28,6 +29,7 @@ async function withFiles(
     await setup(home)
     const out = await runNu([
       await getScriptFlavorOpPreamble('nu'),
+      await Deno.readTextFile(SEL_NU),
       await Deno.readTextFile(LOCK_NU),
       await Deno.readTextFile(FILE_NU),
       `$env.GRAYSCALE = '1'`,
@@ -100,6 +102,28 @@ Deno.test('nu / file / sync writes only what changed, and only for the tools pic
       // ssh was not picked
       assertEquals(out.includes('perm-ssh'), false, out)
       assertEquals(await gone(`${home}/s/config`), true, out)
+    },
+  )
+})
+
+// the run as wut sends it: the plan, its pick, then the op. a tool not on PATH is not offered, so not written, even
+// with every row picked
+Deno.test('nu / file / sync through the plan writes only the tools here', async () => {
+  await withFiles(
+    { ...SOURCES, 'docker/config.json': '{}\n' },
+    lived,
+    () => [
+      ...plan('sync').map((l) =>
+        l.startsWith('$env.FILE_SYNC_PATH_PAIRS')
+          ? l.replace(/\]$/, " 'docker|docker/config.json|{HOME}/d/config.json']")
+          : l
+      ),
+      `$env.YES = '1'`,
+      `if not (filePlanShow 'FILE_SYNC_PATH_PAIRS' 'FILE_SYNC_DIRS' 'FILE_SYNC_TOOLS') { return }`,
+    ],
+    async (out, home) => {
+      assertEquals(await Deno.readTextFile(`${home}/z/cert.pem`), 'cert\n', out)
+      assertEquals(await gone(`${home}/d/config.json`), true, out)
     },
   )
 })

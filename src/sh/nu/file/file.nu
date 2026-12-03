@@ -38,7 +38,7 @@ def fileToolHere [tool: string, pairs: list] {
 
 # the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
 # tool to pick. outdated fetches every source sync would, so it is gated the same
-def filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string] {
+def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string] {
   let pairs = ($env | get -o $pairsKey | default [])
   let tools = ($pairs | each { |p| fileField $p 0 } | uniq | sort | where { |t| fileToolHere $t $pairs })
   if ($tools | is-empty) {
