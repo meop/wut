@@ -2630,6 +2630,53 @@ if \$env.SYS_OS_PLAT == linux {
   }
 }
 
+# every gpu maker here, as sys_os_like lists its distros, primary or not and with a driver yet or not: windows lists its
+# present display adapters, each by its pci vendor or its acpi id; on linux each pci display device but one passed to a
+# vm (vfio-pci, pci-stub), which is the vm's, and a soc's gpu by its driver, as it is not on pci. a virtual gpu names
+# no maker
+if SYS_GPU not-in \$env {
+  let driver = { |dev| try { ls --long --directory \$"(\$dev)/driver" | get 0.target | path basename } catch { '' } }
+  let gpus = match \$env.SYS_OS_PLAT {
+    linux => (
+      (
+        glob '/sys/bus/pci/devices/*'
+          | where { |d| (open --raw \$"(\$d)/class" | str trim | str starts-with '0x03') and (do \$driver \$d) not-in ['vfio-pci' 'pci-stub'] }
+          | each { |d|
+            match (open --raw \$"(\$d)/vendor" | str trim) {
+              '0x10de' => 'nvidia',
+              '0x1002' => 'amd',
+              '0x8086' => 'intel',
+              _ => null,
+            }
+          }
+      ) ++ (
+        glob '/sys/class/drm/card*' | where { |c| (\$c | path basename) =~ '^card\\\\d+\$' }
+          | each { |c|
+            match (do \$driver \$"(\$c)/device") {
+              msm => 'qualcomm',
+              asahi => 'apple',
+              _ => null,
+            }
+          }
+      )
+    ),
+    windows => (
+      ^pwsh -NoLogo -NoProfile -Command '(Get-CimInstance Win32_VideoController).PNPDeviceID' | complete | get stdout | lines
+        | each { |id|
+          if (\$id =~ 'VEN_10DE') { 'nvidia' } else if (\$id =~ 'VEN_1002') { 'amd' } else if (\$id =~ 'VEN_8086') {
+            'intel'
+          } else if (\$id =~ 'QCOM') { 'qualcomm' }
+        }
+    ),
+    darwin => (if \$env.SYS_CPU_ARCH == aarch64 { ['apple'] } else { [] }),
+    _ => [],
+  } | compact | uniq | sort
+  if (\$gpus | is-not-empty) {
+    \$env.SYS_GPU = \$gpus | str join '_'
+    \$env.REQ_URL_SH = \$"(\$env.REQ_URL_SH)&sysGpu=(\$env.SYS_GPU)"
+  }
+}
+
 \$env.SYS_USER = whoami | str lowercase
 \$env.REQ_URL_SH = \$"(\$env.REQ_URL_SH)&sysUser=(\$env.SYS_USER)"
 

@@ -249,6 +249,53 @@ if \$env.SYS_OS_PLAT == linux {
   }
 }
 
+# every gpu maker here, as sys_os_like lists its distros, primary or not and with a driver yet or not: windows lists its
+# present display adapters, each by its pci vendor or its acpi id; on linux each pci display device but one passed to a
+# vm (vfio-pci, pci-stub), which is the vm's, and a soc's gpu by its driver, as it is not on pci. a virtual gpu names
+# no maker
+if SYS_GPU not-in \$env {
+  let driver = { |dev| try { ls --long --directory \$"(\$dev)/driver" | get 0.target | path basename } catch { '' } }
+  let gpus = match \$env.SYS_OS_PLAT {
+    linux => (
+      (
+        glob '/sys/bus/pci/devices/*'
+          | where { |d| (open --raw \$"(\$d)/class" | str trim | str starts-with '0x03') and (do \$driver \$d) not-in ['vfio-pci' 'pci-stub'] }
+          | each { |d|
+            match (open --raw \$"(\$d)/vendor" | str trim) {
+              '0x10de' => 'nvidia',
+              '0x1002' => 'amd',
+              '0x8086' => 'intel',
+              _ => null,
+            }
+          }
+      ) ++ (
+        glob '/sys/class/drm/card*' | where { |c| (\$c | path basename) =~ '^card\\\\d+\$' }
+          | each { |c|
+            match (do \$driver \$"(\$c)/device") {
+              msm => 'qualcomm',
+              asahi => 'apple',
+              _ => null,
+            }
+          }
+      )
+    ),
+    windows => (
+      ^pwsh -NoLogo -NoProfile -Command '(Get-CimInstance Win32_VideoController).PNPDeviceID' | complete | get stdout | lines
+        | each { |id|
+          if (\$id =~ 'VEN_10DE') { 'nvidia' } else if (\$id =~ 'VEN_1002') { 'amd' } else if (\$id =~ 'VEN_8086') {
+            'intel'
+          } else if (\$id =~ 'QCOM') { 'qualcomm' }
+        }
+    ),
+    darwin => (if \$env.SYS_CPU_ARCH == aarch64 { ['apple'] } else { [] }),
+    _ => [],
+  } | compact | uniq | sort
+  if (\$gpus | is-not-empty) {
+    \$env.SYS_GPU = \$gpus | str join '_'
+    \$env.REQ_URL_SH = \$"(\$env.REQ_URL_SH)&sysGpu=(\$env.SYS_GPU)"
+  }
+}
+
 \$env.SYS_USER = whoami | str lowercase
 \$env.REQ_URL_SH = \$"(\$env.REQ_URL_SH)&sysUser=(\$env.SYS_USER)"
 
@@ -625,8 +672,13 @@ if (\$IsWindows) {
 }
 \$env:REQ_URL_SH = "\${env:REQ_URL_SH}?sysCpuArch=\${env:SYS_CPU_ARCH}"
 
+# windows names its cpu's maker in the environment, as AuthenticAMD, GenuineIntel or ARMv8
 if (\$IsWindows) {
-  \$_raw_vend = "\$(Get-WmiObject -Class Win32_Processor | Select-Object -ExpandProperty Caption)".ToLower()
+  \$_raw_vend = switch -Wildcard ("\${env:PROCESSOR_IDENTIFIER}".ToLower()) {
+    *authenticamd { 'amd' }
+    *genuineintel { 'intel' }
+    armv* { 'arm' }
+  }
 } elseif (\$IsLinux) {
   \$_raw_vend = "\$(lscpu | grep --ignore-case 'model name' | cut -d ':' -f 2 | xargs)".ToLower()
 } else {
@@ -689,6 +741,46 @@ if (\$env:SYS_OS_PLAT -eq 'linux') {
       \$env:SYS_OS_VERS_CODE = "\${VERSION_CODENAME}".ToLower()
       \$env:REQ_URL_SH = "\${env:REQ_URL_SH}&sysOsVersCode=\${env:SYS_OS_VERS_CODE}"
     }
+  }
+}
+
+# every gpu maker here, as sys_os_like lists its distros, primary or not and with a driver yet or not: windows lists its
+# present display adapters, each by its pci vendor or its acpi id; on linux each pci display device but one passed to a
+# vm (vfio-pci, pci-stub), which is the vm's, and a soc's gpu by its driver, as it is not on pci. a virtual gpu names
+# no maker
+if (-not \$env:SYS_GPU) {
+  \$_gpus = if (\$IsWindows) {
+    (Get-CimInstance Win32_VideoController -ErrorAction Ignore).PNPDeviceID | ForEach-Object {
+      switch -Wildcard (\$_) {
+        *VEN_10DE* { 'nvidia' }
+        *VEN_1002* { 'amd' }
+        *VEN_8086* { 'intel' }
+        *QCOM* { 'qualcomm' }
+      }
+    }
+  } elseif (\$IsLinux) {
+    Get-ChildItem /sys/bus/pci/devices -ErrorAction Ignore | Where-Object {
+      (Get-Content "\$(\$_.FullName)/class" -ErrorAction Ignore) -like '0x03*' -and
+      ((Get-Item "\$(\$_.FullName)/driver" -ErrorAction Ignore).LinkTarget | Split-Path -Leaf) -notin 'vfio-pci', 'pci-stub'
+    } | ForEach-Object {
+      switch (Get-Content "\$(\$_.FullName)/vendor") {
+        '0x10de' { 'nvidia' }
+        '0x1002' { 'amd' }
+        '0x8086' { 'intel' }
+      }
+    }
+    Get-ChildItem /sys/class/drm -Filter 'card*' -ErrorAction Ignore | Where-Object { \$_.Name -match '^card\\\\d+\$' } | ForEach-Object {
+      switch ((Get-Item "\$(\$_.FullName)/device/driver" -ErrorAction Ignore).LinkTarget | Split-Path -Leaf) {
+        msm { 'qualcomm' }
+        asahi { 'apple' }
+      }
+    }
+  } elseif (\$IsMacOS -and \$env:SYS_CPU_ARCH -eq 'aarch64') {
+    'apple'
+  }
+  if (\$_gpus) {
+    \$env:SYS_GPU = (\$_gpus | Sort-Object -Unique) -join '_'
+    \$env:REQ_URL_SH = "\${env:REQ_URL_SH}&sysGpu=\${env:SYS_GPU}"
   }
 }
 
@@ -1088,6 +1180,38 @@ if [[ \$SYS_OS_PLAT == linux ]]; then
       export SYS_OS_VERS_CODE="\${(L)VERSION_CODENAME}"
       export REQ_URL_SH="\${REQ_URL_SH}&sysOsVersCode=\${SYS_OS_VERS_CODE}"
     fi
+  fi
+fi
+
+# every gpu maker here, as sys_os_like lists its distros, primary or not and with a driver yet or not: on linux each pci
+# display device but one passed to a vm (vfio-pci, pci-stub), which is the vm's, and a soc's gpu by its driver, as
+# it is not on pci. a virtual gpu names no maker
+if [[ -z \$SYS_GPU ]]; then
+  _gpus=()
+  if [[ \$SYS_OS_PLAT == linux ]]; then
+    for _dev in /sys/bus/pci/devices/*(N); do
+      [[ \$(< \$_dev/class) == 0x03* ]] || continue
+      case "\${\$(readlink \$_dev/driver):t}" in
+        vfio-pci|pci-stub) continue ;;
+      esac
+      case "\$(< \$_dev/vendor)" in
+        0x10de) _gpus+=(nvidia) ;;
+        0x1002) _gpus+=(amd) ;;
+        0x8086) _gpus+=(intel) ;;
+      esac
+    done
+    for _card in /sys/class/drm/card<->(N); do
+      case "\${\$(readlink \$_card/device/driver):t}" in
+        msm) _gpus+=(qualcomm) ;;
+        asahi) _gpus+=(apple) ;;
+      esac
+    done
+  elif [[ \$SYS_OS_PLAT == darwin && \$SYS_CPU_ARCH == aarch64 ]]; then
+    _gpus=(apple)
+  fi
+  if (( \${#_gpus} )); then
+    export SYS_GPU="\${(j:_:)\${(ou)_gpus}}"
+    export REQ_URL_SH="\${REQ_URL_SH}&sysGpu=\${SYS_GPU}"
   fi
 fi
 
