@@ -327,8 +327,8 @@ two levels for consistency.
 - `sys_os_plat` - OS platform (darwin, linux, windows)
 - `sys_os` - Specific OS distribution (debian, ubuntu, arch, etc.) — exact match
 - `sys_os_like` - OS family substring match (e.g. `debian` matches ubuntu, kali, etc.; `arch` matches manjaro, etc.)
-- `sys_gpu` - A gpu maker here (nvidia, amd, intel, qualcomm, apple), primary or not; a machine may have several, and
-  one passed to a vm is the vm's. Any listed maker will do; none is set where there is no gpu, or only a virtual one
+- `sys_gpu` - The gpus here by maker (nvidia, amd, intel, qualcomm, apple), primary or not, or a vm's own by what it is
+  (virtio, vmware, qemu); a machine may have several, and one passed to a vm is the vm's. Any listed one will do
 - `sys_os_de` - Desktop environment (gnome, lxde, plasma, etc.). It never hides a script, since another desktop can be
   installed and a session can be without one: the listing says which it is (see below)
 - `no_ssh` - `true` for a script whose tool refuses an ssh session (`utmctl`). Client-side (see below)
