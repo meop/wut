@@ -1,7 +1,7 @@
 import { NuSh } from '@meop/shire/sh/nu'
 import { assertEquals, assertThrows } from '@std/assert'
 
-import { type FileConfig, fileDependencies, resolveFilePlan } from './file.ts'
+import { defaultFilePlans, type FileConfig, fileDependencies, resolveFilePlan } from './file.ts'
 
 const content: FileConfig = {
   shared: { shared: true, maps: [{ in: '../git/gitconfig', out: { linux: '{HOME}/shared' } }] },
@@ -9,6 +9,15 @@ const content: FileConfig = {
   right: { requires: ['shared'] },
   consumer: { requires: ['left', 'right'] },
 }
+
+Deno.test('default sync includes standalone consumers and leaves shared files with their consumer', async () => {
+  const context = { req_orig: 'http://x', req_path: '/', req_srch: '', sys_os_plat: 'linux' }
+  const plans = await defaultFilePlans(new NuSh(), context, content)
+  assertEquals(plans.map((p) => p.key), ['left', 'right', 'consumer'])
+  assertEquals(plans.at(-1)?.pairs, ['consumer|git/gitconfig|{HOME}/shared'])
+  const gated = { ...content, consumer: { ...content.consumer, gate: { sys_host: ['stone'] } } }
+  assertEquals((await defaultFilePlans(new NuSh(), context, gated)).map((p) => p.key), ['left', 'right'])
+})
 
 Deno.test('file dependencies expand a diamond once in prerequisite order', () => {
   assertEquals(fileDependencies(content, 'consumer'), ['shared', 'left', 'right', 'consumer'])

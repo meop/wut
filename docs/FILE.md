@@ -82,6 +82,9 @@ install and before `setup`, writes it again on a sync before the `sync` script, 
 the same functions, so a pack writes a tool's files exactly as `wut f s <key>` would
 ([PACK.md](PACK.md#a-groups-own-files)).
 
+A bare package sync includes all eligible file keys, including tools without a package definition. The same installed
+tool checks and file gates apply, and shared groups are selected only through consumers.
+
 ## Shared file dependencies
 
 A tool can declare `requires: [agent-skills]`, referring to another file.yaml key. Dependencies expand recursively

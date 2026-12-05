@@ -187,6 +187,25 @@ export async function ownFilePlan(shell: Sh, context: Ctx, key: string, dependen
   return hasFiles(plan) ? plan : null
 }
 
+export async function defaultFilePlans(
+  shell: Sh,
+  context: Ctx,
+  config?: FileConfig,
+): Promise<Array<{ key: string } & FilePlan>> {
+  const content = config ?? await loadSync()
+  const found: Array<{ key: string } & FilePlan> = []
+  for (const [key, entry] of Object.entries(content)) {
+    if (entry.shared) {
+      continue
+    }
+    const plan = await resolveFilePlan(shell, context, content, key)
+    if (hasFiles(plan)) {
+      found.push({ key, ...plan })
+    }
+  }
+  return found
+}
+
 // the file functions pack runs a group's files with
 export async function loadFileFns(shell: Sh): Promise<string> {
   return await shell.fileLoad([FILE_KEY, FILE_KEY], import.meta.resolve, ['..'])

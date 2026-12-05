@@ -2662,6 +2662,22 @@ const fileStubs = [
 ]
 const ranLines = (out: string) => out.split('\n').filter((l) => l.startsWith('ran ')).map((l) => l.slice(4))
 
+Deno.test('nu / pack / failed setup skips its sync and continues with other tools', async () => {
+  const out = await withStubs(
+    {},
+    [
+      `def --env packRunUnit [id: string] { print $"ran ($id)"; if $id == 'one/setup' { error make {msg: 'setup failed'} } }`,
+      `$env.PACK_FAILED = []`,
+      `packRunScripts 'post' [{id: 'one/setup', cmds: []} {id: 'one/sync', cmds: []} {id: 'two/sync', cmds: []}]`,
+      `print ($env.PACK_FAILED | length)`,
+    ].join('\n'),
+  )
+  if (out == null) return
+  assertEquals(ranLines(out), ['one/setup', 'two/sync'])
+  assertStringIncludes(out, 'one/sync skipped')
+  assertEquals(out.trimEnd().endsWith('1'), true, out)
+})
+
 // add writes a group's files after its install and before its setup, which may read them; remove takes them out after
 // its teardown and before the removal; a sync writes them after the managers and before its own sync script
 Deno.test('nu / pack / a group writes its own files between its install and its setup', async () => {
@@ -2685,12 +2701,17 @@ Deno.test('nu / pack / a group writes its own files between its install and its 
       ].join('\n'),
       ['pacman'],
     )
-  const add = await run('add', plan('add', { post: [{ id: 'zellij/setup', cmds: [] }] }))
+  const add = await run(
+    'add',
+    plan('add', {
+      post: [{ id: 'zellij/setup', cmds: [] }, { id: 'zellij/sync', cmds: [] }],
+    }),
+  )
   if (add == null) {
     return
   }
-  assertEquals(ranLines(add), ['shell/zellij|pacman', 'files zellij', 'zellij/setup'], add)
-  assertStringIncludes(add, '  shell/zellij\n    - install zellij\n    - write config\n    - run setup\n')
+  assertEquals(ranLines(add), ['shell/zellij|pacman', 'files zellij', 'zellij/setup', 'zellij/sync'], add)
+  assertStringIncludes(add, '  shell/zellij\n    - install zellij\n    - write config\n    - run setup, sync\n')
   const remove = (await run('remove', plan('remove', { pre: [{ id: 'zellij/teardown', cmds: [] }] })))!
   assertEquals(ranLines(remove), ['zellij/teardown', 'unfiles zellij', 'shell/zellij|pacman'], remove)
   // the listing is the steps in the order the run takes them
@@ -2737,4 +2758,21 @@ Deno.test('nu / pack / a bare sync has a file row for the tools here', async () 
   assertEquals(/2\) file +\S/.test(out), false, out)
   assertEquals(out.includes('tmux'), false, out)
   assertEquals(ranLines(out), ['gitbin', 'files zellij', 'zellij/sync'], out)
+})
+
+Deno.test('nu / pack / standalone files and settings sync without a package manager', async () => {
+  const out = await withStubs(
+    { wt: '' },
+    [
+      ...fileStubs,
+      `$env.PACK_OP = 'sync'`,
+      `$env.YES = '1'`,
+      `$env.PACK_FILES = ${JSON.stringify(JSON.stringify([ownFiles('wt')]))}`,
+      `$env.PACK_SCRIPTS = ${JSON.stringify(JSON.stringify([syncScript('wt', 'wt/sync', { cmds: ['wt'] })]))}`,
+      'packManagerPlanRun',
+    ].join('\n'),
+    [],
+  )
+  if (out == null) return
+  assertEquals(ranLines(out), ['files wt', 'wt/sync'], out)
 })

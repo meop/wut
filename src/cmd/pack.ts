@@ -9,7 +9,7 @@ import { getCfgDirDump, getCfgFileLoad } from '../cfg.ts'
 import { evaluateGate } from '../gate.ts'
 import { sameName, wordStartsWith } from '../match.ts'
 import { lockRun, redirectCommonShell } from '../sh.ts'
-import { type FilePlan, loadFileFns, ownFilePlan } from './file.ts'
+import { defaultFilePlans, type FilePlan, loadFileFns, ownFilePlan } from './file.ts'
 import { resolveToolScript, type ToolScript, toolsWithScript } from './script.ts'
 
 export class PackCmd extends CmdBase implements Cmd {
@@ -95,11 +95,11 @@ const OWN_FILE_OPS = ['add', 'remove', 'sync']
 const SCRIPT_PATH = 'script'
 
 // a group's own scripts are the ones under cfg/script named for the group itself, the last level of its path, and
-// each op runs its own of them: add runs the tool's repo before the installs and its setup after them, remove its
+// each op runs its own of them: add runs repo before installation, then setup and sync afterward, remove its
 // teardown before. an alias is only another name to type, so it reaches no script
-const OWN_HOOKS: Record<string, { pre?: string; post?: string }> = {
-  add: { pre: 'repo', post: 'setup' },
-  remove: { pre: 'teardown' },
+const OWN_HOOKS: Record<string, { pre?: Array<string>; post?: Array<string> }> = {
+  add: { pre: ['repo'], post: ['setup', 'sync'] },
+  remove: { pre: ['teardown'] },
 }
 
 // a group's own add, remove or sync script is one more path for that op, the way a manager is: the tool's own
@@ -554,20 +554,22 @@ async function buildGroupUnit(
     unit.provides = provides
   }
   const scriptArms = new Map<string, Array<string>>()
-  for (const [hook, action] of Object.entries(OWN_HOOKS[op] ?? {}) as Array<['pre' | 'post', string]>) {
-    const hookScript = await own(action)
-    // gated out on this platform: the group is still installed or removed, there is just nothing to run here
-    if (!hookScript) {
-      continue
+  for (const [hook, actions] of Object.entries(OWN_HOOKS[op] ?? {}) as Array<['pre' | 'post', Array<string>]>) {
+    for (const action of actions) {
+      const hookScript = await own(action)
+      // gated out on this platform: the group is still installed or removed, there is just nothing to run here
+      if (!hookScript) {
+        continue
+      }
+      const id = `${tool}/${action}`
+      unit[hook] = [...(unit[hook] ?? []), { id, ...scriptGates(hookScript) }]
+      scriptArms.set(id, scriptArm(shell, id, hookScript))
     }
-    const id = `${tool}/${action}`
-    unit[hook] = [{ id, ...scriptGates(hookScript) }]
-    scriptArms.set(id, scriptArm(shell, id, hookScript))
   }
   return { unit, arms, scriptArms }
 }
 
-// every group's own script for a bare sync or tidy, gated by platform here and by the client's gates there. a group
+// every registered script for a bare sync or tidy, gated by platform here and by the client's gates there. a group
 // that provides a manager says so, since its sync is that manager updating itself, due before the manager's own
 async function findOwnScripts(
   shell: Sh,
@@ -577,12 +579,14 @@ async function findOwnScripts(
   const tools = await toolsWithScript(action)
   const scripts: Array<{ group: string; provides: Array<string> } & PlanScript> = []
   const arms: Array<string> = []
+  const owned = new Set<string>()
   for (const parts of await getGroupParts()) {
     const name = groupName(parts)
     const tool = groupTool(name)
     if (!tools.has(tool)) {
       continue
     }
+    owned.add(tool)
     const script = await resolveToolScript(shell, context, action, tool)
     if (!script) {
       continue
@@ -590,6 +594,18 @@ async function findOwnScripts(
     const id = `${tool}/${action}`
     const provides = groupProvides(parts, await loadGroupConfig(parts, context))
     scripts.push({ group: name, provides, id, ...scriptGates(script) })
+    arms.push(...scriptArm(shell, id, script))
+  }
+  for (const tool of tools) {
+    if (owned.has(tool)) {
+      continue
+    }
+    const script = await resolveToolScript(shell, context, action, tool)
+    if (!script) {
+      continue
+    }
+    const id = `${tool}/${action}`
+    scripts.push({ group: tool, provides: [], id, ...scriptGates(script) })
     arms.push(...scriptArm(shell, id, script))
   }
   return { scripts, arms }
@@ -672,18 +688,16 @@ async function buildPlan(
   return { units, arms: [...arms, ...[...scriptArms.values()].flat()], claimed }
 }
 
-// every group's own files, for a bare sync to offer where the tool is here
+// every non-shared file key, for a bare sync to offer where the tool is here
 async function findOwnFiles(shell: Sh, context: Ctx): Promise<Array<{ group: string; key: string } & FilePlan>> {
-  const found: Array<{ group: string; key: string } & FilePlan> = []
+  const groups = new Map<string, string>()
   for (const parts of await getGroupParts()) {
-    const name = groupName(parts)
-    const key = groupTool(name)
-    const plan = await ownFilePlan(shell, context, key)
-    if (plan) {
-      found.push({ group: name, key, ...plan })
+    const key = groupTool(groupName(parts))
+    if (!groups.has(key)) {
+      groups.set(key, groupName(parts))
     }
   }
-  return found
+  return (await defaultFilePlans(shell, context)).map((plan) => ({ group: groups.get(plan.key) ?? plan.key, ...plan }))
 }
 
 // a bare sync or tidy is the managers' plan, with every group's own script for the op beside them as one more row, and

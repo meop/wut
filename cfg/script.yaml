@@ -50,6 +50,10 @@ docker:
         - docker
       sys_os_plat:
         - linux
+  sync:
+    zsh:
+      has_cmd: [docker]
+      sys_os_plat: [linux]
   teardown:
     zsh:
       has_cmd:
@@ -84,3 +88,8 @@ standalone:
         - darwin
         - linux
         - windows
+wt:
+  sync:
+    pwsh:
+      has_cmd: [wt]
+      sys_os_plat: [windows]

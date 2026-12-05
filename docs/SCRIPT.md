@@ -26,10 +26,10 @@ copied into a script. A pwsh `$X` is a plain variable no process inherits: it is
 
 ## Tool-first config, action-first cli
 
-The cli reads action first (`wut s e setup ptyxis`); the config tree is tool first (`ptyxis/setup.zsh`). `script` puts
-the action last so both read the same way round, though a term matches whichever level it names. `exec` takes an action
-and a tool whole, `find` the start of a word of either. Cardinality splits on the same argument: `wut s e setup` runs
-every setup script gated for this machine, while naming a tool runs its one script — see [COMMANDS.md](COMMANDS.md).
+The cli reads action first (`wut s e sync ptyxis`); the config tree is tool first (`ptyxis/sync.zsh`). `script` puts the
+action last so both read the same way round, though a term matches whichever level it names. `exec` takes an action and
+a tool whole, `find` the start of a word of either. Cardinality splits on the same argument: `wut s e setup` runs every
+setup script gated for this machine, while naming a tool runs its one script — see [COMMANDS.md](COMMANDS.md).
 
 A script file that no `script.yaml` entry names is unreachable and must not surface. `cfg/script/orphan/setup.nu` is the
 fixture that holds that.
@@ -111,6 +111,8 @@ not a manager choice, and they come after the plan was agreed.
 ## A pack group's own scripts
 
 A script directory named for a pack group is that group's own, and `pack` runs its actions around the group's ops:
-`repo` before an add and `setup` after it, `teardown` before a remove, and `add`, `remove`, `sync` and `tidy` as paths
-of those ops ([RULES.md](RULES.md#a-pack-groups-own-scripts)). They stay scripts like any other: `wut s e setup goup`
-runs goup's setup on its own, and a directory no group is named for is reached only through `script`.
+`repo` before an add and `setup` then `sync` after it, `teardown` before a remove, and `add`, `remove`, `sync` and
+`tidy` as paths of those ops ([RULES.md](RULES.md#a-pack-groups-own-scripts)). They stay scripts like any other:
+`wut s e setup goup` runs goup's setup on its own. A bare package sync also offers standalone sync scripts without a
+package definition, such as Windows Terminal's, with the same platform and installed-tool gates. Standalone tidy scripts
+join a bare package tidy.

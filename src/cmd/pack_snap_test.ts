@@ -587,7 +587,7 @@ Deno.test('nu / add (pinned, drop-ins merge level by level into their group)', a
   const typed = await (await runSrv(req('/sh/nu/pack/add/dropin.linux?sysOsPlat=linux&wutNuPinned=1'))).text()
   assertEquals(planUnits(typed), [])
 })
-Deno.test('nu / linux / add (pinned, a group runs its own repo before its install and its setup after)', async (t) => {
+Deno.test('nu / linux / add (pinned, repo precedes install, then setup and sync run in order)', async (t) => {
   const body = await (await runSrv(req('/sh/nu/pack/add/test/docker?sysOsPlat=linux&wutNuPinned=1'))).text()
   await assertSnapshot(t, body)
   await checkSyntax('nu', body)
@@ -601,10 +601,19 @@ Deno.test('nu / linux / add (pinned, a group runs its own repo before its instal
     noSvcs: [],
     paths: [],
     noSsh: false,
+  }, {
+    id: 'docker/sync',
+    cmds: ['docker'],
+    noCmds: [],
+    svcs: [],
+    noSvcs: [],
+    paths: [],
+    noSsh: false,
   }])
-  // zsh owns both on linux, the same shell `script exec` would pick
+  // zsh owns all three on linux, the same shell `script exec` would pick
   assertEquals(planArm(body, 'docker/repo').includes('\n      zsh '), true)
   assertEquals(planArm(body, 'docker/setup').includes('\n      zsh '), true)
+  assertEquals(planArm(body, 'docker/sync').includes('\n      zsh '), true)
 })
 Deno.test('nu / darwin / add (pinned, a script gated off the platform is dropped)', async (t) => {
   const body = await (await runSrv(req('/sh/nu/pack/add/test/docker?sysOsPlat=darwin&wutNuPinned=1'))).text()
@@ -614,6 +623,13 @@ Deno.test('nu / darwin / add (pinned, a script gated off the platform is dropped
   assertEquals(unit.pre, undefined)
   assertEquals(unit.post, undefined)
   assertEquals(planArm(body, 'docker/setup'), '')
+})
+Deno.test('nu / linux / add runs sync when a tool has no setup', async () => {
+  const body = await (await runSrv(req('/sh/nu/pack/add/standalone?sysOsPlat=linux&wutNuPinned=1'))).text()
+  const [unit] = planUnits(body)
+  assertEquals(unit.post.map((s: { id: string }) => s.id), ['standalone/sync'])
+  assertEquals(planArm(body, 'standalone/setup'), '')
+  assertEquals(planArm(body, 'standalone/sync').length > 0, true)
 })
 Deno.test('nu / windows / add (pinned, a script is owned by the shell script exec would pick)', async (t) => {
   const body = await (await runSrv(req('/sh/nu/pack/add/test/docker?sysOsPlat=windows&wutNuPinned=1'))).text()
@@ -657,6 +673,17 @@ Deno.test("nu / linux / sync (pinned, the groups' own sync scripts the client ga
   const line = body.split('\n').find((l) => l.startsWith("$env.PACK_SCRIPTS = r#'"))!
   const scripts = JSON.parse(line.slice("$env.PACK_SCRIPTS = r#'".length, -"'#".length))
   assertEquals(scripts, [
+    {
+      group: 'test/docker',
+      provides: [],
+      id: 'docker/sync',
+      cmds: ['docker'],
+      noCmds: [],
+      svcs: [],
+      noSvcs: [],
+      paths: [],
+      noSsh: false,
+    },
     {
       group: 'test/standalone',
       provides: [],
@@ -971,7 +998,21 @@ Deno.test('nu / arch / a group carries its own files', async () => {
   assertEquals((await unit('remove')).files.key, 'zsh')
   assertEquals((await unit('renew')).files, undefined)
   const sync = await (await runSrv(req(`/sh/nu/pack/sync?${PIN_ARCH}`))).text()
-  const line = sync.split('\n').find((l) => l.startsWith("$env.PACK_FILES = r#'"))!
-  const files = JSON.parse(line.slice("$env.PACK_FILES = r#'".length, -"'#".length))
-  assertEquals(files.map((f: { key: string }) => f.key).toSorted(), ['nu', 'zsh'])
+  await checkSyntax('nu', sync)
+  const line = sync.split('\n').find((l) => l.startsWith('$env.PACK_FILES = '))!
+  const files = JSON.parse(line.match(/^\$env\.PACK_FILES = r(#+)'(.*)'\1$/)![2])
+  assertEquals(files.map((f: { key: string }) => f.key).toSorted(), ['git', 'nu', 'pwsh', 'ssh', 'zsh'])
+  assertEquals(files.find((f: { key: string }) => f.key === 'ssh').group, 'ssh')
+})
+
+Deno.test('nu / windows / bare sync reaches a terminal with no package definition', async () => {
+  const body = await (await runSrv(req('/sh/nu/pack/sync?sysOsPlat=windows&wutNuPinned=1'))).text()
+  await checkSyntax('nu', body)
+  const line = body.split('\n').find((l) => l.startsWith("$env.PACK_SCRIPTS = r#'"))!
+  const scripts = JSON.parse(line.slice("$env.PACK_SCRIPTS = r#'".length, -"'#".length))
+  const wt = scripts.find((s: { id: string }) => s.id === 'wt/sync')
+  assertEquals(wt.group, 'wt')
+  assertEquals(wt.cmds, ['wt'])
+  assertEquals(wt.provides, [])
+  assertEquals(body.includes('terminal settings aligned'), true)
 })

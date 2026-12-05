@@ -54,8 +54,8 @@ from.
 | `file`   | `remove`, `sync`                                                                | `find`, `list`, `outdated` |
 
 `script exec` is the one op that splits on cardinality: `wut s e setup` runs every setup script gated for this machine,
-while `wut s e setup ptyxis` names a tool and runs its one script. The `has_cmd` gate is client-side, so a fanned out
-run skips tools that are not on the client's PATH, and `find` leaves them out of the listing — see
+while `wut s e sync ptyxis` names a tool and runs its one script. The `has_cmd` gate is client-side, so a fanned out run
+skips tools that are not on the client's PATH, and `find` leaves them out of the listing — see
 [SCRIPT.md](SCRIPT.md#the-clients-gates).
 
 `pack list` and `pack outdated` put their term to what each manager reports installed, a line at a time, then hand the

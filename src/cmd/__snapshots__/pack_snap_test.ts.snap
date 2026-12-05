@@ -5487,15 +5487,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -9992,15 +10003,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -14542,15 +14564,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -19092,15 +19125,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -23672,15 +23716,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -28252,15 +28307,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -32920,15 +32986,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -34947,7 +35024,7 @@ wutLockScope r#'pack add'# {
 }"
 `;
 
-snapshot[`nu / linux / add (pinned, a group runs its own repo before its install and its setup after) 1`] = `
+snapshot[`nu / linux / add (pinned, repo precedes install, then setup and sync run in order) 1`] = `
 "try {
 try {
 \$env.REQ_URL_CFG = r#'http://x/cfg'#
@@ -37558,15 +37635,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -39874,11 +39962,526 @@ function () {
 }
 '#
     }
+    r#'docker/sync'# => {
+      zsh --no-rcs -c r#'function opPrint {
+  print -r -- \\"\$*\\"
+}
+
+function opPrintErr {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\" >&2
+    return
+  fi
+  print -n \\"\\\\033[0;31m\\" >&2
+  print -n -r -- \\"\$*\\" >&2
+  print \\"\\\\033[0m\\" >&2
+}
+
+function opPrintSucc {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\"
+    return
+  fi
+  print -n \\"\\\\033[0;32m\\"
+  print -n -r -- \\"\$*\\"
+  print \\"\\\\033[0m\\"
+}
+
+function opPrintWarn {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\"
+    return
+  fi
+  print -n \\"\\\\033[0;33m\\"
+  print -n -r -- \\"\$*\\"
+  print \\"\\\\033[0m\\"
+}
+
+function opPrintInfo {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\"
+    return
+  fi
+  print -n \\"\\\\033[0;34m\\"
+  print -n -r -- \\"\$*\\"
+  print \\"\\\\033[0m\\"
+}
+
+function opPrintVerbose {
+  if [[ -z \$VERBOSE ]]; then
+    return
+  fi
+  print -r -- \\"\$*\\" >&2
+}
+
+function opPrintCmd {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\"
+    return
+  fi
+  print -n \\"\\\\033[0;35m\\"
+  print -n -r \\"\$1\\"
+  print -n \\"\\\\033[0m\\"
+  shift 1
+  if [[ \$* ]]; then
+    print -n \\" \\\\033[0;36m\\"
+    print -n -r -- \\"\$*\\"
+    print \\"\\\\033[0m\\"
+  else
+    print
+  fi
+}
+
+function opMaybePrintCmd {
+  if [[ -z \$DRYRUN ]]; then
+    opPrintCmd \\"\$@\\"
+  fi
+}
+
+function opRunCmd {
+  eval \\"\$*\\"
+}
+
+function opRunSilentCmd {
+  eval \\"\$*\\" &> /dev/null
+}
+
+# a yes/no question: empty, y or yes is yes, and YES answers yes without asking. with no terminal to answer from,
+# as under cron or a pipe, it is no: an empty read there is nobody's answer, not an enter
+function opAsk {
+  if [[ \$YES ]]; then
+    return 0
+  fi
+  if [[ ! -t 0 ]]; then
+    opPrintWarn \\"\${1}: no terminal to answer from, so no; YES answers yes\\"
+    return 1
+  fi
+  # a question starts a step of its own: one blank line before it, and what it lets through right below the answer
+  opPrint ''
+  local yn=''
+  read \\"yn?\${1} [[y]/n]: \\"
+  [[ -z \$yn || \${(L)yn} == y || \${(L)yn} == yes ]]
+}
+
+function opMaybeRunCmd {
+  if [[ -z \$DRYRUN ]]; then
+    opRunCmd \\"\$@\\"
+  fi
+}
+
+function opMaybeRunSilentCmd {
+  if [[ -z \$DRYRUN ]]; then
+    opRunSilentCmd \\"\$@\\"
+  fi
+}
+
+function opPrintRunCmd {
+  opPrintCmd \\"\$@\\"
+  opRunCmd \\"\$@\\"
+}
+
+function opPrintMaybeRunCmd {
+  opPrintCmd \\"\$@\\"
+  opMaybeRunCmd \\"\$@\\"
+}
+
+print 'docker settings aligned'
+'#
+    }
+    r#'standalone/sync'# => {
+      ^(\$env.WUT_HOME | path join 'vendor' 'nu') --no-config-file -c r##'try {
+try {
+def opPrint --wrapped [...args] {
+  \$\\"(\$args | flatten | str join ' ')\\" | print
+}
+
+def opPrintErr --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print --stderr
+    return
+  }
+  \$\\"(ansi red)(\$args | flatten | str join ' ')(ansi reset)\\" | print --stderr
+}
+
+def opPrintSucc --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print
+    return
+  }
+  \$\\"(ansi green)(\$args | flatten | str join ' ')(ansi reset)\\" | print
+}
+
+def opPrintWarn --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print
+    return
+  }
+  \$\\"(ansi yellow)(\$args | flatten | str join ' ')(ansi reset)\\" | print
+}
+
+def opPrintInfo --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print
+    return
+  }
+  \$\\"(ansi blue)(\$args | flatten | str join ' ')(ansi reset)\\" | print
+}
+
+def opPrintVerbose --wrapped [...args] {
+  if VERBOSE not-in \$env {
+    return
+  }
+  \$\\"(\$args | flatten | str join ' ')\\" | print --stderr
+}
+
+def opPrintCmd --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print
+    return
+  }
+  let args = \$args | flatten
+  \$\\"(ansi magenta)(\$args | first)(ansi reset)\\" | print --no-newline
+  if (\$args | length) > 1 {
+    \$\\" (ansi cyan)(\$args | skip 1 | str join ' ')(ansi reset)\\" | print
+  } else {
+    print ''
+  }
+}
+
+def opMaybePrintCmd --wrapped [...args] {
+  if DRYRUN not-in \$env {
+    opPrintCmd ...\$args
+  }
+}
+
+# a ctrl-c: nu's own, an input prompt's, or the exit of a command it stopped (130, SIGINT, windows' ctrl-c status)
+def opInterrupted [e: record] {
+  (\$e.debug | str starts-with 'Interrupted ') or (\$e.details.code? == 'nu::shell::io::interrupted') or (\$e.exit_code? in [130, -2, -1073741510])
+}
+
+# a catch hands its error here first, so a ctrl-c is not stepped past
+def opRethrowInterrupt [e: record] {
+  if (opInterrupted \$e) {
+    \$e.raw
+  }
+}
+
+# NuSh.quietInterrupt, line for line, for the child nu a command runs in
+def opQuietInterrupt [body: string] {
+  let stop = [
+    r#'if (\$e.debug | str starts-with 'Interrupted ') or (\$e.details.code? == 'nu::shell::io::interrupted') or (\$e.exit_code? in [130, -2, -1073741510]) {'#
+    r#'  exit 130'#
+    r#'}'#
+    r#'\$e.raw'#
+  ] | each { |l| \$\\"  (\$l)\\" }
+  [r#'try {'# r#'try {'# \$body r#'} catch { |e|'# ...\$stop r#'}'# r#'} catch { |e|'# ...\$stop r#'}'#] | str join \\"\\\\n\\"
+}
+
+def opRunCmd --wrapped [...args] {
+  ^(\$nu.current-exe) --no-config-file -c (opQuietInterrupt \$\\"(\$args | flatten | str join ' ')\\")
+}
+
+def opRunSilentCmd --wrapped [...args] {
+  ^(\$nu.current-exe) --no-config-file -c (opQuietInterrupt \$\\"(\$args | flatten | str join ' ') o+e> | silent\\")
+}
+
+# a yes/no question: empty, y or yes is yes, and YES answers yes without asking. with no terminal to answer from,
+# as under cron or a pipe, it is no: input would fail there with an i/o error
+def opAsk [question: string] {
+  if 'YES' in \$env {
+    return true
+  }
+  if not (is-terminal --stdin) {
+    opPrintWarn \$\\"(\$question): no terminal to answer from, so no; YES answers yes\\"
+    return false
+  }
+  # a question starts a step of its own: one blank line before it, and what it lets through right below the answer
+  opPrint ''
+  let yn = (input \$\\"(\$question) [[y]/n]: \\" | str lowercase)
+  \$yn in ['' 'y' 'yes']
+}
+
+def opMaybeRunCmd --wrapped [...args] {
+  if DRYRUN not-in \$env {
+    opRunCmd ...\$args
+  }
+}
+
+def opMaybeRunSilentCmd --wrapped [...args] {
+  if DRYRUN not-in \$env {
+    opRunSilentCmd ...\$args
+  }
+}
+
+def opPrintRunCmd --wrapped [...args] {
+  opPrintCmd ...\$args
+  opRunCmd ...\$args
+}
+
+def opPrintMaybeRunCmd --wrapped [...args] {
+  opPrintCmd ...\$args
+  opMaybeRunCmd ...\$args
+}
+
+# merge into json text, keeping comments, order and layout. allows comments and trailing commas
+
+# past whitespace and comments
+def jsoncSkip [cs: list<string>, start: int] {
+  let n = (\$cs | length)
+  mut i = \$start
+  loop {
+    if \$i >= \$n {
+      break
+    }
+    let c = (\$cs | get \$i)
+    if \$c in [' ' \\"\\\\t\\" \\"\\\\n\\" \\"\\\\r\\"] {
+      \$i += 1
+      continue
+    }
+    if \$c == '/' and (\$i + 1) < \$n and (\$cs | get (\$i + 1)) == '/' {
+      while \$i < \$n and (\$cs | get \$i) != \\"\\\\n\\" {
+        \$i += 1
+      }
+      continue
+    }
+    if \$c == '/' and (\$i + 1) < \$n and (\$cs | get (\$i + 1)) == '*' {
+      \$i += 2
+      while (\$i + 1) < \$n and not ((\$cs | get \$i) == '*' and (\$cs | get (\$i + 1)) == '/') {
+        \$i += 1
+      }
+      \$i += 2
+      continue
+    }
+    break
+  }
+  \$i
+}
+
+# end of the string at start
+def jsoncStringEnd [cs: list<string>, start: int] {
+  let n = (\$cs | length)
+  mut i = \$start + 1
+  while \$i < \$n {
+    let c = (\$cs | get \$i)
+    if \$c == '\\\\' {
+      \$i += 2
+    } else if \$c == '\\"' {
+      return (\$i + 1)
+    } else {
+      \$i += 1
+    }
+  }
+  \$n
+}
+
+# end of the value at start
+def jsoncValueEnd [cs: list<string>, start: int] {
+  let n = (\$cs | length)
+  let c = (\$cs | get \$start)
+  if \$c == '\\"' {
+    return (jsoncStringEnd \$cs \$start)
+  }
+  if \$c in ['{' '['] {
+    mut depth = 0
+    mut i = \$start
+    while \$i < \$n {
+      let d = (\$cs | get \$i)
+      if \$d == '\\"' {
+        \$i = (jsoncStringEnd \$cs \$i)
+      } else if \$d == '/' {
+        \$i = (jsoncSkip \$cs \$i)
+      } else if \$d in ['{' '['] {
+        \$depth += 1
+        \$i += 1
+      } else if \$d in ['}' ']'] {
+        \$depth -= 1
+        \$i += 1
+        if \$depth == 0 {
+          return \$i
+        }
+      } else {
+        \$i += 1
+      }
+    }
+    return \$n
+  }
+  mut i = \$start
+  while \$i < \$n and (\$cs | get \$i) not-in [',' '}' ']' ' ' \\"\\\\t\\" \\"\\\\n\\" \\"\\\\r\\" '/'] {
+    \$i += 1
+  }
+  \$i
+}
+
+# members of the object at start, with key and value positions
+def jsoncMembers [cs: list<string>, start: int] {
+  let n = (\$cs | length)
+  mut i = (jsoncSkip \$cs (\$start + 1))
+  mut members = []
+  while \$i < \$n and (\$cs | get \$i) == '\\"' {
+    let ks = \$i
+    let ke = (jsoncStringEnd \$cs \$ks)
+    let key = (\$cs | skip \$ks | take (\$ke - \$ks) | str join | from json)
+    \$i = (jsoncSkip \$cs \$ke)
+    \$i = (jsoncSkip \$cs (\$i + 1))
+    let vs = \$i
+    let ve = (jsoncValueEnd \$cs \$vs)
+    \$members = (\$members | append {key: \$key, ks: \$ks, vs: \$vs, ve: \$ve})
+    \$i = (jsoncSkip \$cs \$ve)
+    if \$i < \$n and (\$cs | get \$i) == ',' {
+      \$i = (jsoncSkip \$cs (\$i + 1))
+    }
+  }
+  {members: \$members, close: \$i}
+}
+
+# indent of the line holding pos
+def jsoncLineIndent [cs: list<string>, pos: int] {
+  mut j = \$pos
+  while \$j > 0 and (\$cs | get (\$j - 1)) != \\"\\\\n\\" {
+    \$j -= 1
+  }
+  mut k = \$j
+  while \$k < (\$cs | length) and (\$cs | get \$k) in [' ' \\"\\\\t\\"] {
+    \$k += 1
+  }
+  \$cs | skip \$j | take (\$k - \$j) | str join
+}
+
+# whether pos is the first thing on its line
+def jsoncLineFirst [cs: list<string>, pos: int] {
+  mut j = \$pos
+  while \$j > 0 and (\$cs | get (\$j - 1)) in [' ' \\"\\\\t\\"] {
+    \$j -= 1
+  }
+  \$j == 0 or (\$cs | get (\$j - 1)) == \\"\\\\n\\"
+}
+
+# value as json, nested lines indented
+def jsoncRender [value: any, indent: string] {
+  \$value | to json --indent 2 | lines | enumerate | each { |l|
+    if \$l.index == 0 { \$l.item } else { \$indent + \$l.item }
+  } | str join \\"\\\\n\\"
+}
+
+def jsoncSplice [cs: list<string>, from: int, to: int, text: string] {
+  (\$cs | take \$from | str join) + \$text + (\$cs | skip \$to | str join)
+}
+
+# set the value at path
+def jsoncSet [text: string, path: list<string>, value: any] {
+  let nested = { |rest: list<string>| \$rest | reverse | reduce --fold \$value { |k, acc| {\$k: \$acc} } }
+  if (\$text | str trim | is-empty) {
+    return (((do \$nested \$path) | to json --indent 2) + \\"\\\\n\\")
+  }
+  let cs = (\$text | split chars)
+  let n = (\$cs | length)
+  mut obj = (jsoncSkip \$cs 0)
+  for d in 0..<(\$path | length) {
+    let key = (\$path | get \$d)
+    let m = (jsoncMembers \$cs \$obj)
+    let found = (\$m.members | where key == \$key | get -o 0)
+    if \$found != null {
+      let last = (\$d == (\$path | length) - 1)
+      if not \$last and (\$cs | get \$found.vs) == '{' {
+        \$obj = \$found.vs
+        continue
+      }
+      let v = if \$last { \$value } else { do \$nested (\$path | skip (\$d + 1)) }
+      return (jsoncSplice \$cs \$found.vs \$found.ve (jsoncRender \$v (jsoncLineIndent \$cs \$found.ks)))
+    }
+
+    let v = (do \$nested (\$path | skip (\$d + 1)))
+    if (\$m.members | is-empty) {
+      # empty object
+      let base = (jsoncLineIndent \$cs \$obj)
+      let indent = \$base + '  '
+      let entry = \$\\"(\$key | to json): (jsoncRender \$v \$indent)\\"
+      let tail = if (jsoncLineFirst \$cs \$m.close) { '' } else { \\"\\\\n\\" + \$base }
+      return (jsoncSplice \$cs (\$obj + 1) (\$obj + 1) \$\\"\\\\n(\$indent)(\$entry)(\$tail)\\")
+    }
+    let prev = (\$m.members | last)
+    if not (jsoncLineFirst \$cs \$prev.ks) {
+      # one-line object
+      let entry = \$\\"(\$key | to json): (\$v | to json --raw)\\"
+      return (jsoncSplice \$cs \$prev.ve \$prev.ve \$\\", (\$entry)\\")
+    }
+    let indent = (jsoncLineIndent \$cs \$prev.ks)
+    let entry = \$\\"(\$key | to json): (jsoncRender \$v \$indent)\\"
+    # after the last member, past its trailing comma or comment
+    mut q = \$prev.ve
+    while \$q < \$n and (\$cs | get \$q) in [' ' \\"\\\\t\\"] {
+      \$q += 1
+    }
+    let comma = (\$q < \$n and (\$cs | get \$q) == ',')
+    if \$comma {
+      \$q += 1
+    }
+    mut eol = \$q
+    while \$eol < \$n and (\$cs | get \$eol) in [' ' \\"\\\\t\\"] {
+      \$eol += 1
+    }
+    let comment = (\$eol + 1 < \$n and (\$cs | get \$eol) == '/' and (\$cs | get (\$eol + 1)) in ['/' '*'])
+    if \$comment {
+      \$eol = (jsoncSkip \$cs \$eol)
+      while \$eol > \$q and (\$cs | get (\$eol - 1)) in [' ' \\"\\\\t\\" \\"\\\\n\\" \\"\\\\r\\"] {
+        \$eol -= 1
+      }
+    }
+    if \$comma {
+      return (jsoncSplice \$cs \$eol \$eol \$\\"\\\\n(\$indent)(\$entry),\\")
+    }
+    if \$comment {
+      let withComma = (jsoncSplice \$cs \$prev.ve \$prev.ve ',' | split chars)
+      return (jsoncSplice \$withComma (\$eol + 1) (\$eol + 1) \$\\"\\\\n(\$indent)(\$entry)\\")
+    }
+    return (jsoncSplice \$cs \$prev.ve \$prev.ve \$\\",\\\\n(\$indent)(\$entry)\\")
+  }
+  \$text
+}
+
+# the leaves of wanted that differ from text, each as its path and wanted value
+def jsoncChanges [text: string, wanted: record] {
+  let leaves = { |self, rec: record, prefix: list<string>|
+    \$rec | columns | each { |k|
+      let v = (\$rec | get \$k)
+      let p = (\$prefix | append \$k)
+      if (\$v | describe | str starts-with 'record') and (\$v | is-not-empty) {
+        do \$self \$self \$v \$p
+      } else {
+        [{path: \$p, value: \$v}]
+      }
+    } | reduce --fold [] { |l, acc| \$acc ++ \$l }
+  }
+  let current = if (\$text | str trim | is-empty) { {} } else { \$text | from json }
+  do \$leaves \$leaves \$wanted [] | where { |leaf| (\$current | get -o (\$leaf.path | into cell-path)) != \$leaf.value }
+}
+
+# set each leaf of wanted that differs
+def jsoncMerge [text: string, wanted: record] {
+  jsoncChanges \$text \$wanted | reduce --fold \$text { |leaf, acc| jsoncSet \$acc \$leaf.path \$leaf.value }
+}
+
+let bin = ([\$nu.home-dir .standalone bin standalone] | path join)
+opPrintMaybeRunCmd \$bin self update
+
+} catch { |e|
+  if (\$e.debug | str starts-with 'Interrupted ') or (\$e.details.code? == 'nu::shell::io::interrupted') or (\$e.exit_code? in [130, -2, -1073741510]) {
+    exit 130
+  }
+  \$e.raw
+}
+} catch { |e|
+  if (\$e.debug | str starts-with 'Interrupted ') or (\$e.details.code? == 'nu::shell::io::interrupted') or (\$e.exit_code? in [130, -2, -1073741510]) {
+    exit 130
+  }
+  \$e.raw
+}'##
+    }
     _ => {}
   }
 }
 
-\$env.PACK_PLAN = r#'[{\\"group\\":\\"test/docker\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/docker|brew\\",\\"manager\\":\\"brew\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|winget\\",\\"manager\\":\\"winget\\",\\"names\\":[\\"docker\\"]}],\\"pre\\":[{\\"id\\":\\"docker/repo\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}],\\"post\\":[{\\"id\\":\\"docker/setup\\",\\"cmds\\":[\\"docker\\"],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}]},{\\"group\\":\\"test/dropin\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/dropin|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"dropin\\"]},{\\"id\\":\\"test/dropin|apt\\",\\"manager\\":\\"apt\\",\\"names\\":[\\"dropin-base\\",\\"dropin-linux\\"]}]},{\\"group\\":\\"test/scriptfile\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/scriptfile|script\\",\\"manager\\":\\"script\\",\\"names\\":[\\"scriptfile/add\\"],\\"gates\\":{\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}}]},{\\"group\\":\\"test/slashed\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/slashed|pnpm\\",\\"manager\\":\\"pnpm\\",\\"names\\":[\\"@scope/pkg\\"]},{\\"id\\":\\"test/slashed|go\\",\\"manager\\":\\"go\\",\\"names\\":[\\"golang.org/x/tools/gopls\\"]},{\\"id\\":\\"test/slashed|scoop\\",\\"manager\\":\\"scoop\\",\\"names\\":[\\"extras/vscode\\"]}]},{\\"group\\":\\"test/standalone\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/standalone|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"standalone\\"]}]}]'#
+\$env.PACK_PLAN = r#'[{\\"group\\":\\"test/docker\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/docker|brew\\",\\"manager\\":\\"brew\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|winget\\",\\"manager\\":\\"winget\\",\\"names\\":[\\"docker\\"]}],\\"pre\\":[{\\"id\\":\\"docker/repo\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}],\\"post\\":[{\\"id\\":\\"docker/setup\\",\\"cmds\\":[\\"docker\\"],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false},{\\"id\\":\\"docker/sync\\",\\"cmds\\":[\\"docker\\"],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}]},{\\"group\\":\\"test/dropin\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/dropin|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"dropin\\"]},{\\"id\\":\\"test/dropin|apt\\",\\"manager\\":\\"apt\\",\\"names\\":[\\"dropin-base\\",\\"dropin-linux\\"]}]},{\\"group\\":\\"test/scriptfile\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/scriptfile|script\\",\\"manager\\":\\"script\\",\\"names\\":[\\"scriptfile/add\\"],\\"gates\\":{\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}}]},{\\"group\\":\\"test/slashed\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/slashed|pnpm\\",\\"manager\\":\\"pnpm\\",\\"names\\":[\\"@scope/pkg\\"]},{\\"id\\":\\"test/slashed|go\\",\\"manager\\":\\"go\\",\\"names\\":[\\"golang.org/x/tools/gopls\\"]},{\\"id\\":\\"test/slashed|scoop\\",\\"manager\\":\\"scoop\\",\\"names\\":[\\"extras/vscode\\"]}]},{\\"group\\":\\"test/standalone\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/standalone|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"standalone\\"]}],\\"post\\":[{\\"id\\":\\"standalone/sync\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[\\"~/.standalone/bin/standalone\\",\\"~/.standalone/bin/standalone.exe\\"],\\"noSsh\\":false}]}]'#
 
 \$env.PACK_ADD_NAMES = [ r#'docker'# ]
 
@@ -42511,15 +43114,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -44446,11 +45060,400 @@ hide-env PACK_MANAGER
 packPacman
 hide-env PACK_MANAGER
     }
+    r#'standalone/sync'# => {
+      ^(\$env.WUT_HOME | path join 'vendor' 'nu') --no-config-file -c r##'try {
+try {
+def opPrint --wrapped [...args] {
+  \$\\"(\$args | flatten | str join ' ')\\" | print
+}
+
+def opPrintErr --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print --stderr
+    return
+  }
+  \$\\"(ansi red)(\$args | flatten | str join ' ')(ansi reset)\\" | print --stderr
+}
+
+def opPrintSucc --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print
+    return
+  }
+  \$\\"(ansi green)(\$args | flatten | str join ' ')(ansi reset)\\" | print
+}
+
+def opPrintWarn --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print
+    return
+  }
+  \$\\"(ansi yellow)(\$args | flatten | str join ' ')(ansi reset)\\" | print
+}
+
+def opPrintInfo --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print
+    return
+  }
+  \$\\"(ansi blue)(\$args | flatten | str join ' ')(ansi reset)\\" | print
+}
+
+def opPrintVerbose --wrapped [...args] {
+  if VERBOSE not-in \$env {
+    return
+  }
+  \$\\"(\$args | flatten | str join ' ')\\" | print --stderr
+}
+
+def opPrintCmd --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print
+    return
+  }
+  let args = \$args | flatten
+  \$\\"(ansi magenta)(\$args | first)(ansi reset)\\" | print --no-newline
+  if (\$args | length) > 1 {
+    \$\\" (ansi cyan)(\$args | skip 1 | str join ' ')(ansi reset)\\" | print
+  } else {
+    print ''
+  }
+}
+
+def opMaybePrintCmd --wrapped [...args] {
+  if DRYRUN not-in \$env {
+    opPrintCmd ...\$args
+  }
+}
+
+# a ctrl-c: nu's own, an input prompt's, or the exit of a command it stopped (130, SIGINT, windows' ctrl-c status)
+def opInterrupted [e: record] {
+  (\$e.debug | str starts-with 'Interrupted ') or (\$e.details.code? == 'nu::shell::io::interrupted') or (\$e.exit_code? in [130, -2, -1073741510])
+}
+
+# a catch hands its error here first, so a ctrl-c is not stepped past
+def opRethrowInterrupt [e: record] {
+  if (opInterrupted \$e) {
+    \$e.raw
+  }
+}
+
+# NuSh.quietInterrupt, line for line, for the child nu a command runs in
+def opQuietInterrupt [body: string] {
+  let stop = [
+    r#'if (\$e.debug | str starts-with 'Interrupted ') or (\$e.details.code? == 'nu::shell::io::interrupted') or (\$e.exit_code? in [130, -2, -1073741510]) {'#
+    r#'  exit 130'#
+    r#'}'#
+    r#'\$e.raw'#
+  ] | each { |l| \$\\"  (\$l)\\" }
+  [r#'try {'# r#'try {'# \$body r#'} catch { |e|'# ...\$stop r#'}'# r#'} catch { |e|'# ...\$stop r#'}'#] | str join \\"\\\\n\\"
+}
+
+def opRunCmd --wrapped [...args] {
+  ^(\$nu.current-exe) --no-config-file -c (opQuietInterrupt \$\\"(\$args | flatten | str join ' ')\\")
+}
+
+def opRunSilentCmd --wrapped [...args] {
+  ^(\$nu.current-exe) --no-config-file -c (opQuietInterrupt \$\\"(\$args | flatten | str join ' ') o+e> | silent\\")
+}
+
+# a yes/no question: empty, y or yes is yes, and YES answers yes without asking. with no terminal to answer from,
+# as under cron or a pipe, it is no: input would fail there with an i/o error
+def opAsk [question: string] {
+  if 'YES' in \$env {
+    return true
+  }
+  if not (is-terminal --stdin) {
+    opPrintWarn \$\\"(\$question): no terminal to answer from, so no; YES answers yes\\"
+    return false
+  }
+  # a question starts a step of its own: one blank line before it, and what it lets through right below the answer
+  opPrint ''
+  let yn = (input \$\\"(\$question) [[y]/n]: \\" | str lowercase)
+  \$yn in ['' 'y' 'yes']
+}
+
+def opMaybeRunCmd --wrapped [...args] {
+  if DRYRUN not-in \$env {
+    opRunCmd ...\$args
+  }
+}
+
+def opMaybeRunSilentCmd --wrapped [...args] {
+  if DRYRUN not-in \$env {
+    opRunSilentCmd ...\$args
+  }
+}
+
+def opPrintRunCmd --wrapped [...args] {
+  opPrintCmd ...\$args
+  opRunCmd ...\$args
+}
+
+def opPrintMaybeRunCmd --wrapped [...args] {
+  opPrintCmd ...\$args
+  opMaybeRunCmd ...\$args
+}
+
+# merge into json text, keeping comments, order and layout. allows comments and trailing commas
+
+# past whitespace and comments
+def jsoncSkip [cs: list<string>, start: int] {
+  let n = (\$cs | length)
+  mut i = \$start
+  loop {
+    if \$i >= \$n {
+      break
+    }
+    let c = (\$cs | get \$i)
+    if \$c in [' ' \\"\\\\t\\" \\"\\\\n\\" \\"\\\\r\\"] {
+      \$i += 1
+      continue
+    }
+    if \$c == '/' and (\$i + 1) < \$n and (\$cs | get (\$i + 1)) == '/' {
+      while \$i < \$n and (\$cs | get \$i) != \\"\\\\n\\" {
+        \$i += 1
+      }
+      continue
+    }
+    if \$c == '/' and (\$i + 1) < \$n and (\$cs | get (\$i + 1)) == '*' {
+      \$i += 2
+      while (\$i + 1) < \$n and not ((\$cs | get \$i) == '*' and (\$cs | get (\$i + 1)) == '/') {
+        \$i += 1
+      }
+      \$i += 2
+      continue
+    }
+    break
+  }
+  \$i
+}
+
+# end of the string at start
+def jsoncStringEnd [cs: list<string>, start: int] {
+  let n = (\$cs | length)
+  mut i = \$start + 1
+  while \$i < \$n {
+    let c = (\$cs | get \$i)
+    if \$c == '\\\\' {
+      \$i += 2
+    } else if \$c == '\\"' {
+      return (\$i + 1)
+    } else {
+      \$i += 1
+    }
+  }
+  \$n
+}
+
+# end of the value at start
+def jsoncValueEnd [cs: list<string>, start: int] {
+  let n = (\$cs | length)
+  let c = (\$cs | get \$start)
+  if \$c == '\\"' {
+    return (jsoncStringEnd \$cs \$start)
+  }
+  if \$c in ['{' '['] {
+    mut depth = 0
+    mut i = \$start
+    while \$i < \$n {
+      let d = (\$cs | get \$i)
+      if \$d == '\\"' {
+        \$i = (jsoncStringEnd \$cs \$i)
+      } else if \$d == '/' {
+        \$i = (jsoncSkip \$cs \$i)
+      } else if \$d in ['{' '['] {
+        \$depth += 1
+        \$i += 1
+      } else if \$d in ['}' ']'] {
+        \$depth -= 1
+        \$i += 1
+        if \$depth == 0 {
+          return \$i
+        }
+      } else {
+        \$i += 1
+      }
+    }
+    return \$n
+  }
+  mut i = \$start
+  while \$i < \$n and (\$cs | get \$i) not-in [',' '}' ']' ' ' \\"\\\\t\\" \\"\\\\n\\" \\"\\\\r\\" '/'] {
+    \$i += 1
+  }
+  \$i
+}
+
+# members of the object at start, with key and value positions
+def jsoncMembers [cs: list<string>, start: int] {
+  let n = (\$cs | length)
+  mut i = (jsoncSkip \$cs (\$start + 1))
+  mut members = []
+  while \$i < \$n and (\$cs | get \$i) == '\\"' {
+    let ks = \$i
+    let ke = (jsoncStringEnd \$cs \$ks)
+    let key = (\$cs | skip \$ks | take (\$ke - \$ks) | str join | from json)
+    \$i = (jsoncSkip \$cs \$ke)
+    \$i = (jsoncSkip \$cs (\$i + 1))
+    let vs = \$i
+    let ve = (jsoncValueEnd \$cs \$vs)
+    \$members = (\$members | append {key: \$key, ks: \$ks, vs: \$vs, ve: \$ve})
+    \$i = (jsoncSkip \$cs \$ve)
+    if \$i < \$n and (\$cs | get \$i) == ',' {
+      \$i = (jsoncSkip \$cs (\$i + 1))
+    }
+  }
+  {members: \$members, close: \$i}
+}
+
+# indent of the line holding pos
+def jsoncLineIndent [cs: list<string>, pos: int] {
+  mut j = \$pos
+  while \$j > 0 and (\$cs | get (\$j - 1)) != \\"\\\\n\\" {
+    \$j -= 1
+  }
+  mut k = \$j
+  while \$k < (\$cs | length) and (\$cs | get \$k) in [' ' \\"\\\\t\\"] {
+    \$k += 1
+  }
+  \$cs | skip \$j | take (\$k - \$j) | str join
+}
+
+# whether pos is the first thing on its line
+def jsoncLineFirst [cs: list<string>, pos: int] {
+  mut j = \$pos
+  while \$j > 0 and (\$cs | get (\$j - 1)) in [' ' \\"\\\\t\\"] {
+    \$j -= 1
+  }
+  \$j == 0 or (\$cs | get (\$j - 1)) == \\"\\\\n\\"
+}
+
+# value as json, nested lines indented
+def jsoncRender [value: any, indent: string] {
+  \$value | to json --indent 2 | lines | enumerate | each { |l|
+    if \$l.index == 0 { \$l.item } else { \$indent + \$l.item }
+  } | str join \\"\\\\n\\"
+}
+
+def jsoncSplice [cs: list<string>, from: int, to: int, text: string] {
+  (\$cs | take \$from | str join) + \$text + (\$cs | skip \$to | str join)
+}
+
+# set the value at path
+def jsoncSet [text: string, path: list<string>, value: any] {
+  let nested = { |rest: list<string>| \$rest | reverse | reduce --fold \$value { |k, acc| {\$k: \$acc} } }
+  if (\$text | str trim | is-empty) {
+    return (((do \$nested \$path) | to json --indent 2) + \\"\\\\n\\")
+  }
+  let cs = (\$text | split chars)
+  let n = (\$cs | length)
+  mut obj = (jsoncSkip \$cs 0)
+  for d in 0..<(\$path | length) {
+    let key = (\$path | get \$d)
+    let m = (jsoncMembers \$cs \$obj)
+    let found = (\$m.members | where key == \$key | get -o 0)
+    if \$found != null {
+      let last = (\$d == (\$path | length) - 1)
+      if not \$last and (\$cs | get \$found.vs) == '{' {
+        \$obj = \$found.vs
+        continue
+      }
+      let v = if \$last { \$value } else { do \$nested (\$path | skip (\$d + 1)) }
+      return (jsoncSplice \$cs \$found.vs \$found.ve (jsoncRender \$v (jsoncLineIndent \$cs \$found.ks)))
+    }
+
+    let v = (do \$nested (\$path | skip (\$d + 1)))
+    if (\$m.members | is-empty) {
+      # empty object
+      let base = (jsoncLineIndent \$cs \$obj)
+      let indent = \$base + '  '
+      let entry = \$\\"(\$key | to json): (jsoncRender \$v \$indent)\\"
+      let tail = if (jsoncLineFirst \$cs \$m.close) { '' } else { \\"\\\\n\\" + \$base }
+      return (jsoncSplice \$cs (\$obj + 1) (\$obj + 1) \$\\"\\\\n(\$indent)(\$entry)(\$tail)\\")
+    }
+    let prev = (\$m.members | last)
+    if not (jsoncLineFirst \$cs \$prev.ks) {
+      # one-line object
+      let entry = \$\\"(\$key | to json): (\$v | to json --raw)\\"
+      return (jsoncSplice \$cs \$prev.ve \$prev.ve \$\\", (\$entry)\\")
+    }
+    let indent = (jsoncLineIndent \$cs \$prev.ks)
+    let entry = \$\\"(\$key | to json): (jsoncRender \$v \$indent)\\"
+    # after the last member, past its trailing comma or comment
+    mut q = \$prev.ve
+    while \$q < \$n and (\$cs | get \$q) in [' ' \\"\\\\t\\"] {
+      \$q += 1
+    }
+    let comma = (\$q < \$n and (\$cs | get \$q) == ',')
+    if \$comma {
+      \$q += 1
+    }
+    mut eol = \$q
+    while \$eol < \$n and (\$cs | get \$eol) in [' ' \\"\\\\t\\"] {
+      \$eol += 1
+    }
+    let comment = (\$eol + 1 < \$n and (\$cs | get \$eol) == '/' and (\$cs | get (\$eol + 1)) in ['/' '*'])
+    if \$comment {
+      \$eol = (jsoncSkip \$cs \$eol)
+      while \$eol > \$q and (\$cs | get (\$eol - 1)) in [' ' \\"\\\\t\\" \\"\\\\n\\" \\"\\\\r\\"] {
+        \$eol -= 1
+      }
+    }
+    if \$comma {
+      return (jsoncSplice \$cs \$eol \$eol \$\\"\\\\n(\$indent)(\$entry),\\")
+    }
+    if \$comment {
+      let withComma = (jsoncSplice \$cs \$prev.ve \$prev.ve ',' | split chars)
+      return (jsoncSplice \$withComma (\$eol + 1) (\$eol + 1) \$\\"\\\\n(\$indent)(\$entry)\\")
+    }
+    return (jsoncSplice \$cs \$prev.ve \$prev.ve \$\\",\\\\n(\$indent)(\$entry)\\")
+  }
+  \$text
+}
+
+# the leaves of wanted that differ from text, each as its path and wanted value
+def jsoncChanges [text: string, wanted: record] {
+  let leaves = { |self, rec: record, prefix: list<string>|
+    \$rec | columns | each { |k|
+      let v = (\$rec | get \$k)
+      let p = (\$prefix | append \$k)
+      if (\$v | describe | str starts-with 'record') and (\$v | is-not-empty) {
+        do \$self \$self \$v \$p
+      } else {
+        [{path: \$p, value: \$v}]
+      }
+    } | reduce --fold [] { |l, acc| \$acc ++ \$l }
+  }
+  let current = if (\$text | str trim | is-empty) { {} } else { \$text | from json }
+  do \$leaves \$leaves \$wanted [] | where { |leaf| (\$current | get -o (\$leaf.path | into cell-path)) != \$leaf.value }
+}
+
+# set each leaf of wanted that differs
+def jsoncMerge [text: string, wanted: record] {
+  jsoncChanges \$text \$wanted | reduce --fold \$text { |leaf, acc| jsoncSet \$acc \$leaf.path \$leaf.value }
+}
+
+let bin = ([\$nu.home-dir .standalone bin standalone] | path join)
+opPrintMaybeRunCmd \$bin self update
+
+} catch { |e|
+  if (\$e.debug | str starts-with 'Interrupted ') or (\$e.details.code? == 'nu::shell::io::interrupted') or (\$e.exit_code? in [130, -2, -1073741510]) {
+    exit 130
+  }
+  \$e.raw
+}
+} catch { |e|
+  if (\$e.debug | str starts-with 'Interrupted ') or (\$e.details.code? == 'nu::shell::io::interrupted') or (\$e.exit_code? in [130, -2, -1073741510]) {
+    exit 130
+  }
+  \$e.raw
+}'##
+    }
     _ => {}
   }
 }
 
-\$env.PACK_PLAN = r#'[{\\"group\\":\\"test/docker\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/docker|brew\\",\\"manager\\":\\"brew\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|winget\\",\\"manager\\":\\"winget\\",\\"names\\":[\\"docker\\"]}]},{\\"group\\":\\"test/dropin\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/dropin|brew\\",\\"manager\\":\\"brew\\",\\"names\\":[\\"dropin\\"]},{\\"id\\":\\"test/dropin|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"dropin\\"]},{\\"id\\":\\"test/dropin|apt\\",\\"manager\\":\\"apt\\",\\"names\\":[\\"dropin-base\\"]}]},{\\"group\\":\\"test/slashed\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/slashed|pnpm\\",\\"manager\\":\\"pnpm\\",\\"names\\":[\\"@scope/pkg\\"]},{\\"id\\":\\"test/slashed|go\\",\\"manager\\":\\"go\\",\\"names\\":[\\"golang.org/x/tools/gopls\\"]},{\\"id\\":\\"test/slashed|scoop\\",\\"manager\\":\\"scoop\\",\\"names\\":[\\"extras/vscode\\"]}]},{\\"group\\":\\"test/standalone\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/standalone|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"standalone\\"]}]}]'#
+\$env.PACK_PLAN = r#'[{\\"group\\":\\"test/docker\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/docker|brew\\",\\"manager\\":\\"brew\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|winget\\",\\"manager\\":\\"winget\\",\\"names\\":[\\"docker\\"]}]},{\\"group\\":\\"test/dropin\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/dropin|brew\\",\\"manager\\":\\"brew\\",\\"names\\":[\\"dropin\\"]},{\\"id\\":\\"test/dropin|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"dropin\\"]},{\\"id\\":\\"test/dropin|apt\\",\\"manager\\":\\"apt\\",\\"names\\":[\\"dropin-base\\"]}]},{\\"group\\":\\"test/slashed\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/slashed|pnpm\\",\\"manager\\":\\"pnpm\\",\\"names\\":[\\"@scope/pkg\\"]},{\\"id\\":\\"test/slashed|go\\",\\"manager\\":\\"go\\",\\"names\\":[\\"golang.org/x/tools/gopls\\"]},{\\"id\\":\\"test/slashed|scoop\\",\\"manager\\":\\"scoop\\",\\"names\\":[\\"extras/vscode\\"]}]},{\\"group\\":\\"test/standalone\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/standalone|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"standalone\\"]}],\\"post\\":[{\\"id\\":\\"standalone/sync\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[\\"~/.standalone/bin/standalone\\",\\"~/.standalone/bin/standalone.exe\\"],\\"noSsh\\":false}]}]'#
 
 \$env.PACK_ADD_NAMES = [ r#'docker'# ]
 
@@ -47083,15 +48086,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -49163,11 +50177,400 @@ function sudo {
 }
 '#
     }
+    r#'standalone/sync'# => {
+      ^(\$env.WUT_HOME | path join 'vendor' 'nu.exe') --no-config-file -c r##'try {
+try {
+def opPrint --wrapped [...args] {
+  \$\\"(\$args | flatten | str join ' ')\\" | print
+}
+
+def opPrintErr --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print --stderr
+    return
+  }
+  \$\\"(ansi red)(\$args | flatten | str join ' ')(ansi reset)\\" | print --stderr
+}
+
+def opPrintSucc --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print
+    return
+  }
+  \$\\"(ansi green)(\$args | flatten | str join ' ')(ansi reset)\\" | print
+}
+
+def opPrintWarn --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print
+    return
+  }
+  \$\\"(ansi yellow)(\$args | flatten | str join ' ')(ansi reset)\\" | print
+}
+
+def opPrintInfo --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print
+    return
+  }
+  \$\\"(ansi blue)(\$args | flatten | str join ' ')(ansi reset)\\" | print
+}
+
+def opPrintVerbose --wrapped [...args] {
+  if VERBOSE not-in \$env {
+    return
+  }
+  \$\\"(\$args | flatten | str join ' ')\\" | print --stderr
+}
+
+def opPrintCmd --wrapped [...args] {
+  if GRAYSCALE in \$env {
+    \$\\"(\$args | flatten | str join ' ')\\" | print
+    return
+  }
+  let args = \$args | flatten
+  \$\\"(ansi magenta)(\$args | first)(ansi reset)\\" | print --no-newline
+  if (\$args | length) > 1 {
+    \$\\" (ansi cyan)(\$args | skip 1 | str join ' ')(ansi reset)\\" | print
+  } else {
+    print ''
+  }
+}
+
+def opMaybePrintCmd --wrapped [...args] {
+  if DRYRUN not-in \$env {
+    opPrintCmd ...\$args
+  }
+}
+
+# a ctrl-c: nu's own, an input prompt's, or the exit of a command it stopped (130, SIGINT, windows' ctrl-c status)
+def opInterrupted [e: record] {
+  (\$e.debug | str starts-with 'Interrupted ') or (\$e.details.code? == 'nu::shell::io::interrupted') or (\$e.exit_code? in [130, -2, -1073741510])
+}
+
+# a catch hands its error here first, so a ctrl-c is not stepped past
+def opRethrowInterrupt [e: record] {
+  if (opInterrupted \$e) {
+    \$e.raw
+  }
+}
+
+# NuSh.quietInterrupt, line for line, for the child nu a command runs in
+def opQuietInterrupt [body: string] {
+  let stop = [
+    r#'if (\$e.debug | str starts-with 'Interrupted ') or (\$e.details.code? == 'nu::shell::io::interrupted') or (\$e.exit_code? in [130, -2, -1073741510]) {'#
+    r#'  exit 130'#
+    r#'}'#
+    r#'\$e.raw'#
+  ] | each { |l| \$\\"  (\$l)\\" }
+  [r#'try {'# r#'try {'# \$body r#'} catch { |e|'# ...\$stop r#'}'# r#'} catch { |e|'# ...\$stop r#'}'#] | str join \\"\\\\n\\"
+}
+
+def opRunCmd --wrapped [...args] {
+  ^(\$nu.current-exe) --no-config-file -c (opQuietInterrupt \$\\"(\$args | flatten | str join ' ')\\")
+}
+
+def opRunSilentCmd --wrapped [...args] {
+  ^(\$nu.current-exe) --no-config-file -c (opQuietInterrupt \$\\"(\$args | flatten | str join ' ') o+e> | silent\\")
+}
+
+# a yes/no question: empty, y or yes is yes, and YES answers yes without asking. with no terminal to answer from,
+# as under cron or a pipe, it is no: input would fail there with an i/o error
+def opAsk [question: string] {
+  if 'YES' in \$env {
+    return true
+  }
+  if not (is-terminal --stdin) {
+    opPrintWarn \$\\"(\$question): no terminal to answer from, so no; YES answers yes\\"
+    return false
+  }
+  # a question starts a step of its own: one blank line before it, and what it lets through right below the answer
+  opPrint ''
+  let yn = (input \$\\"(\$question) [[y]/n]: \\" | str lowercase)
+  \$yn in ['' 'y' 'yes']
+}
+
+def opMaybeRunCmd --wrapped [...args] {
+  if DRYRUN not-in \$env {
+    opRunCmd ...\$args
+  }
+}
+
+def opMaybeRunSilentCmd --wrapped [...args] {
+  if DRYRUN not-in \$env {
+    opRunSilentCmd ...\$args
+  }
+}
+
+def opPrintRunCmd --wrapped [...args] {
+  opPrintCmd ...\$args
+  opRunCmd ...\$args
+}
+
+def opPrintMaybeRunCmd --wrapped [...args] {
+  opPrintCmd ...\$args
+  opMaybeRunCmd ...\$args
+}
+
+# merge into json text, keeping comments, order and layout. allows comments and trailing commas
+
+# past whitespace and comments
+def jsoncSkip [cs: list<string>, start: int] {
+  let n = (\$cs | length)
+  mut i = \$start
+  loop {
+    if \$i >= \$n {
+      break
+    }
+    let c = (\$cs | get \$i)
+    if \$c in [' ' \\"\\\\t\\" \\"\\\\n\\" \\"\\\\r\\"] {
+      \$i += 1
+      continue
+    }
+    if \$c == '/' and (\$i + 1) < \$n and (\$cs | get (\$i + 1)) == '/' {
+      while \$i < \$n and (\$cs | get \$i) != \\"\\\\n\\" {
+        \$i += 1
+      }
+      continue
+    }
+    if \$c == '/' and (\$i + 1) < \$n and (\$cs | get (\$i + 1)) == '*' {
+      \$i += 2
+      while (\$i + 1) < \$n and not ((\$cs | get \$i) == '*' and (\$cs | get (\$i + 1)) == '/') {
+        \$i += 1
+      }
+      \$i += 2
+      continue
+    }
+    break
+  }
+  \$i
+}
+
+# end of the string at start
+def jsoncStringEnd [cs: list<string>, start: int] {
+  let n = (\$cs | length)
+  mut i = \$start + 1
+  while \$i < \$n {
+    let c = (\$cs | get \$i)
+    if \$c == '\\\\' {
+      \$i += 2
+    } else if \$c == '\\"' {
+      return (\$i + 1)
+    } else {
+      \$i += 1
+    }
+  }
+  \$n
+}
+
+# end of the value at start
+def jsoncValueEnd [cs: list<string>, start: int] {
+  let n = (\$cs | length)
+  let c = (\$cs | get \$start)
+  if \$c == '\\"' {
+    return (jsoncStringEnd \$cs \$start)
+  }
+  if \$c in ['{' '['] {
+    mut depth = 0
+    mut i = \$start
+    while \$i < \$n {
+      let d = (\$cs | get \$i)
+      if \$d == '\\"' {
+        \$i = (jsoncStringEnd \$cs \$i)
+      } else if \$d == '/' {
+        \$i = (jsoncSkip \$cs \$i)
+      } else if \$d in ['{' '['] {
+        \$depth += 1
+        \$i += 1
+      } else if \$d in ['}' ']'] {
+        \$depth -= 1
+        \$i += 1
+        if \$depth == 0 {
+          return \$i
+        }
+      } else {
+        \$i += 1
+      }
+    }
+    return \$n
+  }
+  mut i = \$start
+  while \$i < \$n and (\$cs | get \$i) not-in [',' '}' ']' ' ' \\"\\\\t\\" \\"\\\\n\\" \\"\\\\r\\" '/'] {
+    \$i += 1
+  }
+  \$i
+}
+
+# members of the object at start, with key and value positions
+def jsoncMembers [cs: list<string>, start: int] {
+  let n = (\$cs | length)
+  mut i = (jsoncSkip \$cs (\$start + 1))
+  mut members = []
+  while \$i < \$n and (\$cs | get \$i) == '\\"' {
+    let ks = \$i
+    let ke = (jsoncStringEnd \$cs \$ks)
+    let key = (\$cs | skip \$ks | take (\$ke - \$ks) | str join | from json)
+    \$i = (jsoncSkip \$cs \$ke)
+    \$i = (jsoncSkip \$cs (\$i + 1))
+    let vs = \$i
+    let ve = (jsoncValueEnd \$cs \$vs)
+    \$members = (\$members | append {key: \$key, ks: \$ks, vs: \$vs, ve: \$ve})
+    \$i = (jsoncSkip \$cs \$ve)
+    if \$i < \$n and (\$cs | get \$i) == ',' {
+      \$i = (jsoncSkip \$cs (\$i + 1))
+    }
+  }
+  {members: \$members, close: \$i}
+}
+
+# indent of the line holding pos
+def jsoncLineIndent [cs: list<string>, pos: int] {
+  mut j = \$pos
+  while \$j > 0 and (\$cs | get (\$j - 1)) != \\"\\\\n\\" {
+    \$j -= 1
+  }
+  mut k = \$j
+  while \$k < (\$cs | length) and (\$cs | get \$k) in [' ' \\"\\\\t\\"] {
+    \$k += 1
+  }
+  \$cs | skip \$j | take (\$k - \$j) | str join
+}
+
+# whether pos is the first thing on its line
+def jsoncLineFirst [cs: list<string>, pos: int] {
+  mut j = \$pos
+  while \$j > 0 and (\$cs | get (\$j - 1)) in [' ' \\"\\\\t\\"] {
+    \$j -= 1
+  }
+  \$j == 0 or (\$cs | get (\$j - 1)) == \\"\\\\n\\"
+}
+
+# value as json, nested lines indented
+def jsoncRender [value: any, indent: string] {
+  \$value | to json --indent 2 | lines | enumerate | each { |l|
+    if \$l.index == 0 { \$l.item } else { \$indent + \$l.item }
+  } | str join \\"\\\\n\\"
+}
+
+def jsoncSplice [cs: list<string>, from: int, to: int, text: string] {
+  (\$cs | take \$from | str join) + \$text + (\$cs | skip \$to | str join)
+}
+
+# set the value at path
+def jsoncSet [text: string, path: list<string>, value: any] {
+  let nested = { |rest: list<string>| \$rest | reverse | reduce --fold \$value { |k, acc| {\$k: \$acc} } }
+  if (\$text | str trim | is-empty) {
+    return (((do \$nested \$path) | to json --indent 2) + \\"\\\\n\\")
+  }
+  let cs = (\$text | split chars)
+  let n = (\$cs | length)
+  mut obj = (jsoncSkip \$cs 0)
+  for d in 0..<(\$path | length) {
+    let key = (\$path | get \$d)
+    let m = (jsoncMembers \$cs \$obj)
+    let found = (\$m.members | where key == \$key | get -o 0)
+    if \$found != null {
+      let last = (\$d == (\$path | length) - 1)
+      if not \$last and (\$cs | get \$found.vs) == '{' {
+        \$obj = \$found.vs
+        continue
+      }
+      let v = if \$last { \$value } else { do \$nested (\$path | skip (\$d + 1)) }
+      return (jsoncSplice \$cs \$found.vs \$found.ve (jsoncRender \$v (jsoncLineIndent \$cs \$found.ks)))
+    }
+
+    let v = (do \$nested (\$path | skip (\$d + 1)))
+    if (\$m.members | is-empty) {
+      # empty object
+      let base = (jsoncLineIndent \$cs \$obj)
+      let indent = \$base + '  '
+      let entry = \$\\"(\$key | to json): (jsoncRender \$v \$indent)\\"
+      let tail = if (jsoncLineFirst \$cs \$m.close) { '' } else { \\"\\\\n\\" + \$base }
+      return (jsoncSplice \$cs (\$obj + 1) (\$obj + 1) \$\\"\\\\n(\$indent)(\$entry)(\$tail)\\")
+    }
+    let prev = (\$m.members | last)
+    if not (jsoncLineFirst \$cs \$prev.ks) {
+      # one-line object
+      let entry = \$\\"(\$key | to json): (\$v | to json --raw)\\"
+      return (jsoncSplice \$cs \$prev.ve \$prev.ve \$\\", (\$entry)\\")
+    }
+    let indent = (jsoncLineIndent \$cs \$prev.ks)
+    let entry = \$\\"(\$key | to json): (jsoncRender \$v \$indent)\\"
+    # after the last member, past its trailing comma or comment
+    mut q = \$prev.ve
+    while \$q < \$n and (\$cs | get \$q) in [' ' \\"\\\\t\\"] {
+      \$q += 1
+    }
+    let comma = (\$q < \$n and (\$cs | get \$q) == ',')
+    if \$comma {
+      \$q += 1
+    }
+    mut eol = \$q
+    while \$eol < \$n and (\$cs | get \$eol) in [' ' \\"\\\\t\\"] {
+      \$eol += 1
+    }
+    let comment = (\$eol + 1 < \$n and (\$cs | get \$eol) == '/' and (\$cs | get (\$eol + 1)) in ['/' '*'])
+    if \$comment {
+      \$eol = (jsoncSkip \$cs \$eol)
+      while \$eol > \$q and (\$cs | get (\$eol - 1)) in [' ' \\"\\\\t\\" \\"\\\\n\\" \\"\\\\r\\"] {
+        \$eol -= 1
+      }
+    }
+    if \$comma {
+      return (jsoncSplice \$cs \$eol \$eol \$\\"\\\\n(\$indent)(\$entry),\\")
+    }
+    if \$comment {
+      let withComma = (jsoncSplice \$cs \$prev.ve \$prev.ve ',' | split chars)
+      return (jsoncSplice \$withComma (\$eol + 1) (\$eol + 1) \$\\"\\\\n(\$indent)(\$entry)\\")
+    }
+    return (jsoncSplice \$cs \$prev.ve \$prev.ve \$\\",\\\\n(\$indent)(\$entry)\\")
+  }
+  \$text
+}
+
+# the leaves of wanted that differ from text, each as its path and wanted value
+def jsoncChanges [text: string, wanted: record] {
+  let leaves = { |self, rec: record, prefix: list<string>|
+    \$rec | columns | each { |k|
+      let v = (\$rec | get \$k)
+      let p = (\$prefix | append \$k)
+      if (\$v | describe | str starts-with 'record') and (\$v | is-not-empty) {
+        do \$self \$self \$v \$p
+      } else {
+        [{path: \$p, value: \$v}]
+      }
+    } | reduce --fold [] { |l, acc| \$acc ++ \$l }
+  }
+  let current = if (\$text | str trim | is-empty) { {} } else { \$text | from json }
+  do \$leaves \$leaves \$wanted [] | where { |leaf| (\$current | get -o (\$leaf.path | into cell-path)) != \$leaf.value }
+}
+
+# set each leaf of wanted that differs
+def jsoncMerge [text: string, wanted: record] {
+  jsoncChanges \$text \$wanted | reduce --fold \$text { |leaf, acc| jsoncSet \$acc \$leaf.path \$leaf.value }
+}
+
+let bin = ([\$nu.home-dir .standalone bin standalone] | path join)
+opPrintMaybeRunCmd \$bin self update
+
+} catch { |e|
+  if (\$e.debug | str starts-with 'Interrupted ') or (\$e.details.code? == 'nu::shell::io::interrupted') or (\$e.exit_code? in [130, -2, -1073741510]) {
+    exit 130
+  }
+  \$e.raw
+}
+} catch { |e|
+  if (\$e.debug | str starts-with 'Interrupted ') or (\$e.details.code? == 'nu::shell::io::interrupted') or (\$e.exit_code? in [130, -2, -1073741510]) {
+    exit 130
+  }
+  \$e.raw
+}'##
+    }
     _ => {}
   }
 }
 
-\$env.PACK_PLAN = r#'[{\\"group\\":\\"test/docker\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/docker|brew\\",\\"manager\\":\\"brew\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|winget\\",\\"manager\\":\\"winget\\",\\"names\\":[\\"docker\\"]}],\\"post\\":[{\\"id\\":\\"docker/setup\\",\\"cmds\\":[\\"docker\\"],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}]},{\\"group\\":\\"test/dropin\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/dropin|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"dropin\\"]},{\\"id\\":\\"test/dropin|apt\\",\\"manager\\":\\"apt\\",\\"names\\":[\\"dropin-base\\"]}]},{\\"group\\":\\"test/slashed\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/slashed|pnpm\\",\\"manager\\":\\"pnpm\\",\\"names\\":[\\"@scope/pkg\\"]},{\\"id\\":\\"test/slashed|go\\",\\"manager\\":\\"go\\",\\"names\\":[\\"golang.org/x/tools/gopls\\"]},{\\"id\\":\\"test/slashed|scoop\\",\\"manager\\":\\"scoop\\",\\"names\\":[\\"extras/vscode\\"]}]},{\\"group\\":\\"test/standalone\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/standalone|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"standalone\\"]}]}]'#
+\$env.PACK_PLAN = r#'[{\\"group\\":\\"test/docker\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/docker|brew\\",\\"manager\\":\\"brew\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|winget\\",\\"manager\\":\\"winget\\",\\"names\\":[\\"docker\\"]}],\\"post\\":[{\\"id\\":\\"docker/setup\\",\\"cmds\\":[\\"docker\\"],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}]},{\\"group\\":\\"test/dropin\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/dropin|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"dropin\\"]},{\\"id\\":\\"test/dropin|apt\\",\\"manager\\":\\"apt\\",\\"names\\":[\\"dropin-base\\"]}]},{\\"group\\":\\"test/slashed\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/slashed|pnpm\\",\\"manager\\":\\"pnpm\\",\\"names\\":[\\"@scope/pkg\\"]},{\\"id\\":\\"test/slashed|go\\",\\"manager\\":\\"go\\",\\"names\\":[\\"golang.org/x/tools/gopls\\"]},{\\"id\\":\\"test/slashed|scoop\\",\\"manager\\":\\"scoop\\",\\"names\\":[\\"extras/vscode\\"]}]},{\\"group\\":\\"test/standalone\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/standalone|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"standalone\\"]}],\\"post\\":[{\\"id\\":\\"standalone/sync\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[\\"~/.standalone/bin/standalone\\",\\"~/.standalone/bin/standalone.exe\\"],\\"noSsh\\":false}]}]'#
 
 \$env.PACK_ADD_NAMES = [ r#'docker'# ]
 
@@ -51800,15 +53203,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -56499,15 +57913,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -58372,10 +59797,136 @@ def packScoopApp [raw: string] {
 
 \$env.PACK_MANAGERS = [ r#'gitbin'#, r#'pnpm'#, r#'deno'#, r#'bun'#, r#'uv'#, r#'dotnet'#, r#'go'#, r#'cargo'#, r#'brew'#, r#'paru'#, r#'yay'#, r#'pacman'#, r#'apk'#, r#'apt'#, r#'dnf'#, r#'emerge'#, r#'xbps'#, r#'zypper'#, r#'nix'#, r#'winget'#, r#'choco'#, r#'scoop'# ]
 
-\$env.PACK_FILES = r#'[{\\"group\\":\\"shell/nu\\",\\"key\\":\\"nu\\",\\"pairs\\":[\\"nu|nu/nu/10-vim.nu|{HOME}/.config/nushell/autoload/10-vim.nu\\",\\"nu|nu/env.nu|{HOME}/.config/nushell/env.nu\\",\\"nu|nu/config.nu|{HOME}/.config/nushell/config.nu\\"],\\"dirs\\":[\\"nu|{HOME}/.config/nushell/autoload\\"],\\"perms\\":[],\\"links\\":[]},{\\"group\\":\\"shell/zsh\\",\\"key\\":\\"zsh\\",\\"pairs\\":[\\"zsh|zsh/zsh/10-vim.zsh|{HOME}/.zsh/10-vim.zsh\\",\\"zsh|zsh/zshenv|{HOME}/.zshenv\\",\\"zsh|zsh/zshrc|{HOME}/.zshrc\\"],\\"dirs\\":[\\"zsh|{HOME}/.zsh\\"],\\"perms\\":[],\\"links\\":[]}]'#
+\$env.PACK_FILES = r##'[{\\"group\\":\\"git\\",\\"key\\":\\"git\\",\\"pairs\\":[\\"git|git/gitconfig|{HOME}/.gitconfig\\"],\\"dirs\\":[],\\"perms\\":[],\\"links\\":[]},{\\"group\\":\\"shell/nu\\",\\"key\\":\\"nu\\",\\"pairs\\":[\\"nu|nu/nu/10-vim.nu|{HOME}/.config/nushell/autoload/10-vim.nu\\",\\"nu|nu/env.nu|{HOME}/.config/nushell/env.nu\\",\\"nu|nu/config.nu|{HOME}/.config/nushell/config.nu\\"],\\"dirs\\":[\\"nu|{HOME}/.config/nushell/autoload\\"],\\"perms\\":[],\\"links\\":[]},{\\"group\\":\\"pwsh\\",\\"key\\":\\"pwsh\\",\\"pairs\\":[\\"pwsh|pwsh/pwsh/10-vim.ps1|{HOME}/.pwsh/10-vim.ps1\\",\\"pwsh|pwsh/env.ps1|{HOME}/.config/powershell/env.ps1\\",\\"pwsh|pwsh/profile.ps1|{HOME}/.config/powershell/profile.ps1\\"],\\"dirs\\":[\\"pwsh|{HOME}/.pwsh\\"],\\"perms\\":[],\\"links\\":[]},{\\"group\\":\\"ssh\\",\\"key\\":\\"ssh\\",\\"pairs\\":[\\"ssh|ssh/config|{HOME}/.ssh/config\\",\\"ssh|ssh/hushlogin|{HOME}/.hushlogin\\"],\\"dirs\\":[],\\"perms\\":[\\"ssh|zsh --no-rcs -c r#'chmod -R a-s,u=rw,g=,o= '{HOME}/.ssh/config''#\\"],\\"links\\":[]},{\\"group\\":\\"shell/zsh\\",\\"key\\":\\"zsh\\",\\"pairs\\":[\\"zsh|zsh/zsh/10-vim.zsh|{HOME}/.zsh/10-vim.zsh\\",\\"zsh|zsh/zshenv|{HOME}/.zshenv\\",\\"zsh|zsh/zshrc|{HOME}/.zshrc\\"],\\"dirs\\":[\\"zsh|{HOME}/.zsh\\"],\\"perms\\":[],\\"links\\":[]}]'##
 
 def --env packRunUnit [id: string] {
   match \$id {
+    r#'docker/sync'# => {
+      zsh --no-rcs -c r#'function opPrint {
+  print -r -- \\"\$*\\"
+}
+
+function opPrintErr {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\" >&2
+    return
+  fi
+  print -n \\"\\\\033[0;31m\\" >&2
+  print -n -r -- \\"\$*\\" >&2
+  print \\"\\\\033[0m\\" >&2
+}
+
+function opPrintSucc {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\"
+    return
+  fi
+  print -n \\"\\\\033[0;32m\\"
+  print -n -r -- \\"\$*\\"
+  print \\"\\\\033[0m\\"
+}
+
+function opPrintWarn {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\"
+    return
+  fi
+  print -n \\"\\\\033[0;33m\\"
+  print -n -r -- \\"\$*\\"
+  print \\"\\\\033[0m\\"
+}
+
+function opPrintInfo {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\"
+    return
+  fi
+  print -n \\"\\\\033[0;34m\\"
+  print -n -r -- \\"\$*\\"
+  print \\"\\\\033[0m\\"
+}
+
+function opPrintVerbose {
+  if [[ -z \$VERBOSE ]]; then
+    return
+  fi
+  print -r -- \\"\$*\\" >&2
+}
+
+function opPrintCmd {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\"
+    return
+  fi
+  print -n \\"\\\\033[0;35m\\"
+  print -n -r \\"\$1\\"
+  print -n \\"\\\\033[0m\\"
+  shift 1
+  if [[ \$* ]]; then
+    print -n \\" \\\\033[0;36m\\"
+    print -n -r -- \\"\$*\\"
+    print \\"\\\\033[0m\\"
+  else
+    print
+  fi
+}
+
+function opMaybePrintCmd {
+  if [[ -z \$DRYRUN ]]; then
+    opPrintCmd \\"\$@\\"
+  fi
+}
+
+function opRunCmd {
+  eval \\"\$*\\"
+}
+
+function opRunSilentCmd {
+  eval \\"\$*\\" &> /dev/null
+}
+
+# a yes/no question: empty, y or yes is yes, and YES answers yes without asking. with no terminal to answer from,
+# as under cron or a pipe, it is no: an empty read there is nobody's answer, not an enter
+function opAsk {
+  if [[ \$YES ]]; then
+    return 0
+  fi
+  if [[ ! -t 0 ]]; then
+    opPrintWarn \\"\${1}: no terminal to answer from, so no; YES answers yes\\"
+    return 1
+  fi
+  # a question starts a step of its own: one blank line before it, and what it lets through right below the answer
+  opPrint ''
+  local yn=''
+  read \\"yn?\${1} [[y]/n]: \\"
+  [[ -z \$yn || \${(L)yn} == y || \${(L)yn} == yes ]]
+}
+
+function opMaybeRunCmd {
+  if [[ -z \$DRYRUN ]]; then
+    opRunCmd \\"\$@\\"
+  fi
+}
+
+function opMaybeRunSilentCmd {
+  if [[ -z \$DRYRUN ]]; then
+    opRunSilentCmd \\"\$@\\"
+  fi
+}
+
+function opPrintRunCmd {
+  opPrintCmd \\"\$@\\"
+  opRunCmd \\"\$@\\"
+}
+
+function opPrintMaybeRunCmd {
+  opPrintCmd \\"\$@\\"
+  opMaybeRunCmd \\"\$@\\"
+}
+
+print 'docker settings aligned'
+'#
+    }
     r#'standalone/sync'# => {
       ^(\$env.WUT_HOME | path join 'vendor' 'nu') --no-config-file -c r##'try {
 try {
@@ -58769,7 +60320,7 @@ opPrintMaybeRunCmd \$bin self update
   }
 }
 
-\$env.PACK_SCRIPTS = r#'[{\\"group\\":\\"test/standalone\\",\\"provides\\":[],\\"id\\":\\"standalone/sync\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[\\"~/.standalone/bin/standalone\\",\\"~/.standalone/bin/standalone.exe\\"],\\"noSsh\\":false}]'#
+\$env.PACK_SCRIPTS = r#'[{\\"group\\":\\"test/docker\\",\\"provides\\":[],\\"id\\":\\"docker/sync\\",\\"cmds\\":[\\"docker\\"],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false},{\\"group\\":\\"test/standalone\\",\\"provides\\":[],\\"id\\":\\"standalone/sync\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[\\"~/.standalone/bin/standalone\\",\\"~/.standalone/bin/standalone.exe\\"],\\"noSsh\\":false}]'#
 
 wutLockScope r#'pack sync'# {
   packManagerPlanRun
@@ -61400,15 +62951,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -66307,15 +67869,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -68180,10 +69753,136 @@ def packScoopApp [raw: string] {
 
 \$env.PACK_MANAGERS = [ r#'gitbin'#, r#'pnpm'#, r#'deno'#, r#'bun'#, r#'uv'#, r#'dotnet'#, r#'go'#, r#'cargo'#, r#'brew'#, r#'paru'#, r#'yay'#, r#'pacman'#, r#'apk'#, r#'apt'#, r#'dnf'#, r#'emerge'#, r#'xbps'#, r#'zypper'#, r#'nix'#, r#'winget'#, r#'choco'#, r#'scoop'# ]
 
-\$env.PACK_FILES = r#'[{\\"group\\":\\"shell/nu\\",\\"key\\":\\"nu\\",\\"pairs\\":[\\"nu|nu/nu/10-vim.nu|{HOME}/.config/nushell/autoload/10-vim.nu\\",\\"nu|nu/env.nu|{HOME}/.config/nushell/env.nu\\",\\"nu|nu/config.nu|{HOME}/.config/nushell/config.nu\\"],\\"dirs\\":[\\"nu|{HOME}/.config/nushell/autoload\\"],\\"perms\\":[],\\"links\\":[]},{\\"group\\":\\"shell/zsh\\",\\"key\\":\\"zsh\\",\\"pairs\\":[\\"zsh|zsh/zsh/10-vim.zsh|{HOME}/.zsh/10-vim.zsh\\",\\"zsh|zsh/zshenv|{HOME}/.zshenv\\",\\"zsh|zsh/zshrc|{HOME}/.zshrc\\"],\\"dirs\\":[\\"zsh|{HOME}/.zsh\\"],\\"perms\\":[],\\"links\\":[]}]'#
+\$env.PACK_FILES = r##'[{\\"group\\":\\"git\\",\\"key\\":\\"git\\",\\"pairs\\":[\\"git|git/gitconfig|{HOME}/.gitconfig\\"],\\"dirs\\":[],\\"perms\\":[],\\"links\\":[]},{\\"group\\":\\"shell/nu\\",\\"key\\":\\"nu\\",\\"pairs\\":[\\"nu|nu/nu/10-vim.nu|{HOME}/.config/nushell/autoload/10-vim.nu\\",\\"nu|nu/env.nu|{HOME}/.config/nushell/env.nu\\",\\"nu|nu/config.nu|{HOME}/.config/nushell/config.nu\\"],\\"dirs\\":[\\"nu|{HOME}/.config/nushell/autoload\\"],\\"perms\\":[],\\"links\\":[]},{\\"group\\":\\"pwsh\\",\\"key\\":\\"pwsh\\",\\"pairs\\":[\\"pwsh|pwsh/pwsh/10-vim.ps1|{HOME}/.pwsh/10-vim.ps1\\",\\"pwsh|pwsh/env.ps1|{HOME}/.config/powershell/env.ps1\\",\\"pwsh|pwsh/profile.ps1|{HOME}/.config/powershell/profile.ps1\\"],\\"dirs\\":[\\"pwsh|{HOME}/.pwsh\\"],\\"perms\\":[],\\"links\\":[]},{\\"group\\":\\"ssh\\",\\"key\\":\\"ssh\\",\\"pairs\\":[\\"ssh|ssh/config|{HOME}/.ssh/config\\",\\"ssh|ssh/hushlogin|{HOME}/.hushlogin\\"],\\"dirs\\":[],\\"perms\\":[\\"ssh|zsh --no-rcs -c r#'chmod -R a-s,u=rw,g=,o= '{HOME}/.ssh/config''#\\"],\\"links\\":[]},{\\"group\\":\\"shell/zsh\\",\\"key\\":\\"zsh\\",\\"pairs\\":[\\"zsh|zsh/zsh/10-vim.zsh|{HOME}/.zsh/10-vim.zsh\\",\\"zsh|zsh/zshenv|{HOME}/.zshenv\\",\\"zsh|zsh/zshrc|{HOME}/.zshrc\\"],\\"dirs\\":[\\"zsh|{HOME}/.zsh\\"],\\"perms\\":[],\\"links\\":[]}]'##
 
 def --env packRunUnit [id: string] {
   match \$id {
+    r#'docker/sync'# => {
+      zsh --no-rcs -c r#'function opPrint {
+  print -r -- \\"\$*\\"
+}
+
+function opPrintErr {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\" >&2
+    return
+  fi
+  print -n \\"\\\\033[0;31m\\" >&2
+  print -n -r -- \\"\$*\\" >&2
+  print \\"\\\\033[0m\\" >&2
+}
+
+function opPrintSucc {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\"
+    return
+  fi
+  print -n \\"\\\\033[0;32m\\"
+  print -n -r -- \\"\$*\\"
+  print \\"\\\\033[0m\\"
+}
+
+function opPrintWarn {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\"
+    return
+  fi
+  print -n \\"\\\\033[0;33m\\"
+  print -n -r -- \\"\$*\\"
+  print \\"\\\\033[0m\\"
+}
+
+function opPrintInfo {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\"
+    return
+  fi
+  print -n \\"\\\\033[0;34m\\"
+  print -n -r -- \\"\$*\\"
+  print \\"\\\\033[0m\\"
+}
+
+function opPrintVerbose {
+  if [[ -z \$VERBOSE ]]; then
+    return
+  fi
+  print -r -- \\"\$*\\" >&2
+}
+
+function opPrintCmd {
+  if [[ \$GRAYSCALE ]]; then
+    print -r -- \\"\$*\\"
+    return
+  fi
+  print -n \\"\\\\033[0;35m\\"
+  print -n -r \\"\$1\\"
+  print -n \\"\\\\033[0m\\"
+  shift 1
+  if [[ \$* ]]; then
+    print -n \\" \\\\033[0;36m\\"
+    print -n -r -- \\"\$*\\"
+    print \\"\\\\033[0m\\"
+  else
+    print
+  fi
+}
+
+function opMaybePrintCmd {
+  if [[ -z \$DRYRUN ]]; then
+    opPrintCmd \\"\$@\\"
+  fi
+}
+
+function opRunCmd {
+  eval \\"\$*\\"
+}
+
+function opRunSilentCmd {
+  eval \\"\$*\\" &> /dev/null
+}
+
+# a yes/no question: empty, y or yes is yes, and YES answers yes without asking. with no terminal to answer from,
+# as under cron or a pipe, it is no: an empty read there is nobody's answer, not an enter
+function opAsk {
+  if [[ \$YES ]]; then
+    return 0
+  fi
+  if [[ ! -t 0 ]]; then
+    opPrintWarn \\"\${1}: no terminal to answer from, so no; YES answers yes\\"
+    return 1
+  fi
+  # a question starts a step of its own: one blank line before it, and what it lets through right below the answer
+  opPrint ''
+  local yn=''
+  read \\"yn?\${1} [[y]/n]: \\"
+  [[ -z \$yn || \${(L)yn} == y || \${(L)yn} == yes ]]
+}
+
+function opMaybeRunCmd {
+  if [[ -z \$DRYRUN ]]; then
+    opRunCmd \\"\$@\\"
+  fi
+}
+
+function opMaybeRunSilentCmd {
+  if [[ -z \$DRYRUN ]]; then
+    opRunSilentCmd \\"\$@\\"
+  fi
+}
+
+function opPrintRunCmd {
+  opPrintCmd \\"\$@\\"
+  opRunCmd \\"\$@\\"
+}
+
+function opPrintMaybeRunCmd {
+  opPrintCmd \\"\$@\\"
+  opMaybeRunCmd \\"\$@\\"
+}
+
+print 'docker settings aligned'
+'#
+    }
     r#'standalone/sync'# => {
       ^(\$env.WUT_HOME | path join 'vendor' 'nu') --no-config-file -c r##'try {
 try {
@@ -68577,7 +70276,7 @@ opPrintMaybeRunCmd \$bin self update
   }
 }
 
-\$env.PACK_SCRIPTS = r#'[{\\"group\\":\\"test/standalone\\",\\"provides\\":[],\\"id\\":\\"standalone/sync\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[\\"~/.standalone/bin/standalone\\",\\"~/.standalone/bin/standalone.exe\\"],\\"noSsh\\":false}]'#
+\$env.PACK_SCRIPTS = r#'[{\\"group\\":\\"test/docker\\",\\"provides\\":[],\\"id\\":\\"docker/sync\\",\\"cmds\\":[\\"docker\\"],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false},{\\"group\\":\\"test/standalone\\",\\"provides\\":[],\\"id\\":\\"standalone/sync\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[\\"~/.standalone/bin/standalone\\",\\"~/.standalone/bin/standalone.exe\\"],\\"noSsh\\":false}]'#
 
 wutLockScope r#'pack sync'# {
   packManagerPlanRun
@@ -71210,15 +72909,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -75760,15 +77470,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -80272,15 +81993,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -84784,15 +86516,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -89290,15 +91033,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -93796,15 +95550,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -98306,15 +100071,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -102814,15 +104590,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -107319,15 +109106,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -111824,15 +113622,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -116374,15 +118183,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -120924,15 +122744,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -125427,15 +127258,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -129932,15 +131774,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -134437,15 +136290,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -138987,15 +140851,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -143537,15 +145412,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }
@@ -148117,15 +150003,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in \$scripts {
+    let tool = (\$s.id | split row '/' | first)
+    if \$stage == 'post' and \$tool in \$failed {
+      opPrintWarn \$\\"(\$s.id) skipped: an earlier post-install step failed\\"
+      continue
+    }
     if not (packScriptNeeded \$s) {
       opPrintWarn \$\\"(\$s.id) skipped: (packScriptSkipped \$s)\\"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit \$s.id
+      true
     } catch { |e|
       packMarkFailed \$s.id \$e
+      false
+    }
+    if not \$succeeded {
+      \$failed = (\$failed | append \$tool)
     }
   }
 }

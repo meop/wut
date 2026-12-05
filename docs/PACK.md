@@ -351,7 +351,8 @@ Every `first` script runs before any install or removal, while what it acts on i
 after the installs of its stage ([One run, in stages](#one-run-in-stages)), so one can lean on a tool another group in
 the same stage just installed, and a group in a later stage can lean on what a setup put down. A group whose install or
 removal failed has no `then` run for it. A failed `first` is reported but does not hold its group back — the operation
-is still what was asked.
+is still what was asked. An add runs `setup` followed by `sync`; if setup fails, its sync is skipped. Later syncs never
+run setup. Configuration alignment runs on every sync, even when no package upgrade is available.
 
 A script's client gates (`has_cmd`, `no_cmd`, `has_path`, …) are asked only when it is about to run, since an install is
 what put the command there — and after the installs the run refreshes its PATH
@@ -366,6 +367,10 @@ after every manager in the group, since what it puts back is what their update u
 Picking in the plan is the yes. Once the table is answered, `YES` is set for the rest of the run, so a group's scripts
 run without asking the questions they would ask under a bare `script exec` — the pick already answered them, the same
 way it answers for every manager.
+
+A bare sync also offers standalone sync scripts without a package definition, using their tool names as labels and the
+same client gates. Standalone tidy scripts join a bare tidy. Setup remains explicit initialization for tools without a
+package definition.
 
 ## Pull and renew
 
@@ -389,8 +394,8 @@ A `file.yaml` key named for a group is the group's own, as its script directory 
 too, and each op runs them where they belong:
 
 - **add** writes them after the installs of the group's stage, once the PATH refresh has found the tool, and before its
-  `then` scripts, since a setup may read what they put down (zellij's points its config at the certificates the files
-  are)
+  `then` scripts, since setup and sync may read what they put down (zellij's points its config at the certificates the
+  files are)
 - **remove** takes them out after the `first` scripts and before any removal, while the tool that read them is still
   here
 - **sync** writes them again after the group's managers and before its own `sync` script. A bare sync offers every
@@ -398,6 +403,10 @@ too, and each op runs them where they belong:
 
 They are written by the same functions `file sync` and `file remove` use, so a pack writes only what changed and takes
 out exactly what `wut f rem <key>` would. A group whose install failed has no files written for it.
+
+A bare sync includes every eligible file key, including tools without a package definition. Shared groups stay attached
+to installed consumers through `requires`; they are never offered independently. Files and settings alignment run even
+when the package managers have no updates.
 
 ## One run, in stages
 

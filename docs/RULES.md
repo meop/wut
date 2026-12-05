@@ -222,19 +222,19 @@ what it installs, and its script directory takes the same name.
 
 Each op runs the actions it owns, when `script.yaml` gates them in:
 
-| op       | before     | its own path, beside the managers             | after   |
-| -------- | ---------- | --------------------------------------------- | ------- |
-| `add`    | `repo`     | `add`: the tool's own installer               | `setup` |
-| `remove` | `teardown` | `remove`: its uninstaller                     |         |
-| `sync`   |            | `sync`: after the managers, whenever gated in |         |
-| `tidy`   |            | `tidy`: after the managers, whenever gated in |         |
+| op       | before     | its own path, beside the managers             | after                |
+| -------- | ---------- | --------------------------------------------- | -------------------- |
+| `add`    | `repo`     | `add`: the tool's own installer               | `setup`, then `sync` |
+| `remove` | `teardown` | `remove`: its uninstaller                     |                      |
+| `sync`   |            | `sync`: after the managers, whenever gated in |                      |
+| `tidy`   |            | `tidy`: after the managers, whenever gated in |                      |
 
 The `add` and `remove` scripts are an install path like a manager, placed by `GROUP_ORDER` between the user managers and
 the system's: the script runs where no user manager the group names is here. A `sync` script is what keeps the tool
 current: updating a standalone install, gated with `has_path` on the file its installer puts down, or putting back what
 an update undid, gated with `has_cmd` on the tool. A named sync offers it as one more path, after every manager's; a
-bare sync and a bare tidy offer every group's own `sync` or `tidy` script as the `script` row
-([PACK.md](PACK.md#a-groups-own-scripts)).
+bare sync and a bare tidy offer every registered `sync` or `tidy` script, including standalone tools, as the `script`
+row ([PACK.md](PACK.md#a-groups-own-scripts)).
 
 Each runs exactly as `wut s e <action> <tool>` would — the same shell owns it, the same `sys_*` gates apply on the
 server, and its client gates are asked on the client. The script is written once and stays runnable on its own; the
@@ -249,7 +249,7 @@ family dnf enables epel and crb before an add, since that is where a group's rpm
 
 Wut manages updates for the tools its configuration covers. Disable each tool's automatic self-updater and update
 notifications where it supports doing so. Apply the same settings to portable, gitbin and system-package installations;
-the update preference does not need installation-source detection or an unset-only default. Use a setup script to merge
+the update preference does not need installation-source detection or an unset-only default. Use a sync script to merge
 managed keys into settings the tool also writes, or file sync for a file the repo owns entirely.
 
 Explicit `wut pack sync` still updates tools through their owning managers or their own `sync` scripts. Keep that path
@@ -362,11 +362,11 @@ and are answered by the client instead — see [SCRIPT.md](SCRIPT.md#the-clients
 **Examples:**
 
 - `brew/install.zsh` has `sys_os_plat: [darwin]` in YAML and checks `[[ $SYS_OS_PLAT != darwin ]]`
-- `podman/setup.zsh` adds `has_cmd: [podman]` in YAML and checks `type podman > /dev/null`
+- `podman/sync.zsh` adds `has_cmd: [podman]` in YAML and checks `type podman > /dev/null`
 - `deno/install.nu` adds `no_cmd: [deno]` in YAML and checks `which deno | is-not-empty` before it asks
 - `hyperv/install.ps1` adds `no_svc: [vmms]` in YAML and checks `Get-Service vmms` before it asks
-- `rectangle/setup.zsh` adds `has_path: [/Applications/Rectangle.app]` in YAML and checks `[[ ! -d ... ]]`
-- `gnome-terminal/setup.zsh` has `sys_os_de: [gnome]` + `sys_os_plat: [linux]` in YAML and checks both
+- `rectangle/sync.zsh` adds `has_path: [/Applications/Rectangle.app]` in YAML and checks `[[ ! -d ... ]]`
+- `gnome-terminal/sync.zsh` has `sys_os_de: [gnome]` + `sys_os_plat: [linux]` in YAML and checks both
 - `utmctl/sync.zsh` adds `no_ssh: true` in YAML and checks `[[ $SSH_CONNECTION ]]`
 - `node/install.zsh` has `sys_os_like: [debian]` in YAML and checks `[[ $SYS_OS_LIKE != *debian* ]]`
 - `docker/repo.zsh` has `sys_os: [debian, fedora, ubuntu]` in YAML and checks exact `$SYS_OS` (because `$SYS_OS` is also

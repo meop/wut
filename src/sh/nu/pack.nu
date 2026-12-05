@@ -1377,15 +1377,26 @@ def packScriptSkipped [s: record] {
 # installed, and pre scripts before any of them. either one's gates are asked only when it is about to run, against
 # the PATH refreshed after the installs: the install is what put the command there
 def --env packRunScripts [stage: string, scripts: list] {
+  mut failed = []
   for s in $scripts {
+    let tool = ($s.id | split row '/' | first)
+    if $stage == 'post' and $tool in $failed {
+      opPrintWarn $"($s.id) skipped: an earlier post-install step failed"
+      continue
+    }
     if not (packScriptNeeded $s) {
       opPrintWarn $"($s.id) skipped: (packScriptSkipped $s)"
       continue
     }
-    try {
+    let succeeded = try {
       packRunUnit $s.id
+      true
     } catch { |e|
       packMarkFailed $s.id $e
+      false
+    }
+    if not $succeeded {
+      $failed = ($failed | append $tool)
     }
   }
 }
