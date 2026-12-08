@@ -352,7 +352,7 @@ Deno.test('nu / linux / sync (pinned, one container takes its whole pod)', async
     assertEquals(body.includes('{"podman":["web/avahi","web/hub","web/app"]}'), true, parts)
     assertEquals(
       body.includes(
-        '{"web":["virt/podman/avahi","virt/podman/hub","virt/host/podman/web/app","virt/host/podman/web/hub"]}',
+        '{"web":["virt/podman.d/avahi","virt/podman.d/hub","virt/host/podman/web/app","virt/host/podman/web/hub"]}',
       ),
       true,
       parts,

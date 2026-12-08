@@ -2,7 +2,7 @@
 kind: Build
 images:
   - name: localhost/avahi:latest
-    filePath: '/virt/podman/avahi/Containerfile'
+    filePath: '/virt/podman.d/avahi/Containerfile'
     buildContextPath: '/srv/virt/podman/{host}/{pod}/{instance}'
 ---
 kind: Pod

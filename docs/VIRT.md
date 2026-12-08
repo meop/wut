@@ -26,16 +26,17 @@ is not actionable: `add` and `remove` skip a podman path with no instance part.
 
 ### Shared pod files
 
-A container more than one pod could run lives once, a level above the hosts, in `cfg/virt/podman/<name>.yaml`, beside
-`podman.yaml`, with its image's Containerfile in `cfg/virt/podman/<name>/`. It holds what the container is anywhere: its
-image, its Build doc, its limits. A pod takes it by naming it in its pod yaml:
+A container more than one pod could run lives once, a level above the hosts, in `cfg/virt/podman.d/<name>.yaml`, beside
+`podman.yaml` as a systemd drop-in folder is beside its unit, with its image's Containerfile in
+`cfg/virt/podman.d/<name>/`. A hostname has no dot, so no host's folder is ever taken for it. It holds what the
+container is anywhere: its image, its Build doc, its limits. A pod takes it by naming it in its pod yaml:
 
 ```yaml
 kind: Pod
 requires: [avahi, smbd]
 ```
 
-A shared file may require others the same way; each comes after what it requires, a name `cfg/virt/podman` lacks or a
+A shared file may require others the same way; each comes after what it requires, a name `cfg/virt/podman.d` lacks or a
 cycle stops the run before anything changes, and `requires` never reaches podman. The server resolves it
 (`podmanLayers`) and hands the client each pod's files in order (`VIRT_PODMAN_LAYERS`): the shared ones, then the pod's
 own folder, alphabetically. Its name is the instance's, so `{instance}` in a shared file is that name, and what a pod
@@ -99,7 +100,7 @@ metadata:
 
 `Build` is wut's own kind and is stripped before anything reaches podman (`processYaml`). `{host}`, `{pod}` and
 `{instance}` are substituted in both docs. An image already built in this run is not built again, so several instances
-may share one. A shared file's `filePath` is under `/virt/podman/<name>/`.
+may share one. A shared file's `filePath` is under `/virt/podman.d/<name>/`.
 
 ## Qemu: add installs, run does not
 

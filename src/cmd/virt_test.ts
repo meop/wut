@@ -65,7 +65,7 @@ Deno.test("virt / name clashes: a variant or a pod's container is not an instanc
 Deno.test("virt / podman layers: shared files first, each after what it requires, then the pod's own", () => {
   assertEquals(
     podmanLayers('stone', 'home', ['smbd', 'avahi'], ['heimdall', 'smbd'], { avahi: [], smbd: ['avahi'], nfsd: [] }),
-    ['virt/podman/avahi', 'virt/podman/smbd', 'virt/stone/podman/home/heimdall', 'virt/stone/podman/home/smbd'],
+    ['virt/podman.d/avahi', 'virt/podman.d/smbd', 'virt/stone/podman/home/heimdall', 'virt/stone/podman/home/smbd'],
   )
 })
 

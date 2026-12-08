@@ -200,7 +200,7 @@ async function lxcHooks(shell: Sh, plat: string, dirParts: Array<string>, instan
 }
 
 // the files a pod is built from, in the order the client lays them over its pod yaml: the shared files its requires
-// names from cfg/virt/podman, each after the ones it requires itself, then the pod's own folder
+// names from cfg/virt/podman.d, each after the ones it requires itself, then the pod's own folder
 export function podmanLayers(
   host: string,
   pod: string,
@@ -218,7 +218,7 @@ export function podmanLayers(
       return
     }
     if (!(name in shared)) {
-      throw new Error(`podman pod ${pod} requires ${name}, which cfg/virt/podman does not have`)
+      throw new Error(`podman pod ${pod} requires ${name}, which cfg/virt/podman.d does not have`)
     }
     visiting.push(name)
     for (const dependency of shared[name]) {
@@ -231,7 +231,7 @@ export function podmanLayers(
     visit(name)
   }
   return [
-    ...found.map((name) => [VIRT_KEY, 'podman', name].join('/')),
+    ...found.map((name) => [VIRT_KEY, 'podman.d', name].join('/')),
     ...own.map((name) => [VIRT_KEY, host, 'podman', pod, name].join('/')),
   ]
 }
@@ -249,12 +249,12 @@ async function podmanRequires(parts: Array<string>): Promise<Array<string>> {
 // every pod's layers, and a [podman, pod, name] entry for each shared file a pod requires, so its container is found
 // and named like the pod's own
 async function loadPodman(dirParts: Array<string>) {
-  const sharedNames = (await getCfgDirDump([VIRT_KEY, 'podman'], { extension: Fmt.yaml }))
+  const sharedNames = (await getCfgDirDump([VIRT_KEY, 'podman.d'], { extension: Fmt.yaml }))
     .filter((p) => p.length === 1)
     .map((p) => p[0])
   const shared: Record<string, Array<string>> = {}
   for (const name of sharedNames) {
-    shared[name] = await podmanRequires([VIRT_KEY, 'podman', name])
+    shared[name] = await podmanRequires([VIRT_KEY, 'podman.d', name])
   }
   const found = await getCfgDirDump([...dirParts, 'podman'], { extension: Fmt.yaml })
   const layers: Record<string, Array<string>> = {}
