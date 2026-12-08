@@ -254,11 +254,11 @@ def virtPodman [] {
       let instancePodDoc = $instanceDocs | where { |d| ($d | get kind? | default '') == Pod } | get 0? | default {}
 
       $podDoc = $podDoc
-        | upsert metadata.annotations (virtDeepMerge ($podDoc | get metadata.annotations? | default {}) ($instancePodDoc | get metadata.annotations? | default {}))
-        | upsert spec.containers (mergeContainers ($podDoc | get spec.containers? | default []) ($instancePodDoc | get spec.containers? | default []))
-        | upsert spec.volumes (upsertByName ($podDoc | get spec.volumes? | default []) ($instancePodDoc | get spec.volumes? | default []))
+        | upsert metadata.annotations (virtDeepMerge ($podDoc | get --optional metadata.annotations | default {}) ($instancePodDoc | get --optional metadata.annotations | default {}))
+        | upsert spec.containers (mergeContainers ($podDoc | get --optional spec.containers | default []) ($instancePodDoc | get --optional spec.containers | default []))
+        | upsert spec.volumes (upsertByName ($podDoc | get --optional spec.volumes | default []) ($instancePodDoc | get --optional spec.volumes | default []))
 
-      let instanceHostname = $instancePodDoc | get spec.hostname?
+      let instanceHostname = $instancePodDoc | get --optional spec.hostname
       if $instanceHostname != null {
         $podDoc = $podDoc | upsert spec.hostname $instanceHostname
       }
