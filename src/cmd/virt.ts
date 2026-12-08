@@ -498,7 +498,9 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
         ...results.filter((parts) => parts[0] !== 'podman'),
         ...Object.entries(podman.layers)
           .filter(([pod]) => podsNamed.has(pod))
-          .flatMap(([pod, layers]) => layers.map((l) => ['podman', pod, l.split('/').at(-1)!])),
+          .flatMap(([pod, layers]) =>
+            [...new Set(layers.map((l) => l.split('/').at(-1)!))].map((n) => ['podman', pod, n])
+          ),
       ]
       if (op !== 'run') {
         const named = (part: string) => filters.some((f) => sameName(part, f))

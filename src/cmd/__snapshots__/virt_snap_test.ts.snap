@@ -8256,7 +8256,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_QEMU_WANTS = r#'{}'#
 
@@ -10885,7 +10885,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_QEMU_WANTS = r#'{}'#
 
@@ -14298,7 +14298,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_LIMITS = r#'{}'#
 
@@ -16925,7 +16925,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_LIMITS = r#'{}'#
 
@@ -19552,7 +19552,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_LIMITS = r#'{}'#
 
@@ -22183,7 +22183,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_QEMU_WANTS = r#'{}'#
 
@@ -24812,7 +24812,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_QEMU_WANTS = r#'{}'#
 
@@ -29264,7 +29264,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_QEMU_WANTS = r#'{}'#
 
@@ -31893,7 +31893,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_QEMU_WANTS = r#'{}'#
 
@@ -34518,7 +34518,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_QEMU_WANTS = r#'{}'#
 
@@ -37147,7 +37147,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_LIMITS = r#'{}'#
 
@@ -44214,7 +44214,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_QEMU_WANTS = r#'{}'#
 
@@ -44227,7 +44227,7 @@ def virtLxcHook [hook: string, instance: string] {
 }
 \$env.VIRT_LXC_HOOKS = r#'{\\"build\\":[],\\"setup\\":[]}'#
 
-\$env.VIRT_PLAN = r#'{\\"podman\\":[\\"web/avahi\\",\\"web/app\\",\\"web/hub\\"]}'#
+\$env.VIRT_PLAN = r#'{\\"podman\\":[\\"web/avahi\\",\\"web/hub\\",\\"web/app\\"]}'#
 
 wutLockScope r#'virt add'# {
   virtPlanRun
@@ -46843,7 +46843,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_QEMU_WANTS = r#'{}'#
 
@@ -50540,7 +50540,7 @@ def --env virtQemu [] {
 
 \$env.VIRT_PODMAN_ENV = r#'{}'#
 
-\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
+\$env.VIRT_PODMAN_LAYERS = r#'{\\"web\\":[\\"virt/podman/avahi\\",\\"virt/podman/hub\\",\\"virt/host/podman/web/app\\",\\"virt/host/podman/web/hub\\"]}'#
 
 \$env.VIRT_QEMU_WANTS = r#'{}'#
 
@@ -50553,7 +50553,7 @@ def virtLxcHook [hook: string, instance: string] {
 }
 \$env.VIRT_LXC_HOOKS = r#'{\\"build\\":[],\\"setup\\":[]}'#
 
-\$env.VIRT_PLAN = r#'{\\"podman\\":[\\"web/avahi\\",\\"web/app\\",\\"web/hub\\"]}'#
+\$env.VIRT_PLAN = r#'{\\"podman\\":[\\"web/avahi\\",\\"web/hub\\",\\"web/app\\"]}'#
 
 wutLockScope r#'virt add'# {
   virtPlanRun

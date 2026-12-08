@@ -6,7 +6,7 @@ images:
     buildContextPath: '/srv/virt/podman/{host}/{pod}'
 ---
 kind: Pod
-requires: [avahi]
+requires: [avahi, hub]
 metadata:
   name: '{pod}'
   annotations:

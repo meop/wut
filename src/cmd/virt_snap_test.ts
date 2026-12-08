@@ -344,13 +344,16 @@ Deno.test('nu / linux / add (pinned, podman carries networks)', async (t) => {
   await checkSyntax('nu', body)
   assertEquals(body.includes('VIRT_PODMAN_NETWORKS'), true)
 })
-// a pod is written whole, so one container named takes the pod's every file, its required shared ones first
+// a pod is written whole, so one container named takes the pod's every file, its required shared ones first, and a
+// container both shared and the pod's own is planned once
 Deno.test('nu / linux / sync (pinned, one container takes its whole pod)', async () => {
-  for (const parts of ['hub', 'web/hub', 'avahi']) {
+  for (const parts of ['hub', 'web/hub', 'avahi', 'web']) {
     const body = await (await runSrv(req(`/sh/nu/virt/sync/${parts}?${PIN}`))).text()
-    assertEquals(body.includes('{"podman":["web/avahi","web/app","web/hub"]}'), true, parts)
+    assertEquals(body.includes('{"podman":["web/avahi","web/hub","web/app"]}'), true, parts)
     assertEquals(
-      body.includes('{"web":["virt/podman/avahi","virt/host/podman/web/app","virt/host/podman/web/hub"]}'),
+      body.includes(
+        '{"web":["virt/podman/avahi","virt/podman/hub","virt/host/podman/web/app","virt/host/podman/web/hub"]}',
+      ),
       true,
       parts,
     )
