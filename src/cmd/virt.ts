@@ -3,6 +3,7 @@ import type { Ctx } from '@meop/shire/ctx'
 import { type Env } from '@meop/shire/env'
 import { Fmt } from '@meop/shire/serde'
 import type { Sh } from '@meop/shire/sh'
+import { parseAll } from '@std/yaml'
 
 import { getCfgDirDump, getCfgFileContent, getCfgFileLoad } from '../cfg.ts'
 import { partsMatch, sameName, wordStartsWith } from '../match.ts'
@@ -57,6 +58,8 @@ const VIRT_SNAP_TIER_KEY = [VIRT_KEY, 'snap', 'tier']
 const VIRT_SNAP_TO_KEY = [VIRT_KEY, 'snap', 'to']
 // podman.yaml's environment, as {name} in a pod's yamls
 const VIRT_PODMAN_ENV_KEY = [VIRT_KEY, 'podman', 'env']
+// pod -> the cfg paths it is built from, in order
+const VIRT_PODMAN_LAYERS_KEY = [VIRT_KEY, 'podman', 'layers']
 
 // hook -> lxc instances that have one
 const VIRT_LXC_HOOKS_KEY = [VIRT_KEY, 'lxc', 'hooks']
@@ -196,6 +199,78 @@ async function lxcHooks(shell: Sh, plat: string, dirParts: Array<string>, instan
   ]
 }
 
+// the files a pod is built from, in the order the client lays them over its pod yaml: the shared files its requires
+// names from cfg/virt/podman, each after the ones it requires itself, then the pod's own folder
+export function podmanLayers(
+  host: string,
+  pod: string,
+  requires: Array<string>,
+  own: Array<string>,
+  shared: Record<string, Array<string>>,
+): Array<string> {
+  const found: Array<string> = []
+  const visiting: Array<string> = []
+  const visit = (name: string) => {
+    if (visiting.includes(name)) {
+      throw new Error(`podman requires cycle in ${pod}: ${[...visiting, name].join(' -> ')}`)
+    }
+    if (found.includes(name)) {
+      return
+    }
+    if (!(name in shared)) {
+      throw new Error(`podman pod ${pod} requires ${name}, which cfg/virt/podman does not have`)
+    }
+    visiting.push(name)
+    for (const dependency of shared[name]) {
+      visit(dependency)
+    }
+    visiting.pop()
+    found.push(name)
+  }
+  for (const name of requires) {
+    visit(name)
+  }
+  return [
+    ...found.map((name) => [VIRT_KEY, 'podman', name].join('/')),
+    ...own.map((name) => [VIRT_KEY, host, 'podman', pod, name].join('/')),
+  ]
+}
+
+// the requires of a file's Pod doc
+async function podmanRequires(parts: Array<string>): Promise<Array<string>> {
+  const raw = await getCfgFileContent(parts, { extension: Fmt.yaml })
+  if (raw == null) {
+    return []
+  }
+  const docs = parseAll(raw) as Array<{ kind?: string; requires?: Array<string> } | null>
+  return docs.find((d) => d?.kind === 'Pod')?.requires ?? []
+}
+
+// every pod's layers, and a [podman, pod, name] entry for each shared file a pod requires, so its container is found
+// and named like the pod's own
+async function loadPodman(dirParts: Array<string>) {
+  const sharedNames = (await getCfgDirDump([VIRT_KEY, 'podman'], { extension: Fmt.yaml }))
+    .filter((p) => p.length === 1)
+    .map((p) => p[0])
+  const shared: Record<string, Array<string>> = {}
+  for (const name of sharedNames) {
+    shared[name] = await podmanRequires([VIRT_KEY, 'podman', name])
+  }
+  const found = await getCfgDirDump([...dirParts, 'podman'], { extension: Fmt.yaml })
+  const layers: Record<string, Array<string>> = {}
+  const entries: Array<Array<string>> = []
+  for (const [pod] of found.filter((p) => p.length === 1)) {
+    const own = found.filter((p) => p.length === 2 && p[0] === pod).map((p) => p[1])
+    layers[pod] = podmanLayers(dirParts[1], pod, await podmanRequires([...dirParts, 'podman', pod]), own, shared)
+    for (const name of layers[pod].map((l) => l.split('/').at(-1)!)) {
+      if (!own.includes(name) && !entries.some((e) => e[1] === pod && e[2] === name)) {
+        entries.push(['podman', pod, name])
+      }
+    }
+  }
+  return { entries, layers }
+}
+
 function buildAndLog(shell: Sh, environment: Env) {
   const body = shell.build()
   if (environment.get(['log'])) {
@@ -232,6 +307,15 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
   const dirParts = [VIRT_KEY, context.sys_host ?? '']
   const filters = environment.getSplit(VIRT_OP_PARTS_KEY(op))
 
+  let podman: Awaited<ReturnType<typeof loadPodman>> = { entries: [], layers: {} }
+  if (supportedManagers.includes('podman') && op !== 'list') {
+    try {
+      podman = await loadPodman(dirParts)
+    } catch (e) {
+      return buildAndLog(shell.with(shell.printErr(`${(e as Error).message}, so nothing ran`)), environment)
+    }
+  }
+
   if (op === 'find') {
     // find needs virt.nu too now that it asks the client which managers are here; the per manager files it
     // does not, since it never calls one
@@ -240,7 +324,7 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
       .with(await _shell.fileLoad(['lock'], import.meta.resolve, ['..']))
       .with(await _shell.fileLoad([VIRT_KEY], import.meta.resolve, ['..']))
 
-    const allResults = await getCfgDirDump(dirParts, { extension: Fmt.yaml })
+    const allResults = [...await getCfgDirDump(dirParts, { extension: Fmt.yaml }), ...podman.entries]
 
     const grouped = new Map<string, Map<string, string[]>>()
     for (const r of allResults) {
@@ -333,6 +417,7 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
       _shell = _shell
         .with(_shell.varSetStr(VIRT_PODMAN_NETWORKS_KEY, JSON.stringify(networks)))
         .with(_shell.varSetStr(VIRT_PODMAN_ENV_KEY, JSON.stringify(podmanEnv)))
+        .with(_shell.varSetStr(VIRT_PODMAN_LAYERS_KEY, JSON.stringify(podman.layers)))
     }
 
     if (supportedManagers.includes('qemu')) {
@@ -403,7 +488,18 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
         )
       }
       // the acting ops take names whole: a manager, a pod or an instance as it is spelled, in any order
-      let results = await getCfgDirDump(dirParts, { extension: Fmt.yaml, filters, match: 'exact' })
+      let results = [
+        ...await getCfgDirDump(dirParts, { extension: Fmt.yaml, filters, match: 'exact' }),
+        ...podman.entries.filter((parts) => !filters.length || partsMatch(parts, filters, 'exact')),
+      ]
+      // a pod is one unit, written whole from all its files, so naming any of its containers takes all of them
+      const podsNamed = new Set(results.filter((parts) => parts[0] === 'podman').map((parts) => parts[1]))
+      results = [
+        ...results.filter((parts) => parts[0] !== 'podman'),
+        ...Object.entries(podman.layers)
+          .filter(([pod]) => podsNamed.has(pod))
+          .flatMap(([pod, layers]) => layers.map((l) => ['podman', pod, l.split('/').at(-1)!])),
+      ]
       if (op !== 'run') {
         const named = (part: string) => filters.some((f) => sameName(part, f))
         results = results.filter((parts) =>

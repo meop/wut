@@ -1,6 +1,6 @@
-import { assertEquals } from '@std/assert'
+import { assertEquals, assertThrows } from '@std/assert'
 
-import { qemuWants, virtNameClashes } from './virt.ts'
+import { podmanLayers, qemuWants, virtNameClashes } from './virt.ts'
 
 // a merged qemu config as the client reads it: the architecture its environment names, and that one's cpu.cores
 function qemu(cores?: number, arch = 'x86_64') {
@@ -60,4 +60,23 @@ Deno.test("virt / name clashes: a manager's name, the host's, and a name two man
 
 Deno.test("virt / name clashes: a variant or a pod's container is not an instance", () => {
   assertEquals(virtNameClashes([...host, ['qemu', 'glass', 'alma'], ['podman', 'cave', 'glass']], 'stone'), [])
+})
+
+Deno.test("virt / podman layers: shared files first, each after what it requires, then the pod's own", () => {
+  assertEquals(
+    podmanLayers('stone', 'home', ['smbd', 'avahi'], ['heimdall', 'smbd'], { avahi: [], smbd: ['avahi'], nfsd: [] }),
+    ['virt/podman/avahi', 'virt/podman/smbd', 'virt/stone/podman/home/heimdall', 'virt/stone/podman/home/smbd'],
+  )
+})
+
+Deno.test('virt / podman layers: a pod with no requires is its own folder alone', () => {
+  assertEquals(podmanLayers('stone', 'cave', [], ['immich'], {}), ['virt/stone/podman/cave/immich'])
+})
+
+Deno.test('virt / podman layers: a name cfg/virt/podman does not have stops it', () => {
+  assertThrows(() => podmanLayers('stone', 'home', ['nope'], [], {}), Error, 'requires nope')
+})
+
+Deno.test('virt / podman layers: a cycle stops it', () => {
+  assertThrows(() => podmanLayers('stone', 'home', ['a'], [], { a: ['b'], b: ['a'] }), Error, 'a -> b -> a')
 })

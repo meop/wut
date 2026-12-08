@@ -1,0 +1,12 @@
+---
+kind: Build
+images:
+  - name: localhost/avahi:latest
+    filePath: '/virt/podman/avahi/Containerfile'
+    buildContextPath: '/srv/virt/podman/{host}/{pod}/{instance}'
+---
+kind: Pod
+spec:
+  containers:
+    - name: '{instance}'
+      image: localhost/avahi:latest

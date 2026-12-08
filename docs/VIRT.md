@@ -24,6 +24,31 @@ volumes that are merged onto it (`podman.nu`, layers 2 and 3). A pod yaml carryi
 work, but it hides the pod's identity in with one instance's payload, so keep it a shell. This is also why a pod alone
 is not actionable: `add` and `remove` skip a podman path with no instance part.
 
+### Shared pod files
+
+A container more than one pod could run lives once, a level above the hosts, in `cfg/virt/podman/<name>.yaml`, beside
+`podman.yaml`, with its image's Containerfile in `cfg/virt/podman/<name>/`. It holds what the container is anywhere: its
+image, its Build doc, its limits. A pod takes it by naming it in its pod yaml:
+
+```yaml
+kind: Pod
+requires: [avahi, smbd]
+```
+
+A shared file may require others the same way; each comes after what it requires, a name `cfg/virt/podman` lacks or a
+cycle stops the run before anything changes, and `requires` never reaches podman. The server resolves it
+(`podmanLayers`) and hands the client each pod's files in order (`VIRT_PODMAN_LAYERS`): the shared ones, then the pod's
+own folder, alphabetically. Its name is the instance's, so `{instance}` in a shared file is that name, and what a pod
+adds of its own — mounts, config, the paths only this host has — goes in its folder under the same name, as a systemd
+drop-in does. A container named again is added to, not replaced: its values win, its lists of entries (`volumeMounts`,
+`env`, `ports`) are added to the earlier ones, and a list of plain values (`command`, `args`) is replaced. Volumes and
+ConfigMaps are still replaced whole by name. Podman keeps a ConfigMap as a volume named for it across the whole host, so
+a shared or pod file names one `{pod}-{instance}-…`, or two pods running the same container would share it.
+
+A pod is written whole, `<pod>.yaml` from every file it is made of, and restarted as one unit, so an acting op that
+names any of its containers — its own or a shared one, alone or with the pod's name — takes the whole pod. `find` lists
+a pod's shared containers beside its own.
+
 `qemu` takes a deeper level with the opposite meaning. `<instance>/<variant>.yaml` is another _way to configure_ an
 instance, not another instance — `glass/vga.yaml` and `glass/vfio.yaml` are the emulated-gpu and passthrough spellings
 of `glass`. `virtDeepMerge` appends lists, so a variant adds to its base's `qemu.arguments` rather than replacing them:
@@ -74,7 +99,7 @@ metadata:
 
 `Build` is wut's own kind and is stripped before anything reaches podman (`processYaml`). `{host}`, `{pod}` and
 `{instance}` are substituted in both docs. An image already built in this run is not built again, so several instances
-may share one.
+may share one. A shared file's `filePath` is under `/virt/podman/<name>/`.
 
 ## Qemu: add installs, run does not
 

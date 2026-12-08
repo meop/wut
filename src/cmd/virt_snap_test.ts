@@ -171,7 +171,7 @@ Deno.test('nu / linux / find (pinned)', async (t) => {
   // data, not printed lines: podman keeps its pod level, the others have none, and the client decides which
   // managers are actually here before any of it is shown
   assertEquals(
-    body.includes('{"docker":["=svc"],"lxc":["=dev"],"podman":["web=app,hub"],"qemu":["=test,test2"]}'),
+    body.includes('{"docker":["=svc"],"lxc":["=dev"],"podman":["web=app,avahi,hub"],"qemu":["=test,test2"]}'),
     true,
   )
   assertEquals(/^virtFindRun$/m.test(body), true)
@@ -343,6 +343,18 @@ Deno.test('nu / linux / add (pinned, podman carries networks)', async (t) => {
   await assertSnapshot(t, body)
   await checkSyntax('nu', body)
   assertEquals(body.includes('VIRT_PODMAN_NETWORKS'), true)
+})
+// a pod is written whole, so one container named takes the pod's every file, its required shared ones first
+Deno.test('nu / linux / sync (pinned, one container takes its whole pod)', async () => {
+  for (const parts of ['hub', 'web/hub', 'avahi']) {
+    const body = await (await runSrv(req(`/sh/nu/virt/sync/${parts}?${PIN}`))).text()
+    assertEquals(body.includes('{"podman":["web/avahi","web/app","web/hub"]}'), true, parts)
+    assertEquals(
+      body.includes('{"web":["virt/podman/avahi","virt/host/podman/web/app","virt/host/podman/web/hub"]}'),
+      true,
+      parts,
+    )
+  }
 })
 // a filter that matched nothing is a no op, and says so rather than running silently
 Deno.test('nu / linux / add (pinned, no match)', async (t) => {

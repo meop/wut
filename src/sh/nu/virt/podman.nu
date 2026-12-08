@@ -104,6 +104,35 @@ def virtPodman [] {
     ($existing | where { |x| not ($incomingNames | any { |n| $n == $x.name }) }) | append $incoming
   }
 
+  # a later file's container of the same name adds to the one before: its values win, and its lists of entries
+  # (volumeMounts, env, ports) are added to the earlier ones. a list of plain values (command, args) is replaced
+  def mergeContainer [base: record, over: record] {
+    $over | transpose key value | reduce --fold $base { |kv, acc|
+      let was = $acc | get --optional $kv.key
+      let isEntries = { |v| ($v | describe) =~ '^(list|table)' and ($v | all { ($in | describe) starts-with record }) }
+      let merged = if $was == null {
+        $kv.value
+      } else if (($was | describe) starts-with record) and (($kv.value | describe) starts-with record) {
+        mergeContainer $was $kv.value
+      } else if (do $isEntries $was) and (do $isEntries $kv.value) {
+        $was | append $kv.value | uniq
+      } else {
+        $kv.value
+      }
+      $acc | upsert $kv.key $merged
+    }
+  }
+
+  def mergeContainers [existing, incoming] {
+    $incoming | reduce --fold $existing { |c, acc|
+      if ($acc | any { $in.name == $c.name }) {
+        $acc | each { if $in.name == $c.name { mergeContainer $in $c } else { $in } }
+      } else {
+        $acc | append $c
+      }
+    }
+  }
+
   def readKubeNetwork [kubeFilePath: string] {
     if not ($kubeFilePath | path exists) { return '' }
     let networkLines = open --raw $kubeFilePath | lines | where { $in | str starts-with 'Network=' }
@@ -198,7 +227,7 @@ def virtPodman [] {
   }
 
   # state: podState from before a sync stopped the pod, or null for a pod new to this host
-  def doAdd [pod, podInstances, cmd, state] {
+  def doAdd [pod, cmd, state] {
     let kubeDirPath = '/etc/containers/systemd'
     let networks = $env.VIRT_PODMAN_NETWORKS | from json
     let yamlFilePath = $"($kubeDirPath)/($pod).yaml"
@@ -214,19 +243,19 @@ def virtPodman [] {
 
     mut configMaps = []
 
-    # layer 3: instance yamls — overlaid onto pod base
-    for instancePath in $podInstances {
-      let instance = ($instancePath | split row '/') | last
-      let yamlRaw = opPrintRunCmd http get --raw --redirect-mode follow $"r#'($env.REQ_URL_CFG)/virt/($env.SYS_HOST)/podman/($instancePath).yaml'#"
+    # layer 3: the shared files the pod requires, then its own folder's, each overlaid onto the pod in that order
+    for layerPath in ($env.VIRT_PODMAN_LAYERS | from json | get --optional $pod | default []) {
+      let instance = ($layerPath | split row '/') | last
+      let yamlRaw = opPrintRunCmd http get --raw --redirect-mode follow $"r#'($env.REQ_URL_CFG)/($layerPath).yaml'#"
 
       $builtImages = buildImage $yamlRaw $env.SYS_HOST $pod $instance $builtImages
 
       let instanceDocs = processYaml $yamlRaw $env.SYS_HOST $pod $instance | splitYamlDocs
-      let instancePodDoc = $instanceDocs | where { |d| ($d | get kind? | default '') == Pod } | first
+      let instancePodDoc = $instanceDocs | where { |d| ($d | get kind? | default '') == Pod } | get 0? | default {}
 
       $podDoc = $podDoc
         | upsert metadata.annotations (virtDeepMerge ($podDoc | get metadata.annotations? | default {}) ($instancePodDoc | get metadata.annotations? | default {}))
-        | upsert spec.containers (upsertByName ($podDoc | get spec.containers? | default []) ($instancePodDoc | get spec.containers? | default []))
+        | upsert spec.containers (mergeContainers ($podDoc | get spec.containers? | default []) ($instancePodDoc | get spec.containers? | default []))
         | upsert spec.volumes (upsertByName ($podDoc | get spec.volumes? | default []) ($instancePodDoc | get spec.volumes? | default []))
 
       let instanceHostname = $instancePodDoc | get spec.hostname?
@@ -301,14 +330,12 @@ def virtPodman [] {
     add => {
       let pods = $env.VIRT_INSTANCES | each { |p| ($p | split row '/') | first } | uniq
       for pod in $pods {
-        let podInstances = $env.VIRT_INSTANCES | where { |p| (($p | split row '/') | first) == $pod }
-
         if (^sudo systemctl is-active $"($pod).service" | complete | get stdout | str trim) == active {
           opPrintWarn $"`($cmd)` pod `($pod)` is already added"
           continue
         }
 
-        doAdd $pod $podInstances $cmd (podState $pod)
+        doAdd $pod $cmd (podState $pod)
       }
     }
     on | off => {
@@ -364,9 +391,7 @@ def virtPodman [] {
 
       for pod in $pods {
         opPrintMaybeRunCmd sudo systemctl stop $"($pod).service"
-
-        let podInstances = $env.VIRT_INSTANCES | where { |p| (($p | split row '/') | first) == $pod }
-        doAdd $pod $podInstances $cmd ($states | get $pod)
+        doAdd $pod $cmd ($states | get $pod)
       }
       # each pull leaves the image it replaced untagged; drop those so they do not pile up
       opPrintMaybeRunCmd sudo $cmd image prune --force
