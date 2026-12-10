@@ -1538,6 +1538,153 @@ Deno.test('nu / pack / go tidy has goup tidy its toolchains, only where goup is'
   assertEquals(unmanaged.includes('go clean -modcache'), true)
 })
 
+// cabal keeps no record of what it installed: a package's executables are links into its store, and each build there
+// names its package and the ghc that built it in a cabal-hash.txt. links in its installdir and beside cabal itself are
+// its tools, a copied executable is not, and a tool is behind when the index has a newer release or another ghc built it
+const CABAL = (ghc = 'ghc-9.10.3') =>
+  `case "$*" in
+  "path") printf 'compiler-id: ${ghc}\\nstore-dir: %s/store\\ninstalldir: %s/.local/bin\\n' "$HOME" "$HOME" ;;
+  "list --simple-output hscolour") printf 'hscolour 1.24.4\\nhscolour 1.25\\nhscolour-extra 2.0\\n' ;;
+  "list --simple-output hello") printf 'hello 1.0.0.2\\n' ;;
+  *) exit 0 ;;
+esac`
+
+// a build in the store, its executables linked from a bin dir, as `cabal install --install-method=symlink` leaves it
+const cabalBuild = (unit: string, pkgid: string, exes: Array<string>, bin = '.local/bin', ghc = 'ghc-9.10.3') => [
+  `mkdir ($env.HOME | path join store ${ghc}-415c ${unit} bin)`,
+  `$"pkgid: ${pkgid}\\ncompilerid: ${ghc}\\n" | save ($env.HOME | path join store ${ghc}-415c ${unit} cabal-hash.txt)`,
+  `mkdir ($env.HOME | path join ${bin})`,
+  ...exes.flatMap((e) => [
+    `touch ($env.HOME | path join store ${ghc}-415c ${unit} bin ${e})`,
+    `with-env { PATH: ['/usr/bin' '/bin'] } { ^ln -s ($env.HOME | path join store ${ghc}-415c ${unit} bin ${e}) ($env.HOME | path join ${bin} ${e}) }`,
+  ]),
+]
+
+Deno.test('nu / pack / cabal reads its tools from the links into its store', async () => {
+  const run = (op: string, names: Array<string>, ghc?: string) =>
+    withStubs(
+      { cabal: CABAL(ghc), ghc: '' },
+      [
+        ...cabalBuild('hscolour-1.24.4-e-HsColour-ab12', 'hscolour-1.24.4', ['HsColour']),
+        ...cabalBuild('hello-1.0.0.2-cd34', 'hello-1.0.0.2', ['hello']),
+        // a copy, and a link that is not into the store: neither says where it came from
+        `touch ($env.HOME | path join .local bin copied)`,
+        `touch ($env.HOME | path join elsewhere)`,
+        `with-env { PATH: ['/usr/bin' '/bin'] } { ^ln -s ($env.HOME | path join elsewhere) ($env.HOME | path join .local bin other) }`,
+        `$env.PACK_OP = '${op}'`,
+        `$env.DRYRUN = '1'`,
+        `$env.PACK_MANAGER = 'cabal'`,
+        `$env.PACK_${op.toUpperCase()}_NAMES = ${JSON.stringify(names).replaceAll('"', "'")}`,
+        'packCabal',
+      ].join('\n'),
+      ['cabal'],
+      ['cabal'],
+    )
+  // each install as it was said, the package last: an op that may fail is said inside its try
+  const installs = (out: string) =>
+    out.split('\n').filter((l) => l.includes('cabal install')).map((l) => l.replace(/^try \{ /, '').replace(/ \}$/, ''))
+  const packages = (out: string) => installs(out).map((l) => l.split(' ').at(-1))
+  const listed = await run('list', [])
+  if (listed == null) {
+    return
+  }
+  assertEquals(listed.split('\n').filter((l) => !l.startsWith('ls ')), ['hscolour 1.24.4', 'hello 1.0.0.2'])
+  // hscolour-extra is another package `cabal list` found by its name: the newest hscolour is 1.25
+  assertEquals((await run('outdated', []))!.split('\n').filter((l) => l.includes(' -> ')), [
+    'hscolour 1.24.4 -> 1.25',
+  ])
+  assertEquals((await run('outdated', [], 'ghc-9.10.4'))!.split('\n').filter((l) => l.includes(' -> ')), [
+    'hscolour 1.24.4 -> 1.25',
+    'hello 1.0.0.2 ghc-9.10.3 -> ghc-9.10.4',
+  ])
+  const synced = (await run('sync', []))!
+  assertEquals(synced.includes('cabal update'), true)
+  assertEquals(packages(synced), ['hscolour'])
+  // put back over its own link, in the dir the link is in
+  assertEquals(
+    /^cabal install --ignore-project --install-method=symlink --overwrite-policy=always --installdir=\S+\/\.local\/bin hscolour$/
+      .test(installs(synced)[0]),
+    true,
+    synced,
+  )
+  // another ghc rebuilds a tool whose release has not moved, and a tool answers to its executable's name too
+  assertEquals(packages((await run('sync', [], 'ghc-9.10.4'))!), ['hscolour', 'hello'])
+  assertEquals(packages((await run('sync', ['HsColour']))!), ['hscolour'])
+  assertEquals(packages((await run('sync', ['hello']))!), [])
+  assertEquals(installs((await run('add', ['hlint']))!), [
+    'cabal install --ignore-project --install-method=symlink hlint',
+  ])
+  const removed = (await run('remove', ['HsColour']))!
+  assertEquals(removed.split('\n').filter((l) => l.startsWith('rm ')).length, 1)
+  assertEquals(removed.includes('.local/bin/HsColour'), true)
+})
+
+// ghcup is to cabal what goup is to go: where the cabal on PATH is ghcup's, a bare cabal sync has ghcup update itself
+// and move what it put down before the tools rebuild. it keeps no channel, so each ghc follows its own release's patches
+// and the rest move up to what ghcup recommends, never down from what was set by hand
+const GHCUP = `case "$*" in
+  "whereis bindir") printf '%s/.ghcup/bin' "$HOME" ;;
+  "list --raw-format --show-criteria installed") printf 'ghc 9.8.2 base-4.19.1.0\\nghc 9.10.3 recommended,base-4.20.1.0\\ncabal 3.16.1.0 \\nhls 2.11.0.0 \\n' ;;
+  "list --raw-format --show-criteria set") printf 'ghc 9.10.3 recommended,base-4.20.1.0\\ncabal 3.16.1.0 \\nhls 2.11.0.0 \\n' ;;
+  "list --raw-format --tool ghc --show-criteria available") printf 'ghc 9.8.2 base\\nghc 9.8.4 base\\nghc 9.10.3 recommended,base\\nghc 9.10.4 base\\nghc 9.12.2 latest,base\\n' ;;
+  "list --raw-format --tool cabal --show-criteria available") printf 'cabal 3.16.1.0 \\ncabal 3.18.2.0 recommended,latest\\n' ;;
+  "list --raw-format --tool hls --show-criteria available") printf 'hls 2.10.0.0 recommended\\nhls 2.11.0.0 latest\\n' ;;
+  *) exit 0 ;;
+esac`
+
+Deno.test('nu / pack / cabal has ghcup move what it put down first, only where ghcup is', async () => {
+  const run = (stubs: Record<string, string>, names: Array<string>) =>
+    withStubs(
+      stubs,
+      [
+        ...cabalBuild('hello-1.0.0.2-cd34', 'hello-1.0.0.2', ['hello']),
+        `$env.PACK_OP = 'sync'`,
+        `$env.DRYRUN = '1'`,
+        `$env.PACK_MANAGER = 'cabal'`,
+        `$env.PACK_SYNC_NAMES = ${JSON.stringify(names).replaceAll('"', "'")}`,
+        'packCabal',
+      ].join('\n'),
+      ['cabal'],
+      ['cabal'],
+    )
+  const owned = { '~/.ghcup/bin/cabal': CABAL(), '~/.ghcup/bin/ghc': '', '~/.ghcup/bin/ghcup': GHCUP }
+  const managed = await run(owned, [])
+  if (managed == null) {
+    return
+  }
+  const said = managed.split('\n').filter((l) => /ghcup (upgrade|install|rm)|cabal install/.test(l))
+    .map((l) => l.replace(/^try \{ /, '').replace(/ \}$/, '').replaceAll(/\S*\/\.ghcup\/bin\/ghcup/g, 'ghcup'))
+  assertEquals(said, [
+    'ghcup upgrade',
+    // the set ghc moves and stays set, the other moves on its own release, and neither leaves the old one behind
+    'ghcup install ghc 9.8.4 ; ghcup rm ghc 9.8.2',
+    'ghcup install ghc 9.10.4 --set ; ghcup rm ghc 9.10.3',
+    'ghcup install cabal 3.18.2.0 --set ; ghcup rm cabal 3.16.1.0',
+  ])
+  // hls was set past what ghcup recommends, and stays
+  assertEquals(managed.includes('install hls'), false)
+  // a cabal ghcup did not put down is another manager's, a ghcup beside nothing is not behind it, and a named sync
+  // is about the packages it names
+  assertEquals((await run({ cabal: CABAL(), ghc: '', ghcup: GHCUP }, []))!.includes('upgrade'), false)
+  assertEquals((await run(owned, ['hello']))!.includes('upgrade'), false)
+})
+
+Deno.test('nu / pack / ghcup tidy runs its gc, only where ghcup put cabal down', async () => {
+  const run = (stubs: Record<string, string>) =>
+    withStubs(
+      stubs,
+      [`$env.PACK_OP = 'tidy'`, `$env.DRYRUN = '1'`, `$env.PACK_MANAGER = 'cabal'`, 'packCabal'].join('\n'),
+      ['cabal'],
+      ['cabal'],
+    )
+  const managed = await run({ '~/.ghcup/bin/cabal': '', '~/.ghcup/bin/ghcup': GHCUP })
+  if (managed == null) {
+    return
+  }
+  assertEquals(/ghcup gc --cache --tmpdirs --hls-no-ghc/.test(managed), true, managed)
+  assertEquals((await run({ cabal: '', ghcup: GHCUP }))!.includes(' gc '), false)
+})
+
 // nix bolds the names in its listing even into a pipe, and an escape code ahead of a name hides where its word starts:
 // list and the installed check read a listing the same way, so they cannot disagree about what it holds
 Deno.test('nu / pack / a coloured listing still matches, for list and for the installed check', async () => {

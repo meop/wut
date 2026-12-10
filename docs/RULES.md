@@ -184,7 +184,7 @@ That order is stated once, in `GROUP_ORDER` (`MANAGERS` with `script` in its slo
 
 ```
 gitbin  pnpm  deno  bun  uv                user space, no sudo: release binaries, js, scripting
-dotnet  go  cargo                          user space, no sudo: the compiled stacks, nearest the system last
+dotnet  go  cabal  cargo                   user space, no sudo: the compiled stacks, nearest the system last
 script                                     what a group runs instead of a package
 brew  paru  yay  pacman                    darwin, then arch
 apk  apt  dnf  emerge  xbps  zypper        one distro each

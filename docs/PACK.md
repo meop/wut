@@ -416,9 +416,9 @@ it. The plan is resolved before anything installs, so without more it would find
 with pnpm and node but no node-gyp.
 
 A group **provides** a manager when it goes by that manager's name, its own or an alias: `lang/pnpm` is pnpm, `lang/uv`
-uv, `lang/rustup` also `cargo`, `lang/goup` also `go`, `sys/manager/gitbin` gitbin. The server states it on the unit
-(`provides`), and when a group's managers are not here, one another picked group provides counts as here for the plan.
-The group is planned under that manager, and the summary says what it waits for:
+uv, `lang/rustup` also `cargo`, `lang/goup` also `go`, `lang/ghcup` also `cabal`, `sys/manager/gitbin` gitbin. The
+server states it on the unit (`provides`), and when a group's managers are not here, one another picked group provides
+counts as here for the plan. The group is planned under that manager, and the summary says what it waits for:
 
 ```
 gitbin
@@ -470,11 +470,11 @@ refuses answers exactly that, so a `sync` script says it as a warning and does n
 
 ## Toolchain managers
 
-Five manage toolchains as well as packages: rustup (cargo and rustc), uv (pythons), dotnetup (.NET SDKs), pnpm (the
-node, bun and deno runtimes) and goup (go). A bare sync moves the toolchains before the packages, so the packages update
-against current ones, each the way its manager moves them — rustup along its channels, uv along each link it keeps, pnpm
-to the latest release, goup to the newest release its channel allows. A named sync is about the packages it names and
-leaves the toolchains alone.
+Six manage toolchains as well as packages: rustup (cargo and rustc), uv (pythons), dotnetup (.NET SDKs), pnpm (the node,
+bun and deno runtimes), goup (go) and ghcup (ghc and cabal). A bare sync moves the toolchains before the packages, so
+the packages update against current ones, each the way its manager moves them — rustup along its channels, uv along each
+link it keeps, pnpm to the latest release, goup to the newest release its channel allows, ghcup each ghc along its own
+release. A named sync is about the packages it names and leaves the toolchains alone.
 
 - **rustup** is not a package manager at all: the `cargo` on PATH is usually its proxy, a link to the rustup beside it
   (a hard link on windows) dispatching to the real cargo inside the active toolchain. That makes cargo the one manager
@@ -519,6 +519,22 @@ leaves the toolchains alone.
   rebuild. A distro's go beside goup's is the system's install, and is left to the distro; one alone is the go row, with
   no goup behind it, and the distro moves it. goup keeps every archive it downloaded until its own tidy, as gitbin does,
   so a go tidy runs `goup tidy` before it cleans the module cache.
+- **ghcup** is to cabal what goup is to go: it puts down ghc, cabal, hls and stack, and has no row of its own. The cabal
+  row that is ghcup's — in the bin dir `ghcup whereis bindir` names — runs `ghcup upgrade` first on a bare sync, then
+  moves what ghcup holds, since ghcup keeps no channel to move along: each installed ghc to the newest patch of its own
+  release (9.10.3 to 9.10.4, never to 9.12), the set one staying set, and the set cabal, hls and stack up to the version
+  ghcup recommends, never down from one set newer by hand. Each moves in place, `ghcup install` then `ghcup rm` of the
+  version it moved from, the remove only once the install is in. A move to another ghc release is
+  `ghcup install ghc
+  <version> --set`, by hand. A cabal tidy runs `ghcup gc` for its cache, leftovers and any hls
+  whose ghc is gone.
+
+  cabal keeps no record of what it installed, and has no upgrade or uninstall. wut installs with
+  `--install-method=symlink`, so each executable is a link into cabal's store, where the build it points into keeps a
+  `cabal-hash.txt` naming the package and the ghc that built it. Those links are cabal's listing: in its installdir and
+  beside cabal itself, as `cabal path` reports them, so a tool cabal copied is not one it holds. A sync builds a package
+  again where the index has a newer release or another ghc built it, over its own links, in the dir they are in; a
+  remove takes the links out and leaves the store.
 
 ### The copies used
 

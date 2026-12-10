@@ -150,6 +150,8 @@ def --env packExists [manager: string, raw: string] {
     bun => ((packExistsNpm $name) or (packExistsJsr $name)),
     deno => ((packExistsJsr $name) or (packExistsNpm $name)),
     go => (packExistsGo $name),
+    # hackage answers 404 for a package it has never had
+    cabal => (packHttpOk $"https://hackage.haskell.org/package/($name)/preferred"),
     brew => (packOk ([brew info] ++ $flags ++ [$name])),
     apk => (packOk [apk search -e $name]),
     apt => (packOk [apt show $name]),
@@ -325,6 +327,58 @@ def --env packExistsGo [name: string] {
   }
 }
 
+# cabal states its own dirs, with the ghc it builds with on PATH to answer for it. asked from the home dir: a project
+# above the cwd answers for its own
+def --env packCabalPaths [] {
+  let res = (do { cd ($env.HOME? | default $nu.home-dir); packComplete [cabal path] })
+  if $res.exit_code != 0 {
+    return {}
+  }
+  $res.stdout | lines | parse '{key}: {value}' | reduce --fold {} { |r, acc| $acc | upsert $r.key ($r.value | str trim) }
+}
+
+# cabal links a package's executables into a bin dir from its store, where each build keeps a cabal-hash.txt naming
+# the package and the ghc that built it. it keeps no other record, so its links are the listing: in its installdir, and
+# beside the cabal itself, where ghcup's own installs put theirs. an executable copied rather than linked says nothing
+# about where it came from, and is not one cabal can be said to hold
+def --env packCabalTools [] {
+  let paths = (packCabalPaths)
+  let store = ($paths | get -o store-dir)
+  if $store == null {
+    return []
+  }
+  let beside = (which cabal | get -o 0.path | default '' | path dirname)
+  let dirs = ([($paths | get -o installdir | default '') $beside] | where { is-not-empty } | path expand | uniq)
+  $env.PACK_PRINTED = '1'
+  $dirs | where { |d| opPrintCmd 'ls' $d; $d | path exists } | each { |d|
+    ls -a $d | where type == symlink | each { |f|
+      let target = (try { $f.name | path expand } catch { |e| opRethrowInterrupt $e; '' })
+      if not (packUnder $target $store) {
+        return null
+      }
+      let hash = ($target | path dirname | path dirname | path join cabal-hash.txt)
+      if not ($hash | path exists) {
+        return null
+      }
+      let fields = (open --raw $hash | lines | parse '{key}: {value}')
+      let pkgid = ($fields | where key == pkgid | get -o 0.value)
+      if $pkgid == null {
+        return null
+      }
+      let at = ($pkgid | str index-of --end '-')
+      {
+        bin: $f.name, dir: $d, package: ($pkgid | str substring 0..<$at), version: ($pkgid | str substring ($at + 1)..),
+        ghc: ($fields | where key == compilerid | get -o 0.value | default ''),
+      }
+    } | compact
+  } | flatten
+}
+
+# a cabal tool answers to its package's name, and to the name of each executable it linked
+def packCabalNamed [tool: record, name: string] {
+  packNamesHas [$tool.package ($tool.bin | path parse | get stem)] $name
+}
+
 def --env packInstalledDeno [name: string] {
   packNamesHas (packDenoInstalled) $name
 }
@@ -375,6 +429,9 @@ def --env packListedRaw [manager: string] {
   if $manager == 'go' {
     return (packGoTools | get path)
   }
+  if $manager == 'cabal' {
+    return (packCabalTools | get package | uniq)
+  }
   if $manager == 'apt' {
     return (packAptInstalled)
   }
@@ -424,6 +481,7 @@ def --env packInstalledCheck [manager: string, raw: string] {
     bun => (packListedHas (packListCmd 'bun') $name { |l| packListedNodeName $l }),
     deno => (packInstalledDeno $name),
     go => (packInstalledGo $name),
+    cabal => (packCabalTools | any { |t| packCabalNamed $t $name }),
     # `brew list --versions <name>` answers for formulae only, so a cask is invisible to it and remove could never
     # find one `list` had just shown. brew answers by listing, like the user managers above it, and the name's own
     # flags narrow that listing the same way they narrow the install: `--cask vivaldi` asks `brew list --cask`
@@ -473,6 +531,7 @@ def --env packRefresh [manager: string] {
   match $manager {
     gitbin => { packOp [gitbin pull] },
     goup => { packOp [goup pull] },
+    cabal => { packOp [cabal update] },
     apk => { packOp [(packElevate 'apk') update] },
     apt => { packOp [(packElevate 'apt') update] },
     brew => { packOp [brew update] },
@@ -582,7 +641,7 @@ def --env packManagerCheck [] {
 # the best kind of install there is, as add prefers the most portable manager: one in the home (packCopyTier) over a
 # native manager's own tree, and either over the system's. each of those is a row, and the rest are left alone. the
 # native managers are the system's, one each
-const PACK_COPIED = ['pnpm' 'deno' 'bun' 'uv' 'dotnet' 'go' 'cargo']
+const PACK_COPIED = ['pnpm' 'deno' 'bun' 'uv' 'dotnet' 'go' 'cabal' 'cargo']
 
 # a row is a manager, or another copy of one: go@/opt/go/bin. the plain name is the first copy (packCopyDirs), which
 # is the one a group's plan and a bare command mean
@@ -695,7 +754,7 @@ def packShellWhich [name: string] {
 def --env packManagerHeld [manager: string] {
   match $manager {
     bun => (packBunHeld), cargo => (packCargoHeld), deno => (packDenoHeld), dotnet => (packDotnetHeld),
-    go => (packGoHeld), pnpm => (packPnpmHeld), uv => (packUvHeld),
+    go => (packGoHeld), cabal => (packCabalHeld), pnpm => (packPnpmHeld), uv => (packUvHeld),
     _ => (packHeld),
   }
 }
@@ -762,6 +821,7 @@ def --env packManagerHome [manager: string] {
     deno => ($env.DENO_INSTALL_ROOT? | default ([$home .deno] | path join)),
     dotnet => (packDotnetToolsDir),
     go => (try { packGoBinDir } catch { |e| opRethrowInterrupt $e; '' }),
+    cabal => (packCabalPaths | get -o store-dir | default ''),
     pnpm => (do $asked [pnpm root --global]),
     uv => (do $asked [uv tool dir]),
     _ => '',
@@ -913,7 +973,8 @@ def --env packCallBase [manager: string] {
   match $manager {
     gitbin => { packGitbin }, cargo => { packCargo }, uv => { packUv }, pnpm => { packPnpm },
     dotnet => { packDotnet },
-    bun => { packBun }, deno => { packDeno }, go => { packGo }, brew => { packBrew }, apk => { packApk },
+    bun => { packBun }, deno => { packDeno }, go => { packGo }, cabal => { packCabal }, brew => { packBrew },
+    apk => { packApk },
     apt => { packApt }, dnf => { packDnf }, emerge => { packEmerge }, yay => { packPacman }, paru => { packPacman },
     pacman => { packPacman }, xbps => { packXbps }, zypper => { packZypper }, nix => { packNix },
     choco => { packChoco }, scoop => { packScoop }, winget => { packWinget }, _ => {},

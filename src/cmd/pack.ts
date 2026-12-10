@@ -49,6 +49,7 @@ const PORTABLE_MANAGERS: Array<string> = [
   // its tools find their runtime through DOTNET_ROOT rather than PATH: see dotnet.nu
   'dotnet',
   'go',
+  'cabal',
   // binstall fetching a tool prebuilt is only a shortcut: what it installs is still native code
   'cargo',
 ]
@@ -152,6 +153,7 @@ const ARM_OPS = ['add', 'info', 'list', 'outdated', 'remove', 'renew', 'sync', '
 const PULL_MANAGERS = [
   'gitbin',
   'go',
+  'cabal',
   'brew',
   'paru',
   'yay',
