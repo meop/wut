@@ -20,7 +20,7 @@ const raw = parse(await Deno.readTextFile(settingsPath)) as any
 
 export const SETTINGS: Stng = {
   srv: {
-    hostname: raw.srv?.hostname ?? '0.0.0.0',
+    hostname: raw.srv?.hostname ?? '::',
     port: raw.srv?.port ?? 80,
   },
   cfg: {

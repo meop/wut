@@ -20,8 +20,8 @@ from the worktree:
 1. Write a `settings.toml` in the worktree. It is gitignored. Copy the live one, but change the `port` (9010) and set
    `cfg.dir` to the config to serve: `../wut-config/cfg`, or a wut-config worktree's `cfg`.
 2. Run `deno task start` in the worktree.
-3. On the host, run one command with `WUT_URL=http://stone.lan:9010` and a temporary `WUT_HOME`. That way the host's own
-   `~/.wut` is left alone.
+3. On the host, run one command with `WUT_URL=http://stone.local:9010` and a temporary `WUT_HOME`. That way the host's
+   own `~/.wut` is left alone.
 4. Stop the server when you're done.
 
 ## Development Commands
