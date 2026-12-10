@@ -533,8 +533,12 @@ release. A named sync is about the packages it names and leaves the toolchains a
   `--install-method=symlink`, so each executable is a link into cabal's store, where the build it points into keeps a
   `cabal-hash.txt` naming the package and the ghc that built it. Those links are cabal's listing: in its installdir and
   beside cabal itself, as `cabal path` reports them, so a tool cabal copied is not one it holds. A sync builds a package
-  again where the index has a newer release or another ghc built it, over its own links, in the dir they are in; a
-  remove takes the links out and leaves the store.
+  again where cabal's solver, asked for a release newer than the one installed, finds one this ghc can build — unasked,
+  it keeps the release already in its store — or where another ghc built it, naming the release, over its own links, in
+  the dir they are in; a remove takes the links out and leaves the store. A ghc set to the release ghcup already holds
+  is set rather than installed, since ghcup skips an install it has, `--set` and all. The row is split where
+  `cabal path` does not run, as before cabal 3.12, and on windows without developer mode, where only an administrator
+  makes a link.
 
 ### The copies used
 

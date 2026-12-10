@@ -1544,8 +1544,8 @@ Deno.test('nu / pack / go tidy has goup tidy its toolchains, only where goup is'
 const CABAL = (ghc = 'ghc-9.10.3') =>
   `case "$*" in
   "path") printf 'compiler-id: ${ghc}\\nstore-dir: %s/store\\ninstalldir: %s/.local/bin\\n' "$HOME" "$HOME" ;;
-  "list --simple-output hscolour") printf 'hscolour 1.24.4\\nhscolour 1.25\\nhscolour-extra 2.0\\n' ;;
-  "list --simple-output hello") printf 'hello 1.0.0.2\\n' ;;
+  "install --ignore-project --dry-run -v2 --constraint hscolour > 1.24.4 hscolour") printf 'Component graph for hscolour-1.25: component exe:HsColour\\n' ;;
+  "install --ignore-project --dry-run -v2 --constraint "*) exit 1 ;;
   *) exit 0 ;;
 esac`
 
@@ -1582,14 +1582,16 @@ Deno.test('nu / pack / cabal reads its tools from the links into its store', asy
     )
   // each install as it was said, the package last: an op that may fail is said inside its try
   const installs = (out: string) =>
-    out.split('\n').filter((l) => l.includes('cabal install')).map((l) => l.replace(/^try \{ /, '').replace(/ \}$/, ''))
+    out.split('\n').filter((l) => l.includes('cabal install') && !l.includes('--dry-run')).map((l) =>
+      l.replace(/^try \{ /, '').replace(/ \}$/, '')
+    )
   const packages = (out: string) => installs(out).map((l) => l.split(' ').at(-1))
   const listed = await run('list', [])
   if (listed == null) {
     return
   }
   assertEquals(listed.split('\n').filter((l) => !l.startsWith('ls ')), ['hscolour 1.24.4', 'hello 1.0.0.2'])
-  // hscolour-extra is another package `cabal list` found by its name: the newest hscolour is 1.25
+  // the solver names the newest release this ghc can build, above the one installed: hello has none
   assertEquals((await run('outdated', []))!.split('\n').filter((l) => l.includes(' -> ')), [
     'hscolour 1.24.4 -> 1.25',
   ])
@@ -1599,17 +1601,17 @@ Deno.test('nu / pack / cabal reads its tools from the links into its store', asy
   ])
   const synced = (await run('sync', []))!
   assertEquals(synced.includes('cabal update'), true)
-  assertEquals(packages(synced), ['hscolour'])
-  // put back over its own link, in the dir the link is in
+  assertEquals(packages(synced), ['hscolour-1.25'])
+  // the release named, since unasked the solver keeps the one in the store, put back over its own link, in its dir
   assertEquals(
-    /^cabal install --ignore-project --install-method=symlink --overwrite-policy=always --installdir=\S+\/\.local\/bin hscolour$/
+    /^cabal install --ignore-project --install-method=symlink --overwrite-policy=always --installdir=\S+\/\.local\/bin hscolour-1\.25$/
       .test(installs(synced)[0]),
     true,
     synced,
   )
   // another ghc rebuilds a tool whose release has not moved, and a tool answers to its executable's name too
-  assertEquals(packages((await run('sync', [], 'ghc-9.10.4'))!), ['hscolour', 'hello'])
-  assertEquals(packages((await run('sync', ['HsColour']))!), ['hscolour'])
+  assertEquals(packages((await run('sync', [], 'ghc-9.10.4'))!), ['hscolour-1.25', 'hello-1.0.0.2'])
+  assertEquals(packages((await run('sync', ['HsColour']))!), ['hscolour-1.25'])
   assertEquals(packages((await run('sync', ['hello']))!), [])
   assertEquals(installs((await run('add', ['hlint']))!), [
     'cabal install --ignore-project --install-method=symlink hlint',
@@ -1624,7 +1626,7 @@ Deno.test('nu / pack / cabal reads its tools from the links into its store', asy
 // and the rest move up to what ghcup recommends, never down from what was set by hand
 const GHCUP = `case "$*" in
   "whereis bindir") printf '%s/.ghcup/bin' "$HOME" ;;
-  "list --raw-format --show-criteria installed") printf 'ghc 9.8.2 base-4.19.1.0\\nghc 9.10.3 recommended,base-4.20.1.0\\ncabal 3.16.1.0 \\nhls 2.11.0.0 \\n' ;;
+  "list --raw-format --show-criteria installed") printf 'ghc 9.8.2 base-4.19.1.0\\nghc 9.10.3 recommended,base-4.20.1.0\\nghc 9.10.4 base-4.20.2.0\\ncabal 3.16.1.0 \\nhls 2.11.0.0 \\n' ;;
   "list --raw-format --show-criteria set") printf 'ghc 9.10.3 recommended,base-4.20.1.0\\ncabal 3.16.1.0 \\nhls 2.11.0.0 \\n' ;;
   "list --raw-format --tool ghc --show-criteria available") printf 'ghc 9.8.2 base\\nghc 9.8.4 base\\nghc 9.10.3 recommended,base\\nghc 9.10.4 base\\nghc 9.12.2 latest,base\\n' ;;
   "list --raw-format --tool cabal --show-criteria available") printf 'cabal 3.16.1.0 \\ncabal 3.18.2.0 recommended,latest\\n' ;;
@@ -1652,13 +1654,16 @@ Deno.test('nu / pack / cabal has ghcup move what it put down first, only where g
   if (managed == null) {
     return
   }
-  const said = managed.split('\n').filter((l) => /ghcup (upgrade|install|rm)|cabal install/.test(l))
+  const said = managed.split('\n').filter((l) =>
+    /ghcup (upgrade|install|set|rm)|cabal install/.test(l) && !l.includes('--dry-run')
+  )
     .map((l) => l.replace(/^try \{ /, '').replace(/ \}$/, '').replaceAll(/\S*\/\.ghcup\/bin\/ghcup/g, 'ghcup'))
   assertEquals(said, [
     'ghcup upgrade',
-    // the set ghc moves and stays set, the other moves on its own release, and neither leaves the old one behind
+    // each ghc moves along its own release and leaves no old one behind. the set one stays set, and one already
+    // installed is set rather than installed: ghcup would skip the install, --set and all, and the rm would leave none
     'ghcup install ghc 9.8.4 ; ghcup rm ghc 9.8.2',
-    'ghcup install ghc 9.10.4 --set ; ghcup rm ghc 9.10.3',
+    'ghcup set ghc 9.10.4 ; ghcup rm ghc 9.10.3',
     'ghcup install cabal 3.18.2.0 --set ; ghcup rm cabal 3.16.1.0',
   ])
   // hls was set past what ghcup recommends, and stays
@@ -1667,6 +1672,24 @@ Deno.test('nu / pack / cabal has ghcup move what it put down first, only where g
   // is about the packages it names
   assertEquals((await run({ cabal: CABAL(), ghc: '', ghcup: GHCUP }, []))!.includes('upgrade'), false)
   assertEquals((await run(owned, ['hello']))!.includes('upgrade'), false)
+})
+
+// cabal builds with the ghc beside it, and says where its store and links are only through `cabal path`, which a cabal
+// before 3.12 does not have: either way a row that would list nothing it installed is not offered
+Deno.test('nu / pack / cabal is split from a ghc elsewhere, or with no cabal path', async () => {
+  const one = await held({ cabal: CABAL(), ghc: '' }, ['cabal'])
+  if (one == null) {
+    return
+  }
+  assertEquals(one.held.cabal, fine)
+  assertEquals(
+    (await held({ cabal: CABAL(), '~/other/ghc': '' }, ['cabal']))!.held.cabal.split,
+    "ghc is another install's",
+  )
+  assertEquals(
+    (await held({ cabal: 'exit 1', ghc: '' }, ['cabal']))!.held.cabal.split,
+    'cabal does not say where it keeps its tools: `cabal path` is in cabal 3.12 and newer',
+  )
 })
 
 Deno.test('nu / pack / ghcup tidy runs its gc, only where ghcup put cabal down', async () => {

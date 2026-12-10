@@ -112,7 +112,19 @@ Deno.test('evaluateGate - multiple conditions one fails', () => {
 // client's numbered prompt is what picks
 Deno.test('getSupportedManagers - every manager, portable ones first', () => {
   const all = getSupportedManagers()
-  assertEquals(all.slice(0, 11), ['gitbin', 'pnpm', 'deno', 'bun', 'uv', 'dotnet', 'go', 'cabal', 'cargo', 'brew', 'paru'])
+  assertEquals(all.slice(0, 11), [
+    'gitbin',
+    'pnpm',
+    'deno',
+    'bun',
+    'uv',
+    'dotnet',
+    'go',
+    'cabal',
+    'cargo',
+    'brew',
+    'paru',
+  ])
   // a user space install is preferred over one that needs sudo
   assertEquals(all.indexOf('cargo') < all.indexOf('pacman'), true)
   assertEquals(all.includes('winget'), true)

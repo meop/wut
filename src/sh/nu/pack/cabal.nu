@@ -1,16 +1,23 @@
-# cabal builds a package from hackage into its store and links the package's executables into a bin dir, so a name
-# with no version installs the newest release ghc can build. -z: a cabal.project above the cwd would otherwise make
-# the install about that project
+# cabal builds a package from hackage into its store and links the package's executables into a bin dir. -z: a
+# cabal.project above the cwd would otherwise make the install about that project
 def packCabalInstall [] {
   [cabal install --ignore-project --install-method=symlink]
 }
 
-# the newest release the index has, which `cabal update` refreshes. `cabal list` takes a name as a substring, oldest
-# release first. empty when the index does not have it
-def packCabalLatest [name: string] {
-  let res = (do { cd ($env.HOME? | default $nu.home-dir); packComplete [cabal list --simple-output $name] })
-  let versions = ($res.stdout | lines | parse '{name} {version}' | where name == $name | get version)
-  $versions | last 1 | get -o 0 | default ''
+# the release a sync would move a tool to, as cabal's solver picks it: the newest one newer than the tool's that this
+# ghc can build, from the index `cabal update` refreshes. empty when there is none. asked with a constraint, since
+# unasked the solver keeps a release already in the store. -v2 is the one output that names the release picked, even
+# where the store already holds its build
+def --env packCabalNewer [tool: record] {
+  let cmds = [cabal install --ignore-project --dry-run -v2 --constraint $"($tool.package) > ($tool.version)" $tool.package]
+  $env.PACK_PRINTED = '1'
+  opPrintCmd ...$cmds
+  let res = (do { cd ($env.HOME? | default $nu.home-dir); packComplete $cmds })
+  if $res.exit_code != 0 {
+    return ''
+  }
+  let pattern = $"^Component graph for ($tool.package)-\(?<version>[0-9.]+\):"
+  $"($res.stdout)\n($res.stderr)" | lines | parse --regex $pattern | get -o 0.version | default ''
 }
 
 # a version as a list of numbers, so two can be put in order. ghcup spells a revision of a release with -r1
@@ -31,12 +38,16 @@ def packVersionNewer [a: string, b: string] {
   false
 }
 
-# whether a tool needs building again: a newer release, or the same one built by a ghc other than this cabal's. a
-# haskell executable carries the libraries its ghc built, so only a rebuild gets the new ghc's
-def packCabalBehind [tool: record, latest: string, ghc: string] {
-  (($latest | is-not-empty) and (packVersionNewer $latest $tool.version)) or (
-    ($ghc | is-not-empty) and $tool.ghc != $ghc
-  )
+# a release built by a ghc other than this cabal's is behind as well: a haskell executable carries the libraries its
+# ghc built, so only a rebuild gets the new ghc's
+def packCabalRebuilt [tool: record, ghc: string] {
+  ($ghc | is-not-empty) and $tool.ghc != $ghc
+}
+
+# windows makes a link for anyone but an administrator only with developer mode on
+def --env packWindowsLinks [] {
+  let res = (packAsk [reg query 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' /v AllowDevelopmentWithoutDevLicense])
+  $res.exit_code == 0 and ($res.stdout | str contains '0x1')
 }
 
 # cabal and the ghc it builds with are one install: ghcup's side by side in its bin dir, or a distro's. compared by the
@@ -53,6 +64,17 @@ def --env packCabalHeld [] {
   let res = (packAsk [ghc --numeric-version] --home)
   if $res.exit_code != 0 {
     return (packHeld 'ghc does not run' [$"ghc ($ghc)"])
+  }
+  # where cabal keeps its store and links is its own answer, and only `cabal path` gives it
+  if (packAsk [cabal path] --home).exit_code != 0 {
+    return (packHeld 'cabal does not say where it keeps its tools: `cabal path` is in cabal 3.12 and newer' [
+      $"cabal ($cabal)"
+    ])
+  }
+  if $nu.os-info.name == 'windows' and not (packWindowsLinks) {
+    return (packHeld 'cabal links its tools, and windows makes links only with developer mode on' [
+      'Settings > System > For developers > Developer Mode'
+    ])
   }
   packHeld
 }
@@ -110,7 +132,7 @@ def --env packGhcupUpdate [] {
           | reduce --fold $t.version { |v, best| if (packVersionNewer $v $best) { $v } else { $best } }
       )
       if $newest != $t.version {
-        packGhcupMove $ghcup 'ghc' $t.version $newest (do $isSet $t)
+        packGhcupMove $ghcup 'ghc' $t.version $newest (do $isSet $t) ($installed | any { |i| $i.tool == ghc and $i.version == $newest })
       }
     }
   }
@@ -124,14 +146,21 @@ def --env packGhcupUpdate [] {
         | get -o 0.version
     )
     if $recommended != null and (packVersionNewer $recommended $current) {
-      packGhcupMove $ghcup $tool $current $recommended true
+      packGhcupMove $ghcup $tool $current $recommended true ($installed | any { |i| $i.tool == $tool and $i.version == $recommended })
     }
   }
 }
 
-def --env packGhcupMove [ghcup: string, tool: string, from: string, to: string, set: bool] {
-  let install = ([$ghcup install $tool $to] ++ (if $set { [--set] } else { [] }))
-  packOp ($install ++ [';' $ghcup rm $tool $from])
+# a version already installed is set rather than installed again: ghcup skips an install it already has, --set and all
+def --env packGhcupMove [ghcup: string, tool: string, from: string, to: string, set: bool, have: bool] {
+  let put = if not $have {
+    [$ghcup install $tool $to] ++ (if $set { [--set] } else { [] }) ++ [';']
+  } else if $set {
+    [$ghcup set $tool $to ';']
+  } else {
+    []
+  }
+  packOp ($put ++ [$ghcup rm $tool $from])
 }
 
 # ghcup keeps its downloads, a failed install's leftovers, and an hls for a ghc that is gone until its own gc
@@ -177,10 +206,10 @@ def --env packCabal [] {
         if ($terms | is-not-empty) and not ($terms | any { |term| wutWordMatch $t.package $term }) {
           continue
         }
-        let latest = (packCabalLatest $t.package)
-        if ($latest | is-not-empty) and (packVersionNewer $latest $t.version) {
-          opPrint $"($t.package) ($t.version) -> ($latest)"
-        } else if (packCabalBehind $t '' $ghc) {
+        let newer = (packCabalNewer $t)
+        if ($newer | is-not-empty) {
+          opPrint $"($t.package) ($t.version) -> ($newer)"
+        } else if (packCabalRebuilt $t $ghc) {
           opPrint $"($t.package) ($t.version) ($t.ghc) -> ($ghc)"
         }
       }
@@ -207,9 +236,12 @@ def --env packCabal [] {
         packCabalTools | where { |t| ($asked | is-empty) or ($asked | any { |n| packCabalNamed $t $n }) }
           | uniq-by package dir
       )
+      # the release is named, since unasked the solver keeps the one the store already has
       for t in $tools {
-        if (packCabalBehind $t (packCabalLatest $t.package) $ghc) {
-          packOp ((packCabalInstall) ++ [--overwrite-policy=always $"--installdir=($t.dir)" $t.package])
+        let newer = (packCabalNewer $t)
+        if ($newer | is-not-empty) or (packCabalRebuilt $t $ghc) {
+          let release = if ($newer | is-not-empty) { $newer } else { $t.version }
+          packOp ((packCabalInstall) ++ [--overwrite-policy=always $"--installdir=($t.dir)" $"($t.package)-($release)"])
         }
       }
     }
