@@ -1,3 +1,11 @@
+
+def virtDockerAddressRows [instance: string] {
+  let listed = ^sudo docker container ls --all --filter $"label=com.docker.compose.project=($instance)" --quiet | complete
+  if $listed.exit_code != 0 { return [] }
+  let ids = ($listed.stdout | lines | where { is-not-empty })
+  virtInspectAddressRows docker $ids
+}
+
 def virtDocker [] {
   let cmd = 'docker'
   if ('VIRT_MANAGER' in $env and $env.VIRT_MANAGER != $cmd) or (which $cmd | is-empty) {
@@ -83,6 +91,7 @@ def virtDocker [] {
       # matched part of a container's name, which put mydb's containers under db, and with no instance at all there
       # was no filter, so every container on the machine was listed
       for instance in (virtListed $cmd $env.VIRT_INSTANCES) {
+        virtPrintAddressRows (virtDockerAddressRows $instance)
         opPrintRunCmd sudo $cmd container ls --all --filter $"label=com.docker.compose.project=($instance)" --format '"table {{.Names}}\\t{{.Image}}\\t{{.Ports}}\\t{{.State}}\\t{{.Status}}"' --no-trunc
       }
     }

@@ -1,3 +1,31 @@
+
+def virtContainerAddressRows [containers: list] {
+  $containers | each { |container|
+    let name = ($container.Name? | default '' | str trim --left --char '/')
+    $container.NetworkSettings?.Networks? | default {} | transpose network settings | each { |network|
+      {
+        instance: $name,
+        network: $network.network,
+        ipv4: ($network.settings.IPAddress? | default ''),
+        ipv6: ($network.settings.GlobalIPv6Address? | default ''),
+      }
+    }
+  } | flatten | where { |row| $row.ipv4 != '' or $row.ipv6 != '' }
+}
+
+def virtInspectAddressRows [manager: string, ids: list<string>] {
+  if ($ids | is-empty) { return [] }
+  let inspected = ^sudo $manager container inspect ...$ids | complete
+  if $inspected.exit_code != 0 { return [] }
+  virtContainerAddressRows ($inspected.stdout | from json)
+}
+
+def virtPrintAddressRows [rows: list] {
+  if ($rows | is-not-empty) {
+    wutTable ['instance' 'network' 'IPv4' 'IPv6'] ($rows | each { |r| [$r.instance $r.network $r.ipv4 $r.ipv6] })
+  }
+}
+
 def virtDeepMerge [base, override] {
   mut result = $base
   for kv in ($override | transpose key value) {

@@ -1,3 +1,13 @@
+
+def virtPodmanAddressRows [pod: string] {
+  let inspected = ^sudo podman pod inspect $pod | complete
+  if $inspected.exit_code != 0 { return [] }
+  let podInfo = ($inspected.stdout | from json | first)
+  let infra = ($podInfo.InfraContainerID? | default '')
+  if $infra == '' { return [] }
+  virtInspectAddressRows podman [$infra] | update instance $pod
+}
+
 # podman network create's arguments for a network podman.yaml defines; a key it leaves out is left to podman's default
 def virtPodmanNetworkArgs [network: string, networkDef: record] {
   [
@@ -349,6 +359,7 @@ def virtPodman [] {
     list => {
       for pod in (virtListed $cmd $env.VIRT_INSTANCES) {
         try { opPrintRunCmd sudo systemctl status --no-pager --lines 0 $"($pod).service" } catch { |e| opRethrowInterrupt $e }
+        virtPrintAddressRows (virtPodmanAddressRows $pod)
         # podman takes a pod name filter as a regex, so a bare name also listed every pod it was part of: cave and caveman
         opPrintRunCmd sudo $cmd pod list --filter $"name=^($pod)$" --format '"table {{.Name}}\t{{.Status}}\t{{.Created}}\t{{.NumberOfContainers}}"'
         opPrintRunCmd sudo $cmd container list --filter $"pod=($pod)" --format '"table {{.PodName}}\t{{.Names}}\t{{.Image}}\t{{.Ports}}\t{{.State}}\t{{.Status}}"'

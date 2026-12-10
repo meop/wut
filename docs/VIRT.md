@@ -68,6 +68,12 @@ any, the table is a row per such manager, and a picked manager's list is handed 
 `virtListed`, so the summary and the dump cannot drift. The terms are never rows: one row a term under every manager
 read as each holding an instance by that name, and picking one of two terms dropped the other from the match.
 
+`list` shows available IP addresses alongside each manager's status output. Docker Compose inspects its labeled
+containers and Podman inspects the pod's infra container, listing IPv4 and IPv6 per network. LXC's native listing
+already includes both address families. For running QEMU guests, a bounded lookup of `<instance>.local` uses the host's
+name service; its network column is `hostname` because these are resolved addresses, not guest-agent measurements.
+Missing addresses or failed inspection leave the existing status listing available.
+
 An instance's name is also its hostname and its unit's name, so it has to be one nothing else on the host answers to:
 not a manager's (`docker`, `lxc`, `podman`, `qemu`), not the host's own, and not one another manager's instance already
 has. A pod counts as an instance here; a pod's containers and a qemu variant do not, since they are named after it.

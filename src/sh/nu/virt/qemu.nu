@@ -1,3 +1,21 @@
+
+def virtQemuAddressRows [instance: string] {
+  if not (virtUnitState $"qemu-($instance).service").active { return [] }
+  if (which getent | is-empty) or (which timeout | is-empty) { return [] }
+  let addresses = (['ahostsv4' 'ahostsv6'] | each { |family|
+    let resolved = ^timeout 3s getent $family $"($instance).local" | complete
+    if $resolved.exit_code != 0 { return [] }
+    $resolved.stdout | lines | each { |line| $line | split row --regex '\s+' | first }
+  } | flatten | uniq | where { |ip| $ip != '::1' and not ($ip | str starts-with '127.') })
+  if ($addresses | is-empty) { return [] }
+  [{
+    instance: $instance,
+    network: 'hostname',
+    ipv4: ($addresses | where { |ip| $ip !~ ':' } | str join ', '),
+    ipv6: ($addresses | where { |ip| $ip =~ ':' } | str join ', '),
+  }]
+}
+
 # the kernel's own cpu list form ("0-1,8-9"), so a script can compare it against what /proc and sysfs read back
 def virtQemuCpuList [cpus: list<int>] {
   $cpus | sort | reduce --fold [] { |c, acc|
@@ -688,6 +706,7 @@ def --env virtQemu [] {
     }
     list => {
       for instance in (virtListed $cmd $env.VIRT_INSTANCES) {
+        virtPrintAddressRows (virtQemuAddressRows $instance)
         try { opPrintRunCmd sudo systemctl status --no-pager --lines 0 $"qemu-($instance).service" } catch { |e| opRethrowInterrupt $e }
         try { opPrintRunCmd pgrep --ignore-ancestors --full --list-full $"\"(virtSwtpmMatch $instance)\"" } catch { |e| opRethrowInterrupt $e }
         try { opPrintRunCmd pgrep --ignore-ancestors --full --list-full $"\"(virtQemuMatch $instance)\"" } catch { |e| opRethrowInterrupt $e }
