@@ -13,7 +13,7 @@ async function withFiles(
   sources: Record<string, string>,
   setup: (home: string) => Promise<void>,
   lines: (home: string) => Array<string>,
-  check: (out: string, home: string) => Promise<void>,
+  check: (out: string, home: string) => void | Promise<void>,
 ) {
   const home = await Deno.makeTempDir()
   const bin = await Deno.makeTempDir()
@@ -236,7 +236,7 @@ Deno.test('nu / file / a link replaces a copy, stays put, and goes alone', async
     await Deno.mkdir(`${home}/c/skill`, { recursive: true })
     await Deno.writeTextFile(`${home}/c/skill/SKILL.md`, 'old copy\n')
   }
-  await withFiles(SOURCES, lived, () => run('outdated'), async (out) => {
+  await withFiles(SOURCES, lived, () => run('outdated'), (out) => {
     assertStringIncludes(out, '/c/skill -> ')
   })
   await withFiles(SOURCES, lived, () => run('sync'), async (out, home) => {
@@ -296,7 +296,7 @@ Deno.test('nu / file / the plan lists a shared file once', async () => {
       `$env.YES = '1'`,
       `if not (filePlanShow 'FILE_SYNC_PATH_PAIRS' 'FILE_SYNC_DIRS' 'FILE_SYNC_TOOLS' 'FILE_SYNC_LINKS') { return }`,
     ],
-    async (out) => {
+    (out) => {
       assertEquals(out.split('/s/config\n').length - 1, 1, out)
     },
   )
