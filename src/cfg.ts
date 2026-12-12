@@ -39,7 +39,6 @@ export async function getCfgDirDump(
     context?: Ctx
     contextFilter?: CtxFilter
     extension?: string
-    // terms each of which has to match a level of the path, and the question they put to it
     filters?: Array<string>
     match?: Match
   },

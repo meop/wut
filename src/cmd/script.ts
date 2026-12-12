@@ -31,15 +31,12 @@ const SCRIPT_KEY = 'script'
 const SCRIPT_OP_ACTION_KEY = (op: string) => [SCRIPT_KEY, op, 'action']
 const SCRIPT_OP_PARTS_KEY = (op: string) => [SCRIPT_KEY, op, 'parts']
 const SCRIPT_OP_ARGS_KEY = (op: string) => [SCRIPT_KEY, op, 'args']
-// separate from SCRIPT_OP_ARGS_KEY (already auto-dumped as a flat string) to avoid a double-set
+// SCRIPT_OP_ARGS_KEY is already dumped as a flat string
 const WUT_ARGS_KEY = ['wut', 'args']
 const SCRIPT_DIR_PARTS = [SCRIPT_KEY]
-// the units the client picks from, as data; their bodies live in scriptRunUnit
 const SCRIPT_PLAN_KEY = [SCRIPT_KEY, 'plan']
-// client side gates: the server cannot know what the client has, so they travel with the plan for it to answer.
-// has_ needs one of its commands (or services, or paths) there, no_ needs none of them, which is how an install
-// leaves the listing once its tool is in. a service is how a windows feature shows it is installed, and a path how a
-// macos app does
+// the server cannot know what the client has, so these travel with the plan
+// has_ needs one of its commands, services or paths, no_ needs none. a service is how a windows feature shows, a path how a macos app does
 const CLIENT_GATES = {
   cmds: 'has_cmd',
   noCmds: 'no_cmd',
@@ -48,9 +45,7 @@ const CLIENT_GATES = {
   paths: 'has_path',
 } as const
 type ClientGates = { -readonly [K in keyof typeof CLIENT_GATES]: Array<string> }
-// session gates: the machine is right and the session is what is short, so they mark a script and never drop it.
-// desktop is what a failed sys_os_de saw, none reported or another one; whether the session is ssh is the client's
-// to answer
+// the machine is right and the session is what is short, so these mark a script and never drop it
 type SessionGates = { desktop: '' | 'none' | 'other'; noSsh: boolean }
 type Gates = ClientGates & SessionGates
 const NO_GATES: Gates = {
@@ -63,7 +58,7 @@ const NO_GATES: Gates = {
   noSsh: false,
 }
 
-// ties go to the most native shell, so a hop lands somewhere as close to the machine as the script allows
+// ties go to the most native shell
 const SHELL_PRIORITY: Array<{ name: string; extension: string }> = [
   { name: 'zsh', extension: 'zsh' },
   { name: 'pwsh', extension: 'ps1' },
@@ -76,8 +71,6 @@ type ScriptMatch = {
   shell: string
 } & Gates
 
-// slices tool -> action -> shell -> gate down to tool -> action -> gate for one shell,
-// splitting the client side and session gates out of the server side sys_ gates
 function shellGates(
   context: Ctx,
   content: CtxFilter | null,
@@ -97,7 +90,7 @@ function shellGates(
       for (const [field, key] of Object.entries(CLIENT_GATES) as Array<[keyof ClientGates, string]>) {
         const names = sysGates[key]
         delete sysGates[key]
-        // one name is a list of one: `has_cmd: winget` was dropped as though the gate were not there
+        // one name is a list of one
         gates[field] = Array.isArray(names) ? names as Array<string> : typeof names === 'string' ? [names] : []
       }
       gates.noSsh = (sysGates.no_ssh as unknown) === true
@@ -122,7 +115,7 @@ function toDirFilters(action: string, parts: Array<string>): Array<string> {
   return action ? [...parts, action] : parts
 }
 
-// every script is owned by one shell, in SHELL_PRIORITY order, so an overlay never runs twice
+// every script is owned by one shell, so an overlay never runs twice
 async function resolveMatches(
   context: Ctx,
   content: CtxFilter | null,
@@ -150,7 +143,6 @@ async function resolveMatches(
   return [...owned.values()].toSorted((a, b) => a.parts.join('/').localeCompare(b.parts.join('/')))
 }
 
-// the command that runs one matched script in the shell that owns it, with that shell's op preamble loaded in
 async function buildScriptRun(
   shell: Sh,
   plat: string,
@@ -175,8 +167,7 @@ async function buildScriptRun(
 
 export type ToolScript = { shell: string; run: string } & ClientGates & Pick<SessionGates, 'noSsh'>
 
-// the tools script.yaml has a script for an action, before any gate: a cheap question asked once, so a walk over every
-// pack group resolves only the ones that can have one
+// before any gate: cheap, so a walk over every pack group resolves only the ones that can have one
 export async function toolsWithScript(action: string): Promise<Set<string>> {
   const content = await getCfgFileLoad([SCRIPT_KEY], { extension: Fmt.yaml }) as CtxFilter | null
   return new Set(
@@ -184,8 +175,6 @@ export async function toolsWithScript(action: string): Promise<Set<string>> {
   )
 }
 
-// one tool's script for an action, resolved exactly as `script exec <action> <tool>` resolves it: owned by one
-// shell, gated here by its sys_ keys and its desktop, its client gates left for the client to ask when it runs
 export async function resolveToolScript(
   shell: Sh,
   context: Ctx,
@@ -221,8 +210,7 @@ type ScriptUnit = {
   shell: string
 } & Gates
 
-// a matched script as the client reads it. a named tool runs as asked, so it carries no gates: its own
-// 'not installed' or 'already installed' explains a no op
+// a named tool carries no gates: its own 'not installed' or 'already installed' explains a no op
 function toUnit(match: ScriptMatch, named: boolean): ScriptUnit {
   return {
     id: match.parts.join('/'),
@@ -250,7 +238,6 @@ async function findOp(shell: Sh, context: Ctx, environment: Env) {
   const content = await getCfgFileLoad([SCRIPT_KEY], { extension: Fmt.yaml })
   const matches = await resolveMatches(context, content, toDirFilters(action, parts), 'words')
 
-  // data, not printed lines: whether a tool's gates are met is the client's to answer
   const units = matches.map((m) => toUnit(m, false)).filter((u) => u.tool)
   shell.with(await shell.fileLoad(['sel'], import.meta.resolve, ['..']))
     .with(await shell.fileLoad(['lock'], import.meta.resolve, ['..']))
@@ -277,7 +264,6 @@ async function execOp(shell: Sh, context: Ctx, environment: Env) {
 
   let matches = await resolveMatches(context, content, filters, 'exact')
 
-  // a tool names the one script to run, an action alone runs every script gated for this machine
   if (parts.length) {
     matches = matches.slice(0, 1)
   }

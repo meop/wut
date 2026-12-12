@@ -28,7 +28,6 @@ Deno.test('wordStartsWith - the term is taken as typed, case aside', () => {
   assertEquals(wordStartsWith('lm-studio', 'LM-Studio'), true)
   assertEquals(wordStartsWith('lm-studio', 'studio'), true)
   assertEquals(wordStartsWith('glavsoft.tightvnc', 'glavsoft.tight'), true)
-  // its own separators are part of it, so two spellings of a name are two names
   assertEquals(wordStartsWith('lmstudio', 'lm-studio'), false)
   assertEquals(wordStartsWith('claude-code', 'claudecode'), false)
 })

@@ -12,7 +12,7 @@
 
   function wutNuLockRelease ([string]$lockDir) {
     Remove-Item -Force -Recurse -Path $lockDir -ErrorAction SilentlyContinue
-    # best-effort: only removes it if now empty, so a concurrent process's own in-flight files are never touched
+    # only removes it if now empty, so a concurrent process's in-flight files are never touched
     $workDir = Split-Path -Path $lockDir -Parent
     if ((Get-ChildItem -Path $workDir -Force -ErrorAction SilentlyContinue | Measure-Object).Count -eq 0) {
       Remove-Item -Path $workDir -Force -ErrorAction SilentlyContinue
@@ -45,7 +45,7 @@
       exit 1
     }
 
-    # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nuBin path
+    # nested inside vendor so a fresh download can never collide with the pinned nuBin path
     $workDir = Join-Path $wutHome 'vendor' '.nu'
     New-Item -ItemType Directory -Force -Path $workDir | Out-Null
 
@@ -114,8 +114,7 @@
       exit 1
     }
 
-    # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-    # extractDir; tar.gz assets already contain their own nu-${nuVers}-${triple} folder, so they extract into workDir
+    # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-${nuVers}-${triple} folder
     opPrintVerbose "nu ${nuVers}: extracting into $(if ($extArchive -eq 'zip') { $extractDir } else { $workDir })"
     if ($extArchive -eq 'zip') {
       New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
@@ -153,7 +152,7 @@
     return
   }
 
-  # windows has no HOME, which made this /.wut at the root of the drive; pwsh's own $HOME is set everywhere
+  # windows has no HOME; pwsh's own $HOME is set everywhere
   $env:WUT_HOME = $env:WUT_HOME ?? (Join-Path $HOME '.wut')
   $wutHome = $env:WUT_HOME
   $ext = if ($env:SYS_OS_PLAT -eq 'windows') { '.exe' } else { '' }

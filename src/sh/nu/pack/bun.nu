@@ -1,12 +1,6 @@
-# `bun info` and `bun pm cache` are built on bun's installer, which walks up from the cwd for a package.json and
-# refuses when it finds none — no flag turns that off (--no-save, --dry-run, -c and --silent all still refuse),
-# and neither takes `--global`. so where wut was run from decided whether they answered at all, and which
-# project they answered about.
-#
-# they run from bun's global project instead, the one `--global` installs into: bun puts it under $BUN_INSTALL,
-# else $XDG_CACHE_HOME/.bun, else ~/.bun, plus install/global. bun creates it on the first global add and errors
-# until then — `bun pm bin -g` included, so it cannot even be asked where it is — and it keeps whatever manifest
-# it finds there, writing only its own `dependencies` into it. so wut seeds the empty one bun would have written
+# `bun info` and `bun pm cache` walk up from the cwd for a package.json and refuse without one, and take no `--global`,
+# so they run from bun's global project. bun errors until its first global add creates it, `bun pm bin -g` included,
+# and keeps whatever manifest it finds there, so wut seeds the empty one bun would have written
 def packBunRoot [] {
   if 'BUN_INSTALL' in $env {
     $env.BUN_INSTALL
@@ -27,14 +21,11 @@ def packBunProject [] {
   $dir
 }
 
-# bun's global "project" (package.json) is lazily created on first successful add; until then, or if an add
-# ever fails partway (writes package.json but not the lockfile), list/update/remove/cache commands against it
-# error out even though nothing being installed is a perfectly normal state, not a real problem. that one error
-# is swallowed; every other one is reported, which is why bun runs its own commands rather than packOp's
+# bun's global project errors until the first add completes, though nothing installed is normal: that one error is swallowed
 def --env packBunRun [cmds: list<string>, --read]: nothing -> string {
   $env.PACK_PRINTED = '1'
   opPrintCmd ...$cmds
-  # quoted: a bare word inside parens is an external command call, see docs/NUSHELL.md
+  # quoted: a bare word inside parens is an external command call
   if (not $read) and ('DRYRUN' in $env) {
     return ''
   }
@@ -94,10 +85,7 @@ def --env packBun [] {
   }
 }
 
-# bun runs no package itself: a global add links the package's own command into bun's bin dir, and a command that
-# starts `#!/usr/bin/env node` runs on whichever node PATH finds — --bun reaches only a script bun launches. a bun
-# holding one runs it on another install's node. read from the links, so a bun with no global project yet has
-# nothing to say; windows has no links, and no shebangs, so there is nothing to read there either
+# a global add links a package's command into bun's bin dir; `#!/usr/bin/env node` runs on whichever node PATH finds. windows has no links or shebangs to read
 def --env packBunHeld [] {
   let bin = ([(packBunRoot) bin] | path join)
   if not ($bin | path exists) {
@@ -105,7 +93,6 @@ def --env packBunHeld [] {
   }
   let onNode = (ls -l $bin | where type == symlink | each { |l|
     let target = ($l.name | path expand)
-    # a command that is not text has no shebang to read
     let line = (try {
       open --raw $target | bytes at 0..200 | decode utf-8 | lines | get -o 0 | default ''
     } catch { |e| opRethrowInterrupt $e; '' })
@@ -124,8 +111,7 @@ def --env packBunHeld [] {
   packHeld $"($what) on node, not bun" [$names $"bun remove --global ($names)" $"pnpm add --global ($names)"]
 }
 
-# the rest start `#!/usr/bin/env bun`, so they run on the bun PATH finds first: a copy further down PATH is updating
-# packages another bun runs
+# `#!/usr/bin/env bun` runs on the bun PATH finds first
 def --env packBunShadowed [bin: string] {
   let bun = (which bun | get -o 0.path)
   let shellBun = (packShellWhich bun)

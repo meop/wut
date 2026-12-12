@@ -602,7 +602,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -631,7 +631,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -698,8 +698,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -740,8 +739,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -759,10 +757,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -787,8 +783,7 @@ def --env wutPathRefresh [] {
 
 wutPathRefresh
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -843,12 +838,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -858,13 +853,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -882,7 +877,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -894,7 +889,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -910,9 +904,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -922,8 +914,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -966,8 +957,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -992,14 +982,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -1021,8 +1008,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -1035,9 +1021,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -1072,8 +1056,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -1110,12 +1093,11 @@ def replaceEnv [line] {
   return \$l
 }
 
-# a tool's key is the bin to look for: a config for something not installed is skipped rather than written
+# a tool's key is the bin to look for
 def fileBinHere [tool: string] {
   (\$tool in (\$env.FILE_SHARED_KEYS? | default [])) or (wutHas \$tool)
 }
 
-# one field of a plan entry, which is the key and then its parts, joined by |
 def fileField [entry: string, i: int] {
   \$entry | split row '|' | get \$i
 }
@@ -1124,7 +1106,7 @@ def fileDst [raw: string] {
   replaceEnv \$raw | path expand
 }
 
-# a link's own place and its target, as written: expanding through a link would name what it points to
+# as written: expanding through a link would name what it points to
 def fileLinkPath [raw: string] {
   replaceEnv \$raw | path expand --no-symlink
 }
@@ -1133,14 +1115,13 @@ def fileOf [entries: list, tool: string] {
   \$entries | where { |e| (fileField \$e 0) == \$tool }
 }
 
-# where a link at dst points, or null when dst is not a link
 def fileLinkTarget [dst: string] {
   if (\$dst | path type) == 'symlink' {
     ls --long --directory \$dst | get 0.target | path expand --no-symlink
   }
 }
 
-# remove takes back what is on disk, whether or not the tool still is: a pack removes a tool's files before the tool
+# whether or not the tool still is: a pack removes a tool's files before the tool
 def fileToolHere [tool: string, pairs: list, links: list = []] {
   if \$env.FILE_OP? == 'remove' {
     (
@@ -1152,8 +1133,7 @@ def fileToolHere [tool: string, pairs: list, links: list = []] {
   }
 }
 
-# the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
-# tool to pick. outdated fetches every source sync would, so it is gated the same
+# outdated fetches every source sync would, so it is gated the same
 def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, linksKey: string] {
   let pairs = (\$env | get -o \$pairsKey | default [])
   let links = (\$env | get -o \$linksKey | default [])
@@ -1165,7 +1145,7 @@ def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, lin
     opPrintWarn (if \$env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
     return false
   }
-  # a file two tools share is one file: it is listed under the first, as it is written once
+  # a file two tools share is written once, under the first
   mut shown = []
   for t in \$tools {
     opPrint \$t
@@ -1224,7 +1204,7 @@ def --env fileClaim [src: string, dst: string] {
   }
 }
 
-# what writing a source would do to its destination: nothing, a new file, or a changed one, by their bytes
+# by their bytes
 def fileState [content, dst: string] {
   if not (\$dst | path exists) {
     'new'
@@ -1235,18 +1215,15 @@ def fileState [content, dst: string] {
   }
 }
 
-# files in a folder map's destination that its source no longer has: a sync takes them out, so the folder is the
-# source's, without clearing and writing all of it again
+# so the folder is the source's, without clearing and writing all of it again
 def fileStray [tool: string, pairs: list, dirs: list] {
   let wanted = (fileOf \$pairs \$tool | each { |p| fileDst (fileField \$p 2) })
   fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) } | where { |d| \$d | path exists } | each { |d|
-    # from inside the dir, so a windows path's separators are never read as a pattern's escapes
+    # from inside the dir, so a windows path's separators are never read as escapes
     do { cd \$d; glob '**/*' --no-dir } | where { |f| \$f not-in \$wanted }
   } | flatten
 }
 
-# what a sync of one tool would change, said and not done: each file it would write, with the diff of a changed one,
-# and each it would take out
 def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list = []] {
   mut pending = 0
   for p in (fileOf \$pairs \$tool) {
@@ -1293,8 +1270,7 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list =
   }
 }
 
-# a sync of one tool writes only what differs from its source, takes out what its folder maps no longer have, and
-# sets permissions where it wrote, so a sync that changes nothing writes nothing
+# so a sync that changes nothing writes nothing
 def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] {
   mut wrote = false
   mut same = 0
@@ -1350,8 +1326,7 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, link
   }
 }
 
-# a link at dst to target, in place of whatever is there. on windows a folder's is a junction, which needs no admin or
-# developer mode, and a file's a symlink, which needs one of them
+# on windows a folder's is a junction, which needs no admin or developer mode
 def --env fileLinkSync [target: string, dst: string] {
   fileClaim \$\\"link:(\$target)\\" \$dst
   if (fileDone 'sync' \$dst) or (fileLinkTarget \$dst) == \$target {
@@ -1382,8 +1357,7 @@ def --env fileLinkSync [target: string, dst: string] {
   true
 }
 
-# takes out what is at dst: a link alone, never what it points to, else the file or folder itself. on windows a link to
-# a folder goes with rmdir and one to a file with del
+# a link alone, never what it points to
 def fileUnlink [dst: string] {
   if (\$dst | path type) != 'symlink' {
     opPrintMaybeRunCmd rm --force --permanent --recursive \$\\"r#'(\$dst)'#\\"
@@ -1396,7 +1370,6 @@ def fileUnlink [dst: string] {
   }
 }
 
-# a remove of one tool takes out every folder map's destination whole, each file it wrote elsewhere, and its links
 def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] {
   let dirPaths = (fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) })
   for d in (\$dirPaths | where { |d| \$d | path exists }) {
@@ -1451,7 +1424,6 @@ def --env file [] {
       }
     }
     list => {
-      # what is in place on this machine: each file a tool here has, where it is
       for t in (\$tools | where { |t| fileBinHere \$t }) {
         let present = (
           (fileOf \$pairs \$t | each { |p| fileDst (fileField \$p 2) } | where { |d| \$d | path exists }) ++
@@ -1689,7 +1661,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -1718,7 +1690,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -1785,8 +1757,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -1827,8 +1798,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -1846,10 +1816,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -1876,8 +1844,7 @@ wutPathRefresh
 
 \$env.FILE_FIND_PARTS = r#'zsh'#
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -1932,12 +1899,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -1947,13 +1914,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -1971,7 +1938,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -1983,7 +1950,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -1999,9 +1965,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -2011,8 +1975,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -2055,8 +2018,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -2081,14 +2043,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -2110,8 +2069,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -2124,9 +2082,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -2161,8 +2117,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -2199,12 +2154,11 @@ def replaceEnv [line] {
   return \$l
 }
 
-# a tool's key is the bin to look for: a config for something not installed is skipped rather than written
+# a tool's key is the bin to look for
 def fileBinHere [tool: string] {
   (\$tool in (\$env.FILE_SHARED_KEYS? | default [])) or (wutHas \$tool)
 }
 
-# one field of a plan entry, which is the key and then its parts, joined by |
 def fileField [entry: string, i: int] {
   \$entry | split row '|' | get \$i
 }
@@ -2213,7 +2167,7 @@ def fileDst [raw: string] {
   replaceEnv \$raw | path expand
 }
 
-# a link's own place and its target, as written: expanding through a link would name what it points to
+# as written: expanding through a link would name what it points to
 def fileLinkPath [raw: string] {
   replaceEnv \$raw | path expand --no-symlink
 }
@@ -2222,14 +2176,13 @@ def fileOf [entries: list, tool: string] {
   \$entries | where { |e| (fileField \$e 0) == \$tool }
 }
 
-# where a link at dst points, or null when dst is not a link
 def fileLinkTarget [dst: string] {
   if (\$dst | path type) == 'symlink' {
     ls --long --directory \$dst | get 0.target | path expand --no-symlink
   }
 }
 
-# remove takes back what is on disk, whether or not the tool still is: a pack removes a tool's files before the tool
+# whether or not the tool still is: a pack removes a tool's files before the tool
 def fileToolHere [tool: string, pairs: list, links: list = []] {
   if \$env.FILE_OP? == 'remove' {
     (
@@ -2241,8 +2194,7 @@ def fileToolHere [tool: string, pairs: list, links: list = []] {
   }
 }
 
-# the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
-# tool to pick. outdated fetches every source sync would, so it is gated the same
+# outdated fetches every source sync would, so it is gated the same
 def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, linksKey: string] {
   let pairs = (\$env | get -o \$pairsKey | default [])
   let links = (\$env | get -o \$linksKey | default [])
@@ -2254,7 +2206,7 @@ def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, lin
     opPrintWarn (if \$env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
     return false
   }
-  # a file two tools share is one file: it is listed under the first, as it is written once
+  # a file two tools share is written once, under the first
   mut shown = []
   for t in \$tools {
     opPrint \$t
@@ -2313,7 +2265,7 @@ def --env fileClaim [src: string, dst: string] {
   }
 }
 
-# what writing a source would do to its destination: nothing, a new file, or a changed one, by their bytes
+# by their bytes
 def fileState [content, dst: string] {
   if not (\$dst | path exists) {
     'new'
@@ -2324,18 +2276,15 @@ def fileState [content, dst: string] {
   }
 }
 
-# files in a folder map's destination that its source no longer has: a sync takes them out, so the folder is the
-# source's, without clearing and writing all of it again
+# so the folder is the source's, without clearing and writing all of it again
 def fileStray [tool: string, pairs: list, dirs: list] {
   let wanted = (fileOf \$pairs \$tool | each { |p| fileDst (fileField \$p 2) })
   fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) } | where { |d| \$d | path exists } | each { |d|
-    # from inside the dir, so a windows path's separators are never read as a pattern's escapes
+    # from inside the dir, so a windows path's separators are never read as escapes
     do { cd \$d; glob '**/*' --no-dir } | where { |f| \$f not-in \$wanted }
   } | flatten
 }
 
-# what a sync of one tool would change, said and not done: each file it would write, with the diff of a changed one,
-# and each it would take out
 def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list = []] {
   mut pending = 0
   for p in (fileOf \$pairs \$tool) {
@@ -2382,8 +2331,7 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list =
   }
 }
 
-# a sync of one tool writes only what differs from its source, takes out what its folder maps no longer have, and
-# sets permissions where it wrote, so a sync that changes nothing writes nothing
+# so a sync that changes nothing writes nothing
 def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] {
   mut wrote = false
   mut same = 0
@@ -2439,8 +2387,7 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, link
   }
 }
 
-# a link at dst to target, in place of whatever is there. on windows a folder's is a junction, which needs no admin or
-# developer mode, and a file's a symlink, which needs one of them
+# on windows a folder's is a junction, which needs no admin or developer mode
 def --env fileLinkSync [target: string, dst: string] {
   fileClaim \$\\"link:(\$target)\\" \$dst
   if (fileDone 'sync' \$dst) or (fileLinkTarget \$dst) == \$target {
@@ -2471,8 +2418,7 @@ def --env fileLinkSync [target: string, dst: string] {
   true
 }
 
-# takes out what is at dst: a link alone, never what it points to, else the file or folder itself. on windows a link to
-# a folder goes with rmdir and one to a file with del
+# a link alone, never what it points to
 def fileUnlink [dst: string] {
   if (\$dst | path type) != 'symlink' {
     opPrintMaybeRunCmd rm --force --permanent --recursive \$\\"r#'(\$dst)'#\\"
@@ -2485,7 +2431,6 @@ def fileUnlink [dst: string] {
   }
 }
 
-# a remove of one tool takes out every folder map's destination whole, each file it wrote elsewhere, and its links
 def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] {
   let dirPaths = (fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) })
   for d in (\$dirPaths | where { |d| \$d | path exists }) {
@@ -2540,7 +2485,6 @@ def --env file [] {
       }
     }
     list => {
-      # what is in place on this machine: each file a tool here has, where it is
       for t in (\$tools | where { |t| fileBinHere \$t }) {
         let present = (
           (fileOf \$pairs \$t | each { |p| fileDst (fileField \$p 2) } | where { |d| \$d | path exists }) ++
@@ -2778,7 +2722,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -2807,7 +2751,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -2874,8 +2818,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -2916,8 +2859,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -2935,10 +2877,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -2965,8 +2905,7 @@ wutPathRefresh
 
 \$env.FILE_SYNC_PARTS = r#'zsh'#
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -3021,12 +2960,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -3036,13 +2975,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -3060,7 +2999,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -3072,7 +3011,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -3088,9 +3026,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -3100,8 +3036,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -3144,8 +3079,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -3170,14 +3104,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -3199,8 +3130,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -3213,9 +3143,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -3250,8 +3178,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -3288,12 +3215,11 @@ def replaceEnv [line] {
   return \$l
 }
 
-# a tool's key is the bin to look for: a config for something not installed is skipped rather than written
+# a tool's key is the bin to look for
 def fileBinHere [tool: string] {
   (\$tool in (\$env.FILE_SHARED_KEYS? | default [])) or (wutHas \$tool)
 }
 
-# one field of a plan entry, which is the key and then its parts, joined by |
 def fileField [entry: string, i: int] {
   \$entry | split row '|' | get \$i
 }
@@ -3302,7 +3228,7 @@ def fileDst [raw: string] {
   replaceEnv \$raw | path expand
 }
 
-# a link's own place and its target, as written: expanding through a link would name what it points to
+# as written: expanding through a link would name what it points to
 def fileLinkPath [raw: string] {
   replaceEnv \$raw | path expand --no-symlink
 }
@@ -3311,14 +3237,13 @@ def fileOf [entries: list, tool: string] {
   \$entries | where { |e| (fileField \$e 0) == \$tool }
 }
 
-# where a link at dst points, or null when dst is not a link
 def fileLinkTarget [dst: string] {
   if (\$dst | path type) == 'symlink' {
     ls --long --directory \$dst | get 0.target | path expand --no-symlink
   }
 }
 
-# remove takes back what is on disk, whether or not the tool still is: a pack removes a tool's files before the tool
+# whether or not the tool still is: a pack removes a tool's files before the tool
 def fileToolHere [tool: string, pairs: list, links: list = []] {
   if \$env.FILE_OP? == 'remove' {
     (
@@ -3330,8 +3255,7 @@ def fileToolHere [tool: string, pairs: list, links: list = []] {
   }
 }
 
-# the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
-# tool to pick. outdated fetches every source sync would, so it is gated the same
+# outdated fetches every source sync would, so it is gated the same
 def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, linksKey: string] {
   let pairs = (\$env | get -o \$pairsKey | default [])
   let links = (\$env | get -o \$linksKey | default [])
@@ -3343,7 +3267,7 @@ def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, lin
     opPrintWarn (if \$env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
     return false
   }
-  # a file two tools share is one file: it is listed under the first, as it is written once
+  # a file two tools share is written once, under the first
   mut shown = []
   for t in \$tools {
     opPrint \$t
@@ -3402,7 +3326,7 @@ def --env fileClaim [src: string, dst: string] {
   }
 }
 
-# what writing a source would do to its destination: nothing, a new file, or a changed one, by their bytes
+# by their bytes
 def fileState [content, dst: string] {
   if not (\$dst | path exists) {
     'new'
@@ -3413,18 +3337,15 @@ def fileState [content, dst: string] {
   }
 }
 
-# files in a folder map's destination that its source no longer has: a sync takes them out, so the folder is the
-# source's, without clearing and writing all of it again
+# so the folder is the source's, without clearing and writing all of it again
 def fileStray [tool: string, pairs: list, dirs: list] {
   let wanted = (fileOf \$pairs \$tool | each { |p| fileDst (fileField \$p 2) })
   fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) } | where { |d| \$d | path exists } | each { |d|
-    # from inside the dir, so a windows path's separators are never read as a pattern's escapes
+    # from inside the dir, so a windows path's separators are never read as escapes
     do { cd \$d; glob '**/*' --no-dir } | where { |f| \$f not-in \$wanted }
   } | flatten
 }
 
-# what a sync of one tool would change, said and not done: each file it would write, with the diff of a changed one,
-# and each it would take out
 def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list = []] {
   mut pending = 0
   for p in (fileOf \$pairs \$tool) {
@@ -3471,8 +3392,7 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list =
   }
 }
 
-# a sync of one tool writes only what differs from its source, takes out what its folder maps no longer have, and
-# sets permissions where it wrote, so a sync that changes nothing writes nothing
+# so a sync that changes nothing writes nothing
 def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] {
   mut wrote = false
   mut same = 0
@@ -3528,8 +3448,7 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, link
   }
 }
 
-# a link at dst to target, in place of whatever is there. on windows a folder's is a junction, which needs no admin or
-# developer mode, and a file's a symlink, which needs one of them
+# on windows a folder's is a junction, which needs no admin or developer mode
 def --env fileLinkSync [target: string, dst: string] {
   fileClaim \$\\"link:(\$target)\\" \$dst
   if (fileDone 'sync' \$dst) or (fileLinkTarget \$dst) == \$target {
@@ -3560,8 +3479,7 @@ def --env fileLinkSync [target: string, dst: string] {
   true
 }
 
-# takes out what is at dst: a link alone, never what it points to, else the file or folder itself. on windows a link to
-# a folder goes with rmdir and one to a file with del
+# a link alone, never what it points to
 def fileUnlink [dst: string] {
   if (\$dst | path type) != 'symlink' {
     opPrintMaybeRunCmd rm --force --permanent --recursive \$\\"r#'(\$dst)'#\\"
@@ -3574,7 +3492,6 @@ def fileUnlink [dst: string] {
   }
 }
 
-# a remove of one tool takes out every folder map's destination whole, each file it wrote elsewhere, and its links
 def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] {
   let dirPaths = (fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) })
   for d in (\$dirPaths | where { |d| \$d | path exists }) {
@@ -3629,7 +3546,6 @@ def --env file [] {
       }
     }
     list => {
-      # what is in place on this machine: each file a tool here has, where it is
       for t in (\$tools | where { |t| fileBinHere \$t }) {
         let present = (
           (fileOf \$pairs \$t | each { |p| fileDst (fileField \$p 2) } | where { |d| \$d | path exists }) ++
@@ -3878,7 +3794,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -3907,7 +3823,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -3974,8 +3890,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -4016,8 +3931,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -4035,10 +3949,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -4065,8 +3977,7 @@ wutPathRefresh
 
 \$env.FILE_SYNC_PARTS = r#'nu'#
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -4121,12 +4032,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -4136,13 +4047,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -4160,7 +4071,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -4172,7 +4083,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -4188,9 +4098,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -4200,8 +4108,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -4244,8 +4151,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -4270,14 +4176,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -4299,8 +4202,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -4313,9 +4215,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -4350,8 +4250,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -4388,12 +4287,11 @@ def replaceEnv [line] {
   return \$l
 }
 
-# a tool's key is the bin to look for: a config for something not installed is skipped rather than written
+# a tool's key is the bin to look for
 def fileBinHere [tool: string] {
   (\$tool in (\$env.FILE_SHARED_KEYS? | default [])) or (wutHas \$tool)
 }
 
-# one field of a plan entry, which is the key and then its parts, joined by |
 def fileField [entry: string, i: int] {
   \$entry | split row '|' | get \$i
 }
@@ -4402,7 +4300,7 @@ def fileDst [raw: string] {
   replaceEnv \$raw | path expand
 }
 
-# a link's own place and its target, as written: expanding through a link would name what it points to
+# as written: expanding through a link would name what it points to
 def fileLinkPath [raw: string] {
   replaceEnv \$raw | path expand --no-symlink
 }
@@ -4411,14 +4309,13 @@ def fileOf [entries: list, tool: string] {
   \$entries | where { |e| (fileField \$e 0) == \$tool }
 }
 
-# where a link at dst points, or null when dst is not a link
 def fileLinkTarget [dst: string] {
   if (\$dst | path type) == 'symlink' {
     ls --long --directory \$dst | get 0.target | path expand --no-symlink
   }
 }
 
-# remove takes back what is on disk, whether or not the tool still is: a pack removes a tool's files before the tool
+# whether or not the tool still is: a pack removes a tool's files before the tool
 def fileToolHere [tool: string, pairs: list, links: list = []] {
   if \$env.FILE_OP? == 'remove' {
     (
@@ -4430,8 +4327,7 @@ def fileToolHere [tool: string, pairs: list, links: list = []] {
   }
 }
 
-# the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
-# tool to pick. outdated fetches every source sync would, so it is gated the same
+# outdated fetches every source sync would, so it is gated the same
 def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, linksKey: string] {
   let pairs = (\$env | get -o \$pairsKey | default [])
   let links = (\$env | get -o \$linksKey | default [])
@@ -4443,7 +4339,7 @@ def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, lin
     opPrintWarn (if \$env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
     return false
   }
-  # a file two tools share is one file: it is listed under the first, as it is written once
+  # a file two tools share is written once, under the first
   mut shown = []
   for t in \$tools {
     opPrint \$t
@@ -4502,7 +4398,7 @@ def --env fileClaim [src: string, dst: string] {
   }
 }
 
-# what writing a source would do to its destination: nothing, a new file, or a changed one, by their bytes
+# by their bytes
 def fileState [content, dst: string] {
   if not (\$dst | path exists) {
     'new'
@@ -4513,18 +4409,15 @@ def fileState [content, dst: string] {
   }
 }
 
-# files in a folder map's destination that its source no longer has: a sync takes them out, so the folder is the
-# source's, without clearing and writing all of it again
+# so the folder is the source's, without clearing and writing all of it again
 def fileStray [tool: string, pairs: list, dirs: list] {
   let wanted = (fileOf \$pairs \$tool | each { |p| fileDst (fileField \$p 2) })
   fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) } | where { |d| \$d | path exists } | each { |d|
-    # from inside the dir, so a windows path's separators are never read as a pattern's escapes
+    # from inside the dir, so a windows path's separators are never read as escapes
     do { cd \$d; glob '**/*' --no-dir } | where { |f| \$f not-in \$wanted }
   } | flatten
 }
 
-# what a sync of one tool would change, said and not done: each file it would write, with the diff of a changed one,
-# and each it would take out
 def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list = []] {
   mut pending = 0
   for p in (fileOf \$pairs \$tool) {
@@ -4571,8 +4464,7 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list =
   }
 }
 
-# a sync of one tool writes only what differs from its source, takes out what its folder maps no longer have, and
-# sets permissions where it wrote, so a sync that changes nothing writes nothing
+# so a sync that changes nothing writes nothing
 def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] {
   mut wrote = false
   mut same = 0
@@ -4628,8 +4520,7 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, link
   }
 }
 
-# a link at dst to target, in place of whatever is there. on windows a folder's is a junction, which needs no admin or
-# developer mode, and a file's a symlink, which needs one of them
+# on windows a folder's is a junction, which needs no admin or developer mode
 def --env fileLinkSync [target: string, dst: string] {
   fileClaim \$\\"link:(\$target)\\" \$dst
   if (fileDone 'sync' \$dst) or (fileLinkTarget \$dst) == \$target {
@@ -4660,8 +4551,7 @@ def --env fileLinkSync [target: string, dst: string] {
   true
 }
 
-# takes out what is at dst: a link alone, never what it points to, else the file or folder itself. on windows a link to
-# a folder goes with rmdir and one to a file with del
+# a link alone, never what it points to
 def fileUnlink [dst: string] {
   if (\$dst | path type) != 'symlink' {
     opPrintMaybeRunCmd rm --force --permanent --recursive \$\\"r#'(\$dst)'#\\"
@@ -4674,7 +4564,6 @@ def fileUnlink [dst: string] {
   }
 }
 
-# a remove of one tool takes out every folder map's destination whole, each file it wrote elsewhere, and its links
 def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] {
   let dirPaths = (fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) })
   for d in (\$dirPaths | where { |d| \$d | path exists }) {
@@ -4729,7 +4618,6 @@ def --env file [] {
       }
     }
     list => {
-      # what is in place on this machine: each file a tool here has, where it is
       for t in (\$tools | where { |t| fileBinHere \$t }) {
         let present = (
           (fileOf \$pairs \$t | each { |p| fileDst (fileField \$p 2) } | where { |d| \$d | path exists }) ++
@@ -4978,7 +4866,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -5007,7 +4895,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -5074,8 +4962,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -5116,8 +5003,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -5135,10 +5021,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -5165,8 +5049,7 @@ wutPathRefresh
 
 \$env.FILE_SYNC_PARTS = r#'ssh'#
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -5221,12 +5104,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -5236,13 +5119,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -5260,7 +5143,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -5272,7 +5155,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -5288,9 +5170,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -5300,8 +5180,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -5344,8 +5223,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -5370,14 +5248,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -5399,8 +5274,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -5413,9 +5287,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -5450,8 +5322,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -5488,12 +5359,11 @@ def replaceEnv [line] {
   return \$l
 }
 
-# a tool's key is the bin to look for: a config for something not installed is skipped rather than written
+# a tool's key is the bin to look for
 def fileBinHere [tool: string] {
   (\$tool in (\$env.FILE_SHARED_KEYS? | default [])) or (wutHas \$tool)
 }
 
-# one field of a plan entry, which is the key and then its parts, joined by |
 def fileField [entry: string, i: int] {
   \$entry | split row '|' | get \$i
 }
@@ -5502,7 +5372,7 @@ def fileDst [raw: string] {
   replaceEnv \$raw | path expand
 }
 
-# a link's own place and its target, as written: expanding through a link would name what it points to
+# as written: expanding through a link would name what it points to
 def fileLinkPath [raw: string] {
   replaceEnv \$raw | path expand --no-symlink
 }
@@ -5511,14 +5381,13 @@ def fileOf [entries: list, tool: string] {
   \$entries | where { |e| (fileField \$e 0) == \$tool }
 }
 
-# where a link at dst points, or null when dst is not a link
 def fileLinkTarget [dst: string] {
   if (\$dst | path type) == 'symlink' {
     ls --long --directory \$dst | get 0.target | path expand --no-symlink
   }
 }
 
-# remove takes back what is on disk, whether or not the tool still is: a pack removes a tool's files before the tool
+# whether or not the tool still is: a pack removes a tool's files before the tool
 def fileToolHere [tool: string, pairs: list, links: list = []] {
   if \$env.FILE_OP? == 'remove' {
     (
@@ -5530,8 +5399,7 @@ def fileToolHere [tool: string, pairs: list, links: list = []] {
   }
 }
 
-# the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
-# tool to pick. outdated fetches every source sync would, so it is gated the same
+# outdated fetches every source sync would, so it is gated the same
 def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, linksKey: string] {
   let pairs = (\$env | get -o \$pairsKey | default [])
   let links = (\$env | get -o \$linksKey | default [])
@@ -5543,7 +5411,7 @@ def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, lin
     opPrintWarn (if \$env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
     return false
   }
-  # a file two tools share is one file: it is listed under the first, as it is written once
+  # a file two tools share is written once, under the first
   mut shown = []
   for t in \$tools {
     opPrint \$t
@@ -5602,7 +5470,7 @@ def --env fileClaim [src: string, dst: string] {
   }
 }
 
-# what writing a source would do to its destination: nothing, a new file, or a changed one, by their bytes
+# by their bytes
 def fileState [content, dst: string] {
   if not (\$dst | path exists) {
     'new'
@@ -5613,18 +5481,15 @@ def fileState [content, dst: string] {
   }
 }
 
-# files in a folder map's destination that its source no longer has: a sync takes them out, so the folder is the
-# source's, without clearing and writing all of it again
+# so the folder is the source's, without clearing and writing all of it again
 def fileStray [tool: string, pairs: list, dirs: list] {
   let wanted = (fileOf \$pairs \$tool | each { |p| fileDst (fileField \$p 2) })
   fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) } | where { |d| \$d | path exists } | each { |d|
-    # from inside the dir, so a windows path's separators are never read as a pattern's escapes
+    # from inside the dir, so a windows path's separators are never read as escapes
     do { cd \$d; glob '**/*' --no-dir } | where { |f| \$f not-in \$wanted }
   } | flatten
 }
 
-# what a sync of one tool would change, said and not done: each file it would write, with the diff of a changed one,
-# and each it would take out
 def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list = []] {
   mut pending = 0
   for p in (fileOf \$pairs \$tool) {
@@ -5671,8 +5536,7 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list =
   }
 }
 
-# a sync of one tool writes only what differs from its source, takes out what its folder maps no longer have, and
-# sets permissions where it wrote, so a sync that changes nothing writes nothing
+# so a sync that changes nothing writes nothing
 def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] {
   mut wrote = false
   mut same = 0
@@ -5728,8 +5592,7 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, link
   }
 }
 
-# a link at dst to target, in place of whatever is there. on windows a folder's is a junction, which needs no admin or
-# developer mode, and a file's a symlink, which needs one of them
+# on windows a folder's is a junction, which needs no admin or developer mode
 def --env fileLinkSync [target: string, dst: string] {
   fileClaim \$\\"link:(\$target)\\" \$dst
   if (fileDone 'sync' \$dst) or (fileLinkTarget \$dst) == \$target {
@@ -5760,8 +5623,7 @@ def --env fileLinkSync [target: string, dst: string] {
   true
 }
 
-# takes out what is at dst: a link alone, never what it points to, else the file or folder itself. on windows a link to
-# a folder goes with rmdir and one to a file with del
+# a link alone, never what it points to
 def fileUnlink [dst: string] {
   if (\$dst | path type) != 'symlink' {
     opPrintMaybeRunCmd rm --force --permanent --recursive \$\\"r#'(\$dst)'#\\"
@@ -5774,7 +5636,6 @@ def fileUnlink [dst: string] {
   }
 }
 
-# a remove of one tool takes out every folder map's destination whole, each file it wrote elsewhere, and its links
 def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] {
   let dirPaths = (fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) })
   for d in (\$dirPaths | where { |d| \$d | path exists }) {
@@ -5829,7 +5690,6 @@ def --env file [] {
       }
     }
     list => {
-      # what is in place on this machine: each file a tool here has, where it is
       for t in (\$tools | where { |t| fileBinHere \$t }) {
         let present = (
           (fileOf \$pairs \$t | each { |p| fileDst (fileField \$p 2) } | where { |d| \$d | path exists }) ++
@@ -6078,7 +5938,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -6107,7 +5967,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -6174,8 +6034,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -6216,8 +6075,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -6235,10 +6093,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -6265,8 +6121,7 @@ wutPathRefresh
 
 \$env.FILE_OUTDATED_PARTS = r#'zsh'#
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -6321,12 +6176,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -6336,13 +6191,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -6360,7 +6215,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -6372,7 +6227,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -6388,9 +6242,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -6400,8 +6252,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -6444,8 +6295,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -6470,14 +6320,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -6499,8 +6346,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -6513,9 +6359,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -6550,8 +6394,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -6588,12 +6431,11 @@ def replaceEnv [line] {
   return \$l
 }
 
-# a tool's key is the bin to look for: a config for something not installed is skipped rather than written
+# a tool's key is the bin to look for
 def fileBinHere [tool: string] {
   (\$tool in (\$env.FILE_SHARED_KEYS? | default [])) or (wutHas \$tool)
 }
 
-# one field of a plan entry, which is the key and then its parts, joined by |
 def fileField [entry: string, i: int] {
   \$entry | split row '|' | get \$i
 }
@@ -6602,7 +6444,7 @@ def fileDst [raw: string] {
   replaceEnv \$raw | path expand
 }
 
-# a link's own place and its target, as written: expanding through a link would name what it points to
+# as written: expanding through a link would name what it points to
 def fileLinkPath [raw: string] {
   replaceEnv \$raw | path expand --no-symlink
 }
@@ -6611,14 +6453,13 @@ def fileOf [entries: list, tool: string] {
   \$entries | where { |e| (fileField \$e 0) == \$tool }
 }
 
-# where a link at dst points, or null when dst is not a link
 def fileLinkTarget [dst: string] {
   if (\$dst | path type) == 'symlink' {
     ls --long --directory \$dst | get 0.target | path expand --no-symlink
   }
 }
 
-# remove takes back what is on disk, whether or not the tool still is: a pack removes a tool's files before the tool
+# whether or not the tool still is: a pack removes a tool's files before the tool
 def fileToolHere [tool: string, pairs: list, links: list = []] {
   if \$env.FILE_OP? == 'remove' {
     (
@@ -6630,8 +6471,7 @@ def fileToolHere [tool: string, pairs: list, links: list = []] {
   }
 }
 
-# the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
-# tool to pick. outdated fetches every source sync would, so it is gated the same
+# outdated fetches every source sync would, so it is gated the same
 def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, linksKey: string] {
   let pairs = (\$env | get -o \$pairsKey | default [])
   let links = (\$env | get -o \$linksKey | default [])
@@ -6643,7 +6483,7 @@ def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, lin
     opPrintWarn (if \$env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
     return false
   }
-  # a file two tools share is one file: it is listed under the first, as it is written once
+  # a file two tools share is written once, under the first
   mut shown = []
   for t in \$tools {
     opPrint \$t
@@ -6702,7 +6542,7 @@ def --env fileClaim [src: string, dst: string] {
   }
 }
 
-# what writing a source would do to its destination: nothing, a new file, or a changed one, by their bytes
+# by their bytes
 def fileState [content, dst: string] {
   if not (\$dst | path exists) {
     'new'
@@ -6713,18 +6553,15 @@ def fileState [content, dst: string] {
   }
 }
 
-# files in a folder map's destination that its source no longer has: a sync takes them out, so the folder is the
-# source's, without clearing and writing all of it again
+# so the folder is the source's, without clearing and writing all of it again
 def fileStray [tool: string, pairs: list, dirs: list] {
   let wanted = (fileOf \$pairs \$tool | each { |p| fileDst (fileField \$p 2) })
   fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) } | where { |d| \$d | path exists } | each { |d|
-    # from inside the dir, so a windows path's separators are never read as a pattern's escapes
+    # from inside the dir, so a windows path's separators are never read as escapes
     do { cd \$d; glob '**/*' --no-dir } | where { |f| \$f not-in \$wanted }
   } | flatten
 }
 
-# what a sync of one tool would change, said and not done: each file it would write, with the diff of a changed one,
-# and each it would take out
 def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list = []] {
   mut pending = 0
   for p in (fileOf \$pairs \$tool) {
@@ -6771,8 +6608,7 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list =
   }
 }
 
-# a sync of one tool writes only what differs from its source, takes out what its folder maps no longer have, and
-# sets permissions where it wrote, so a sync that changes nothing writes nothing
+# so a sync that changes nothing writes nothing
 def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] {
   mut wrote = false
   mut same = 0
@@ -6828,8 +6664,7 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, link
   }
 }
 
-# a link at dst to target, in place of whatever is there. on windows a folder's is a junction, which needs no admin or
-# developer mode, and a file's a symlink, which needs one of them
+# on windows a folder's is a junction, which needs no admin or developer mode
 def --env fileLinkSync [target: string, dst: string] {
   fileClaim \$\\"link:(\$target)\\" \$dst
   if (fileDone 'sync' \$dst) or (fileLinkTarget \$dst) == \$target {
@@ -6860,8 +6695,7 @@ def --env fileLinkSync [target: string, dst: string] {
   true
 }
 
-# takes out what is at dst: a link alone, never what it points to, else the file or folder itself. on windows a link to
-# a folder goes with rmdir and one to a file with del
+# a link alone, never what it points to
 def fileUnlink [dst: string] {
   if (\$dst | path type) != 'symlink' {
     opPrintMaybeRunCmd rm --force --permanent --recursive \$\\"r#'(\$dst)'#\\"
@@ -6874,7 +6708,6 @@ def fileUnlink [dst: string] {
   }
 }
 
-# a remove of one tool takes out every folder map's destination whole, each file it wrote elsewhere, and its links
 def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] {
   let dirPaths = (fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) })
   for d in (\$dirPaths | where { |d| \$d | path exists }) {
@@ -6929,7 +6762,6 @@ def --env file [] {
       }
     }
     list => {
-      # what is in place on this machine: each file a tool here has, where it is
       for t in (\$tools | where { |t| fileBinHere \$t }) {
         let present = (
           (fileOf \$pairs \$t | each { |p| fileDst (fileField \$p 2) } | where { |d| \$d | path exists }) ++
@@ -7176,7 +7008,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -7205,7 +7037,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -7272,8 +7104,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -7314,8 +7145,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -7333,10 +7163,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -7363,8 +7191,7 @@ wutPathRefresh
 
 \$env.FILE_LIST_PARTS = r#'zsh'#
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -7419,12 +7246,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -7434,13 +7261,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -7458,7 +7285,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -7470,7 +7297,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -7486,9 +7312,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -7498,8 +7322,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -7542,8 +7365,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -7568,14 +7390,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -7597,8 +7416,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -7611,9 +7429,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -7648,8 +7464,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -7686,12 +7501,11 @@ def replaceEnv [line] {
   return \$l
 }
 
-# a tool's key is the bin to look for: a config for something not installed is skipped rather than written
+# a tool's key is the bin to look for
 def fileBinHere [tool: string] {
   (\$tool in (\$env.FILE_SHARED_KEYS? | default [])) or (wutHas \$tool)
 }
 
-# one field of a plan entry, which is the key and then its parts, joined by |
 def fileField [entry: string, i: int] {
   \$entry | split row '|' | get \$i
 }
@@ -7700,7 +7514,7 @@ def fileDst [raw: string] {
   replaceEnv \$raw | path expand
 }
 
-# a link's own place and its target, as written: expanding through a link would name what it points to
+# as written: expanding through a link would name what it points to
 def fileLinkPath [raw: string] {
   replaceEnv \$raw | path expand --no-symlink
 }
@@ -7709,14 +7523,13 @@ def fileOf [entries: list, tool: string] {
   \$entries | where { |e| (fileField \$e 0) == \$tool }
 }
 
-# where a link at dst points, or null when dst is not a link
 def fileLinkTarget [dst: string] {
   if (\$dst | path type) == 'symlink' {
     ls --long --directory \$dst | get 0.target | path expand --no-symlink
   }
 }
 
-# remove takes back what is on disk, whether or not the tool still is: a pack removes a tool's files before the tool
+# whether or not the tool still is: a pack removes a tool's files before the tool
 def fileToolHere [tool: string, pairs: list, links: list = []] {
   if \$env.FILE_OP? == 'remove' {
     (
@@ -7728,8 +7541,7 @@ def fileToolHere [tool: string, pairs: list, links: list = []] {
   }
 }
 
-# the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
-# tool to pick. outdated fetches every source sync would, so it is gated the same
+# outdated fetches every source sync would, so it is gated the same
 def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, linksKey: string] {
   let pairs = (\$env | get -o \$pairsKey | default [])
   let links = (\$env | get -o \$linksKey | default [])
@@ -7741,7 +7553,7 @@ def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, lin
     opPrintWarn (if \$env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
     return false
   }
-  # a file two tools share is one file: it is listed under the first, as it is written once
+  # a file two tools share is written once, under the first
   mut shown = []
   for t in \$tools {
     opPrint \$t
@@ -7800,7 +7612,7 @@ def --env fileClaim [src: string, dst: string] {
   }
 }
 
-# what writing a source would do to its destination: nothing, a new file, or a changed one, by their bytes
+# by their bytes
 def fileState [content, dst: string] {
   if not (\$dst | path exists) {
     'new'
@@ -7811,18 +7623,15 @@ def fileState [content, dst: string] {
   }
 }
 
-# files in a folder map's destination that its source no longer has: a sync takes them out, so the folder is the
-# source's, without clearing and writing all of it again
+# so the folder is the source's, without clearing and writing all of it again
 def fileStray [tool: string, pairs: list, dirs: list] {
   let wanted = (fileOf \$pairs \$tool | each { |p| fileDst (fileField \$p 2) })
   fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) } | where { |d| \$d | path exists } | each { |d|
-    # from inside the dir, so a windows path's separators are never read as a pattern's escapes
+    # from inside the dir, so a windows path's separators are never read as escapes
     do { cd \$d; glob '**/*' --no-dir } | where { |f| \$f not-in \$wanted }
   } | flatten
 }
 
-# what a sync of one tool would change, said and not done: each file it would write, with the diff of a changed one,
-# and each it would take out
 def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list = []] {
   mut pending = 0
   for p in (fileOf \$pairs \$tool) {
@@ -7869,8 +7678,7 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list =
   }
 }
 
-# a sync of one tool writes only what differs from its source, takes out what its folder maps no longer have, and
-# sets permissions where it wrote, so a sync that changes nothing writes nothing
+# so a sync that changes nothing writes nothing
 def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] {
   mut wrote = false
   mut same = 0
@@ -7926,8 +7734,7 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, link
   }
 }
 
-# a link at dst to target, in place of whatever is there. on windows a folder's is a junction, which needs no admin or
-# developer mode, and a file's a symlink, which needs one of them
+# on windows a folder's is a junction, which needs no admin or developer mode
 def --env fileLinkSync [target: string, dst: string] {
   fileClaim \$\\"link:(\$target)\\" \$dst
   if (fileDone 'sync' \$dst) or (fileLinkTarget \$dst) == \$target {
@@ -7958,8 +7765,7 @@ def --env fileLinkSync [target: string, dst: string] {
   true
 }
 
-# takes out what is at dst: a link alone, never what it points to, else the file or folder itself. on windows a link to
-# a folder goes with rmdir and one to a file with del
+# a link alone, never what it points to
 def fileUnlink [dst: string] {
   if (\$dst | path type) != 'symlink' {
     opPrintMaybeRunCmd rm --force --permanent --recursive \$\\"r#'(\$dst)'#\\"
@@ -7972,7 +7778,6 @@ def fileUnlink [dst: string] {
   }
 }
 
-# a remove of one tool takes out every folder map's destination whole, each file it wrote elsewhere, and its links
 def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] {
   let dirPaths = (fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) })
   for d in (\$dirPaths | where { |d| \$d | path exists }) {
@@ -8027,7 +7832,6 @@ def --env file [] {
       }
     }
     list => {
-      # what is in place on this machine: each file a tool here has, where it is
       for t in (\$tools | where { |t| fileBinHere \$t }) {
         let present = (
           (fileOf \$pairs \$t | each { |p| fileDst (fileField \$p 2) } | where { |d| \$d | path exists }) ++
@@ -8271,7 +8075,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -8300,7 +8104,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -8367,8 +8171,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -8409,8 +8212,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -8428,10 +8230,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -8656,7 +8456,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -8685,7 +8485,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -8752,8 +8552,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -8794,8 +8593,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -8813,10 +8611,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -8843,8 +8639,7 @@ wutPathRefresh
 
 \$env.FILE_SYNC_PARTS = r#'nu|zsh'#
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -8899,12 +8694,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -8914,13 +8709,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -8938,7 +8733,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -8950,7 +8745,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -8966,9 +8760,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -8978,8 +8770,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -9022,8 +8813,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -9048,14 +8838,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -9077,8 +8864,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -9091,9 +8877,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -9128,8 +8912,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -9166,12 +8949,11 @@ def replaceEnv [line] {
   return \$l
 }
 
-# a tool's key is the bin to look for: a config for something not installed is skipped rather than written
+# a tool's key is the bin to look for
 def fileBinHere [tool: string] {
   (\$tool in (\$env.FILE_SHARED_KEYS? | default [])) or (wutHas \$tool)
 }
 
-# one field of a plan entry, which is the key and then its parts, joined by |
 def fileField [entry: string, i: int] {
   \$entry | split row '|' | get \$i
 }
@@ -9180,7 +8962,7 @@ def fileDst [raw: string] {
   replaceEnv \$raw | path expand
 }
 
-# a link's own place and its target, as written: expanding through a link would name what it points to
+# as written: expanding through a link would name what it points to
 def fileLinkPath [raw: string] {
   replaceEnv \$raw | path expand --no-symlink
 }
@@ -9189,14 +8971,13 @@ def fileOf [entries: list, tool: string] {
   \$entries | where { |e| (fileField \$e 0) == \$tool }
 }
 
-# where a link at dst points, or null when dst is not a link
 def fileLinkTarget [dst: string] {
   if (\$dst | path type) == 'symlink' {
     ls --long --directory \$dst | get 0.target | path expand --no-symlink
   }
 }
 
-# remove takes back what is on disk, whether or not the tool still is: a pack removes a tool's files before the tool
+# whether or not the tool still is: a pack removes a tool's files before the tool
 def fileToolHere [tool: string, pairs: list, links: list = []] {
   if \$env.FILE_OP? == 'remove' {
     (
@@ -9208,8 +8989,7 @@ def fileToolHere [tool: string, pairs: list, links: list = []] {
   }
 }
 
-# the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
-# tool to pick. outdated fetches every source sync would, so it is gated the same
+# outdated fetches every source sync would, so it is gated the same
 def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, linksKey: string] {
   let pairs = (\$env | get -o \$pairsKey | default [])
   let links = (\$env | get -o \$linksKey | default [])
@@ -9221,7 +9001,7 @@ def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, lin
     opPrintWarn (if \$env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
     return false
   }
-  # a file two tools share is one file: it is listed under the first, as it is written once
+  # a file two tools share is written once, under the first
   mut shown = []
   for t in \$tools {
     opPrint \$t
@@ -9280,7 +9060,7 @@ def --env fileClaim [src: string, dst: string] {
   }
 }
 
-# what writing a source would do to its destination: nothing, a new file, or a changed one, by their bytes
+# by their bytes
 def fileState [content, dst: string] {
   if not (\$dst | path exists) {
     'new'
@@ -9291,18 +9071,15 @@ def fileState [content, dst: string] {
   }
 }
 
-# files in a folder map's destination that its source no longer has: a sync takes them out, so the folder is the
-# source's, without clearing and writing all of it again
+# so the folder is the source's, without clearing and writing all of it again
 def fileStray [tool: string, pairs: list, dirs: list] {
   let wanted = (fileOf \$pairs \$tool | each { |p| fileDst (fileField \$p 2) })
   fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) } | where { |d| \$d | path exists } | each { |d|
-    # from inside the dir, so a windows path's separators are never read as a pattern's escapes
+    # from inside the dir, so a windows path's separators are never read as escapes
     do { cd \$d; glob '**/*' --no-dir } | where { |f| \$f not-in \$wanted }
   } | flatten
 }
 
-# what a sync of one tool would change, said and not done: each file it would write, with the diff of a changed one,
-# and each it would take out
 def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list = []] {
   mut pending = 0
   for p in (fileOf \$pairs \$tool) {
@@ -9349,8 +9126,7 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list =
   }
 }
 
-# a sync of one tool writes only what differs from its source, takes out what its folder maps no longer have, and
-# sets permissions where it wrote, so a sync that changes nothing writes nothing
+# so a sync that changes nothing writes nothing
 def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] {
   mut wrote = false
   mut same = 0
@@ -9406,8 +9182,7 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, link
   }
 }
 
-# a link at dst to target, in place of whatever is there. on windows a folder's is a junction, which needs no admin or
-# developer mode, and a file's a symlink, which needs one of them
+# on windows a folder's is a junction, which needs no admin or developer mode
 def --env fileLinkSync [target: string, dst: string] {
   fileClaim \$\\"link:(\$target)\\" \$dst
   if (fileDone 'sync' \$dst) or (fileLinkTarget \$dst) == \$target {
@@ -9438,8 +9213,7 @@ def --env fileLinkSync [target: string, dst: string] {
   true
 }
 
-# takes out what is at dst: a link alone, never what it points to, else the file or folder itself. on windows a link to
-# a folder goes with rmdir and one to a file with del
+# a link alone, never what it points to
 def fileUnlink [dst: string] {
   if (\$dst | path type) != 'symlink' {
     opPrintMaybeRunCmd rm --force --permanent --recursive \$\\"r#'(\$dst)'#\\"
@@ -9452,7 +9226,6 @@ def fileUnlink [dst: string] {
   }
 }
 
-# a remove of one tool takes out every folder map's destination whole, each file it wrote elsewhere, and its links
 def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] {
   let dirPaths = (fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) })
   for d in (\$dirPaths | where { |d| \$d | path exists }) {
@@ -9507,7 +9280,6 @@ def --env file [] {
       }
     }
     list => {
-      # what is in place on this machine: each file a tool here has, where it is
       for t in (\$tools | where { |t| fileBinHere \$t }) {
         let present = (
           (fileOf \$pairs \$t | each { |p| fileDst (fileField \$p 2) } | where { |d| \$d | path exists }) ++
@@ -9756,7 +9528,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -9785,7 +9557,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -9852,8 +9624,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -9894,8 +9665,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -9913,10 +9683,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -9943,8 +9711,7 @@ wutPathRefresh
 
 \$env.FILE_FIND_PARTS = r#'nu'#
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -9999,12 +9766,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -10014,13 +9781,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -10038,7 +9805,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -10050,7 +9817,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -10066,9 +9832,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -10078,8 +9842,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -10122,8 +9885,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -10148,14 +9910,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -10177,8 +9936,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -10191,9 +9949,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -10228,8 +9984,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -10266,12 +10021,11 @@ def replaceEnv [line] {
   return \$l
 }
 
-# a tool's key is the bin to look for: a config for something not installed is skipped rather than written
+# a tool's key is the bin to look for
 def fileBinHere [tool: string] {
   (\$tool in (\$env.FILE_SHARED_KEYS? | default [])) or (wutHas \$tool)
 }
 
-# one field of a plan entry, which is the key and then its parts, joined by |
 def fileField [entry: string, i: int] {
   \$entry | split row '|' | get \$i
 }
@@ -10280,7 +10034,7 @@ def fileDst [raw: string] {
   replaceEnv \$raw | path expand
 }
 
-# a link's own place and its target, as written: expanding through a link would name what it points to
+# as written: expanding through a link would name what it points to
 def fileLinkPath [raw: string] {
   replaceEnv \$raw | path expand --no-symlink
 }
@@ -10289,14 +10043,13 @@ def fileOf [entries: list, tool: string] {
   \$entries | where { |e| (fileField \$e 0) == \$tool }
 }
 
-# where a link at dst points, or null when dst is not a link
 def fileLinkTarget [dst: string] {
   if (\$dst | path type) == 'symlink' {
     ls --long --directory \$dst | get 0.target | path expand --no-symlink
   }
 }
 
-# remove takes back what is on disk, whether or not the tool still is: a pack removes a tool's files before the tool
+# whether or not the tool still is: a pack removes a tool's files before the tool
 def fileToolHere [tool: string, pairs: list, links: list = []] {
   if \$env.FILE_OP? == 'remove' {
     (
@@ -10308,8 +10061,7 @@ def fileToolHere [tool: string, pairs: list, links: list = []] {
   }
 }
 
-# the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
-# tool to pick. outdated fetches every source sync would, so it is gated the same
+# outdated fetches every source sync would, so it is gated the same
 def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, linksKey: string] {
   let pairs = (\$env | get -o \$pairsKey | default [])
   let links = (\$env | get -o \$linksKey | default [])
@@ -10321,7 +10073,7 @@ def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, lin
     opPrintWarn (if \$env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
     return false
   }
-  # a file two tools share is one file: it is listed under the first, as it is written once
+  # a file two tools share is written once, under the first
   mut shown = []
   for t in \$tools {
     opPrint \$t
@@ -10380,7 +10132,7 @@ def --env fileClaim [src: string, dst: string] {
   }
 }
 
-# what writing a source would do to its destination: nothing, a new file, or a changed one, by their bytes
+# by their bytes
 def fileState [content, dst: string] {
   if not (\$dst | path exists) {
     'new'
@@ -10391,18 +10143,15 @@ def fileState [content, dst: string] {
   }
 }
 
-# files in a folder map's destination that its source no longer has: a sync takes them out, so the folder is the
-# source's, without clearing and writing all of it again
+# so the folder is the source's, without clearing and writing all of it again
 def fileStray [tool: string, pairs: list, dirs: list] {
   let wanted = (fileOf \$pairs \$tool | each { |p| fileDst (fileField \$p 2) })
   fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) } | where { |d| \$d | path exists } | each { |d|
-    # from inside the dir, so a windows path's separators are never read as a pattern's escapes
+    # from inside the dir, so a windows path's separators are never read as escapes
     do { cd \$d; glob '**/*' --no-dir } | where { |f| \$f not-in \$wanted }
   } | flatten
 }
 
-# what a sync of one tool would change, said and not done: each file it would write, with the diff of a changed one,
-# and each it would take out
 def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list = []] {
   mut pending = 0
   for p in (fileOf \$pairs \$tool) {
@@ -10449,8 +10198,7 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list =
   }
 }
 
-# a sync of one tool writes only what differs from its source, takes out what its folder maps no longer have, and
-# sets permissions where it wrote, so a sync that changes nothing writes nothing
+# so a sync that changes nothing writes nothing
 def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] {
   mut wrote = false
   mut same = 0
@@ -10506,8 +10254,7 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, link
   }
 }
 
-# a link at dst to target, in place of whatever is there. on windows a folder's is a junction, which needs no admin or
-# developer mode, and a file's a symlink, which needs one of them
+# on windows a folder's is a junction, which needs no admin or developer mode
 def --env fileLinkSync [target: string, dst: string] {
   fileClaim \$\\"link:(\$target)\\" \$dst
   if (fileDone 'sync' \$dst) or (fileLinkTarget \$dst) == \$target {
@@ -10538,8 +10285,7 @@ def --env fileLinkSync [target: string, dst: string] {
   true
 }
 
-# takes out what is at dst: a link alone, never what it points to, else the file or folder itself. on windows a link to
-# a folder goes with rmdir and one to a file with del
+# a link alone, never what it points to
 def fileUnlink [dst: string] {
   if (\$dst | path type) != 'symlink' {
     opPrintMaybeRunCmd rm --force --permanent --recursive \$\\"r#'(\$dst)'#\\"
@@ -10552,7 +10298,6 @@ def fileUnlink [dst: string] {
   }
 }
 
-# a remove of one tool takes out every folder map's destination whole, each file it wrote elsewhere, and its links
 def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] {
   let dirPaths = (fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) })
   for d in (\$dirPaths | where { |d| \$d | path exists }) {
@@ -10607,7 +10352,6 @@ def --env file [] {
       }
     }
     list => {
-      # what is in place on this machine: each file a tool here has, where it is
       for t in (\$tools | where { |t| fileBinHere \$t }) {
         let present = (
           (fileOf \$pairs \$t | each { |p| fileDst (fileField \$p 2) } | where { |d| \$d | path exists }) ++
@@ -10845,7 +10589,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -10874,7 +10618,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -10941,8 +10685,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -10983,8 +10726,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -11002,10 +10744,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -11032,8 +10772,7 @@ wutPathRefresh
 
 \$env.FILE_FIND_PARTS = r#'gitconfig'#
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -11088,12 +10827,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -11103,13 +10842,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -11127,7 +10866,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -11139,7 +10878,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -11155,9 +10893,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -11167,8 +10903,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -11211,8 +10946,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -11237,14 +10971,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -11266,8 +10997,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -11280,9 +11010,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -11317,8 +11045,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -11355,12 +11082,11 @@ def replaceEnv [line] {
   return \$l
 }
 
-# a tool's key is the bin to look for: a config for something not installed is skipped rather than written
+# a tool's key is the bin to look for
 def fileBinHere [tool: string] {
   (\$tool in (\$env.FILE_SHARED_KEYS? | default [])) or (wutHas \$tool)
 }
 
-# one field of a plan entry, which is the key and then its parts, joined by |
 def fileField [entry: string, i: int] {
   \$entry | split row '|' | get \$i
 }
@@ -11369,7 +11095,7 @@ def fileDst [raw: string] {
   replaceEnv \$raw | path expand
 }
 
-# a link's own place and its target, as written: expanding through a link would name what it points to
+# as written: expanding through a link would name what it points to
 def fileLinkPath [raw: string] {
   replaceEnv \$raw | path expand --no-symlink
 }
@@ -11378,14 +11104,13 @@ def fileOf [entries: list, tool: string] {
   \$entries | where { |e| (fileField \$e 0) == \$tool }
 }
 
-# where a link at dst points, or null when dst is not a link
 def fileLinkTarget [dst: string] {
   if (\$dst | path type) == 'symlink' {
     ls --long --directory \$dst | get 0.target | path expand --no-symlink
   }
 }
 
-# remove takes back what is on disk, whether or not the tool still is: a pack removes a tool's files before the tool
+# whether or not the tool still is: a pack removes a tool's files before the tool
 def fileToolHere [tool: string, pairs: list, links: list = []] {
   if \$env.FILE_OP? == 'remove' {
     (
@@ -11397,8 +11122,7 @@ def fileToolHere [tool: string, pairs: list, links: list = []] {
   }
 }
 
-# the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
-# tool to pick. outdated fetches every source sync would, so it is gated the same
+# outdated fetches every source sync would, so it is gated the same
 def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, linksKey: string] {
   let pairs = (\$env | get -o \$pairsKey | default [])
   let links = (\$env | get -o \$linksKey | default [])
@@ -11410,7 +11134,7 @@ def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, lin
     opPrintWarn (if \$env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
     return false
   }
-  # a file two tools share is one file: it is listed under the first, as it is written once
+  # a file two tools share is written once, under the first
   mut shown = []
   for t in \$tools {
     opPrint \$t
@@ -11469,7 +11193,7 @@ def --env fileClaim [src: string, dst: string] {
   }
 }
 
-# what writing a source would do to its destination: nothing, a new file, or a changed one, by their bytes
+# by their bytes
 def fileState [content, dst: string] {
   if not (\$dst | path exists) {
     'new'
@@ -11480,18 +11204,15 @@ def fileState [content, dst: string] {
   }
 }
 
-# files in a folder map's destination that its source no longer has: a sync takes them out, so the folder is the
-# source's, without clearing and writing all of it again
+# so the folder is the source's, without clearing and writing all of it again
 def fileStray [tool: string, pairs: list, dirs: list] {
   let wanted = (fileOf \$pairs \$tool | each { |p| fileDst (fileField \$p 2) })
   fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) } | where { |d| \$d | path exists } | each { |d|
-    # from inside the dir, so a windows path's separators are never read as a pattern's escapes
+    # from inside the dir, so a windows path's separators are never read as escapes
     do { cd \$d; glob '**/*' --no-dir } | where { |f| \$f not-in \$wanted }
   } | flatten
 }
 
-# what a sync of one tool would change, said and not done: each file it would write, with the diff of a changed one,
-# and each it would take out
 def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list = []] {
   mut pending = 0
   for p in (fileOf \$pairs \$tool) {
@@ -11538,8 +11259,7 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list =
   }
 }
 
-# a sync of one tool writes only what differs from its source, takes out what its folder maps no longer have, and
-# sets permissions where it wrote, so a sync that changes nothing writes nothing
+# so a sync that changes nothing writes nothing
 def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] {
   mut wrote = false
   mut same = 0
@@ -11595,8 +11315,7 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, link
   }
 }
 
-# a link at dst to target, in place of whatever is there. on windows a folder's is a junction, which needs no admin or
-# developer mode, and a file's a symlink, which needs one of them
+# on windows a folder's is a junction, which needs no admin or developer mode
 def --env fileLinkSync [target: string, dst: string] {
   fileClaim \$\\"link:(\$target)\\" \$dst
   if (fileDone 'sync' \$dst) or (fileLinkTarget \$dst) == \$target {
@@ -11627,8 +11346,7 @@ def --env fileLinkSync [target: string, dst: string] {
   true
 }
 
-# takes out what is at dst: a link alone, never what it points to, else the file or folder itself. on windows a link to
-# a folder goes with rmdir and one to a file with del
+# a link alone, never what it points to
 def fileUnlink [dst: string] {
   if (\$dst | path type) != 'symlink' {
     opPrintMaybeRunCmd rm --force --permanent --recursive \$\\"r#'(\$dst)'#\\"
@@ -11641,7 +11359,6 @@ def fileUnlink [dst: string] {
   }
 }
 
-# a remove of one tool takes out every folder map's destination whole, each file it wrote elsewhere, and its links
 def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] {
   let dirPaths = (fileOf \$dirs \$tool | each { |d| fileDst (fileField \$d 1) })
   for d in (\$dirPaths | where { |d| \$d | path exists }) {
@@ -11696,7 +11413,6 @@ def --env file [] {
       }
     }
     list => {
-      # what is in place on this machine: each file a tool here has, where it is
       for t in (\$tools | where { |t| fileBinHere \$t }) {
         let present = (
           (fileOf \$pairs \$t | each { |p| fileDst (fileField \$p 2) } | where { |d| \$d | path exists }) ++

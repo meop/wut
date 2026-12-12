@@ -11,7 +11,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force $lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm ($lock_path | path dirname) } catch { |e| opRethrowInterrupt $e }
 }
 
@@ -40,7 +40,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = ($wut_home | path join 'vendor' '.nu')
   mkdir $work_dir
 
@@ -107,8 +107,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-($nu_vers)-($triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-($nu_vers)-($triple) folder
   let extract_target = if $ext_archive == 'zip' {
     mkdir $extract_dir
     $extract_dir
@@ -149,8 +148,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   $env.WUT_HOME = ($env.WUT_HOME? | default ($nu.home-dir | path join '.wut'))
   let wut_home = $env.WUT_HOME
   let ext = if $env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }

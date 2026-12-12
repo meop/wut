@@ -2,7 +2,6 @@ import { assertEquals, assertThrows } from '@std/assert'
 
 import { podmanLayers, qemuWants, virtNameClashes } from './virt.ts'
 
-// a merged qemu config as the client reads it: the architecture its environment names, and that one's cpu.cores
 function qemu(cores?: number, arch = 'x86_64') {
   return {
     environment: [`vm_sys_arch=${arch}`],
@@ -31,7 +30,6 @@ Deno.test('virt / qemu wants: cores are read under the architecture the config n
   assertEquals(qemuWants([['pi', config]]), { pi: 2 })
 })
 
-// the host's config as getCfgDirDump lists it: manager, instance, then a variant or a pod's container
 const host = [
   ['limits'],
   ['lxc', 'alma'],

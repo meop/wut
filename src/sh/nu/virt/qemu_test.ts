@@ -7,7 +7,7 @@ const QEMU_NU = new URL('./qemu.nu', import.meta.url).pathname
 type HostCpu = { cpu: number; socket: number; siblings: string; capacity?: number }
 type HostCpus = { sockets: number; cores: number; threads: number; pin: Array<number>; host: string }
 
-// a sysfs tree holding only what virtQemuHostCores reads; `coreType` is intel hybrid's list of performance cores
+// `coreType` is intel hybrid's list of performance cores
 async function hostCpus(cpus: Array<HostCpu>, online: string, coreType?: string): Promise<HostCpus | null> {
   const root = await Deno.makeTempDir()
   try {
@@ -38,7 +38,7 @@ async function hostCpus(cpus: Array<HostCpu>, online: string, coreType?: string)
   }
 }
 
-// smt siblings `n` apart, the way amd and intel both number them: every core first, then every core's second thread
+// every core first, then every core's second thread, as amd and intel both number them
 function smtCores(first: number, count: number, offset: number, capacity: number, socket = 0): Array<HostCpu> {
   return Array.from({ length: count }, (_, i) => first + i).flatMap((c) => [
     { cpu: c, socket, siblings: `${c},${c + offset}`, capacity },
@@ -143,7 +143,6 @@ Deno.test('nu / qemu / host cpus: a kernel without cpu_capacity counts every cpu
 type Topo = { online: Array<number>; sockets: Array<Array<Array<number>>> }
 type Claim = HostCpus | { error: string }
 
-// claiming needs no sysfs: the topology virtQemuHostCores would read is handed over as it is
 async function claim(topo: Topo, reserve: number, want?: number, reverse = false): Promise<Claim | null> {
   const body = [
     await Deno.readTextFile(QEMU_NU),
@@ -236,7 +235,6 @@ Deno.test("nu / qemu / claim: efficiency cores are never in the pool, so they ar
   assertEquals(out, { sockets: 1, cores: 3, threads: 2, pin: [2, 3, 4, 5, 6, 7], host: '0-1,8-11' })
 })
 
-// the client's half of the fit check: what the server says each config wants, against the cores this host has
 async function misfits(reserve: number, wants: Record<string, number>): Promise<Array<string> | null> {
   const out = await runNu([
     await Deno.readTextFile(QEMU_NU),
@@ -266,9 +264,7 @@ Deno.test('nu / qemu / misfits: a reserve taking every core blocks on its own', 
   assertEquals(out, ['cpu.reserve.cores 8 takes all 8 cores'])
 })
 
-// the bug this covers: `^swtpm.*glass` and `^qemu-system.*glass` took any process whose command line held glass, so
-// starting glass killed glass2's tpm, and glass read as running while only glass2 was. the patterns are put to grep -E,
-// the extended regex pgrep and pkill compile them as
+// grep -E is the extended regex pgrep and pkill compile them as
 Deno.test('nu / qemu / match: an instance finds its own qemu and swtpm, never another whose name it starts', async () => {
   const out = await runNu([
     await Deno.readTextFile(QEMU_NU),

@@ -1,7 +1,6 @@
 import type { Ctx } from '@meop/shire/ctx'
 
-// what a gate value asks of the context: sys_os_like is a family any part of whose name will do, sys_gpu every gpu
-// maker here joined with _, any of which will do, and the rest one value
+// sys_os_like is a family any part of whose name will do, sys_gpu every gpu maker here joined with _
 export function gateMatches(key: string, values: Array<string>, ctxVal: string): boolean {
   if (key === 'sys_os_like') {
     return values.some((v) => ctxVal.includes(v))

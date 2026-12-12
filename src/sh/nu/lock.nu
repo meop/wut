@@ -1,10 +1,10 @@
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   $env.WUT_HOME? | default ($nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == $pid)
   if ($found | is-empty) {
@@ -22,7 +22,7 @@ def wutLockHolderPid [held: string] {
   try { $held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt $e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = ($dir | path dirname)
   mkdir $parent
@@ -34,7 +34,6 @@ def wutLockMake [dir: string] {
   $made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [$nu.pid]
@@ -50,9 +49,7 @@ def wutLockLineage [] {
   $line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead $dir 'pid')
   let pid = (wutLockHolderPid $held)
@@ -62,8 +59,7 @@ def wutLockMine [dir: string] {
   ($env.WUT_LOCK_HOST? | default '') == $held or $pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = ($env.WUT_LOCK_SCOPE? | default '')
   if $what == '' {
@@ -106,8 +102,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, `pack sync`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, `pack sync`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine $dir)

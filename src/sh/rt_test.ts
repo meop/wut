@@ -15,8 +15,7 @@ const SHELLS: Array<{ sh: Sh; bin: string; args: Array<string>; ext: string }> =
   { sh: new ZSh(), bin: 'zsh', args: ['-f'], ext: 'zsh' },
 ]
 
-// the runtime as the server sends it, minus the request: each shell's op helpers, the pinned version, the machine,
-// then rt itself. a curl that always fails is first on PATH, so a sync never reaches the network
+// a curl that always fails is first on PATH, so a sync never reaches the network
 async function runRuntime(
   shell: (typeof SHELLS)[number],
   opts: { nuBody?: string; verbose: boolean; curl?: string; env?: Record<string, string> },
@@ -109,7 +108,6 @@ for (const shell of SHELLS) {
     }
   })
 
-  // a failed fetch is an error whatever the flags, and -v says each step that led to it
   Deno.test(`rt / ${shell.sh.name} / a sync says each step under -v, and its failure always`, async () => {
     const loud = await runRuntime(shell, { nuBody: 'echo 0.0.1', verbose: true })
     if (loud == null) {
@@ -125,7 +123,6 @@ for (const shell of SHELLS) {
         said,
       )
       assertEquals(said.includes(`failed to download nu ${NU_VERS}`), true, said)
-      // the lock is given back, so the next run can sync rather than wait out a lock nobody holds
       assertEquals(await exists(`${loud.wutHome}/vendor/.nu`), false)
     } finally {
       await Deno.remove(loud.wutHome, { recursive: true })
@@ -143,7 +140,6 @@ for (const shell of SHELLS) {
     }
   })
 
-  // a release is checked against its SHA256SUMS before it is unpacked: what matches is installed, what does not is not
   Deno.test(`rt / ${shell.sh.name} / a release is installed only when it matches its SHA256SUMS`, async () => {
     for (const matches of [true, false]) {
       const release = await Deno.makeTempDir()
@@ -192,8 +188,7 @@ for (const shell of SHELLS) {
   })
 }
 
-// curl as a nushell release: an archive holding a nu that says NU_VERS, its top dir named as the release names it, and
-// a SHA256SUMS listing it with its sum, or with the one in $RELEASE/sum when a test put one there
+// an archive whose top dir is named as the release names it, and a SHA256SUMS with its sum, or the one in $RELEASE/sum
 const RELEASE_CURL = `#!/bin/sh
 out=''
 url=''

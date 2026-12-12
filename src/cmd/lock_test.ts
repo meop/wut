@@ -7,9 +7,7 @@ const PIN = 'sysOsPlat=linux&wutNuPinned=1'
 const PIN_ARCH = `${PIN}&sysOs=arch`
 const PIN_HOST = `${PIN}&sysHost=host`
 
-// an op that may change the machine runs inside the host lock's scope, named for what a run waiting on it is told; one
-// that only reads runs outside it. pack info and outdated refresh each manager's index first, which writes it as an add
-// does; virt run is a foreground session that claims nothing. see docs/OPS.md (One host lock)
+// pack info and outdated refresh each manager's index, which writes it as an add does
 const CASES: Array<[string, string | null]> = [
   [`/sh/nu/pack/add/firefox?${PIN_ARCH}`, 'pack add'],
   [`/sh/nu/pack/rem/firefox?${PIN_ARCH}`, 'pack remove'],

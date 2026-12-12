@@ -15,7 +15,7 @@ function () {
 
   function nu_lock_release {
     rmdir "${lock_dir}" 2> /dev/null
-    # best-effort: only removes it if now empty, so a concurrent process's own in-flight files are never touched
+    # only removes it if now empty, so a concurrent process's in-flight files are never touched
     rmdir "${lock_dir:h}" 2> /dev/null
   }
 
@@ -51,7 +51,7 @@ function () {
       triple=${triple/%-gnu/-musl}
     fi
 
-    # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+    # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
     local work_dir="${wut_home}/vendor/.nu"
     mkdir -p "${work_dir}"
 

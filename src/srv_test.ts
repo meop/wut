@@ -4,7 +4,6 @@ import { assertSnapshot } from '@std/testing/snapshot'
 import { checkSyntax, req } from './_test.ts'
 import { runSrv } from './srv.ts'
 
-// /cfg serves bytes verbatim — a podman Build doc's Containerfile is fetched through it
 Deno.test('cfg / serves a file the client fetches at runtime', async (t) => {
   const res = await runSrv(req('/cfg/virt/host/podman/web/Dockerfile.app'))
   const body = await res.text()
@@ -24,14 +23,12 @@ Deno.test('cfg / missing file says so rather than serving nothing', async (t) =>
 Deno.test('error / unsupported operation', async (t) => {
   const body = await (await runSrv(req('/invalid/nu/file/sync'))).text()
   await assertSnapshot(t, body)
-  // This usually returns a simple echo, which is valid in most shells
   await checkSyntax('nu', body)
 })
 
 Deno.test('error / unsupported shell', async (t) => {
   const body = await (await runSrv(req('/sh/invalid/file/sync'))).text()
   await assertSnapshot(t, body)
-  // Defaults to a simple echo
   await checkSyntax('nu', body)
 })
 
@@ -65,8 +62,6 @@ Deno.test('error / command not found (zsh)', async (t) => {
   await checkSyntax('zsh', body)
 })
 
-// an argument is one path segment, so a name with a slash of its own travels percent encoded and is decoded after the
-// split. a pack yaml spells such names as they are, and a typed one is handed to the managers whole
 Deno.test('pack / a name with a slash stays one name, typed or in a group', async () => {
   const plan = async (path: string) => {
     const body = await (await runSrv(req(`/sh/nu/pack/add/${path}?sysOsPlat=linux&sysOs=arch&wutNuPinned=1`))).text()
@@ -75,7 +70,6 @@ Deno.test('pack / a name with a slash stays one name, typed or in a group', asyn
   const grouped = await plan('slashed')
   assertEquals(grouped.includes('"@scope/pkg"'), true)
   assertEquals(grouped.includes('"golang.org/x/tools/gopls"'), true)
-  // a package a group holds is not a name for the group, so typing one is a loose name like any other
   const held = await plan('golang.org%2Fx%2Ftools%2Fgopls')
   assertEquals(held.includes('test-slashed'), false)
   assertEquals(held.includes("r#'golang.org/x/tools/gopls'#"), true)
@@ -84,8 +78,6 @@ Deno.test('pack / a name with a slash stays one name, typed or in a group', asyn
   assertEquals(loose.includes("'github.com'"), false)
 })
 
-// the runtime checks and syncs the pinned nu before the command runs, so -v has to be in the environment by then, in
-// the bootstrap every shell starts from and in the pinned nu's own body
 Deno.test('-v / is set before the nu runtime runs, and only when asked', async () => {
   const runtime: Record<string, RegExp> = {
     nu: /^wutNuSync$/,
@@ -112,8 +104,6 @@ Deno.test('-v / is set before the nu runtime runs, and only when asked', async (
   }
 })
 
-// a switch belongs to the nearest command that has it, so wut's own can follow the command, and a command's own
-// letter stays its own
 Deno.test('switches / a root switch after the command is the root one, unless the command has that letter', async () => {
   const lines = async (path: string) => (await (await runSrv(req(path))).text()).split('\n')
   const pinned = 'sysOsPlat=linux&wutNuPinned=1'
@@ -122,7 +112,6 @@ Deno.test('switches / a root switch after the command is the root one, unless th
   assertEquals(add.includes("$env.YES = r#'1'#"), true)
   assertEquals(add.includes("$env.PACK_ADD_NAMES = r#'bat'#"), true)
 
-  // the hop carries it to the pinned nu at the level it belongs to
   const hop = await lines('/sh/zsh/pack/tidy/-v?sysOsPlat=linux')
   assertEquals(hop.some((l) => l.includes('http://x/sh/nu/--verbose/pack/tidy?sysOsPlat=linux&wutNuPinned=1')), true)
 

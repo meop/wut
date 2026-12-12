@@ -13,7 +13,7 @@ const sysOsPlatToNativeShell: Record<string, string> = {
   windows: 'pwsh',
 }
 
-// nu isn't guaranteed to be on PATH yet, so invoke wut's own pinned binary instead
+// nu isn't guaranteed to be on PATH yet
 function pinnedNuBinCmd(shell: Sh, sysOsPlat: string): string {
   const ext = sysOsPlat === 'windows' ? '.exe' : ''
   return shell.name === 'pwsh'
@@ -23,12 +23,12 @@ function pinnedNuBinCmd(shell: Sh, sysOsPlat: string): string {
     : `^($env.WUT_HOME | path join 'vendor' 'nu${ext}')`
 }
 
-// the pinned nu is where a command's client side runs: the only place a refreshed PATH has anything to serve
+// the only place a refreshed PATH has anything to serve
 export function isPinnedNu(shell: Sh, context: Ctx): boolean {
   return shell.name === 'nu' && context.req_srch.includes(WUT_NU_PINNED_PARAM)
 }
 
-// always hops to the pinned nu, even if already running as (unpinned) nu — the marker param tracks that
+// even if already running as (unpinned) nu; the marker param tracks that
 export async function redirectCommonShell(shell: Sh, context: Ctx): Promise<string | null> {
   if (context.req_srch.includes(WUT_NU_PINNED_PARAM)) {
     return null
@@ -61,12 +61,10 @@ export function execNativeShell(shell: Sh, plat: string, cmd: string): string {
 export function execScriptShell(shell: Sh, plat: string, shellFlavor: string, cmd: string): string {
   const targetShell = getScriptFlavorShell(shellFlavor)
   const bin = shellFlavor === 'nu' ? pinnedNuBinCmd(shell, plat) : shellFlavor
-  // the same ctrl-c handling as every nu script shire builds
   return `${bin} ${targetShell.execArgs(shell.toLiteral(targetShell.quietInterrupt(cmd)))}`
 }
 
-// a run that may change the machine: the runner holds the host lock from where it starts to, and the scope gives it
-// back when the run ends. what names the run to one that waits on it, `pack sync`; see docs/OPS.md (One host lock)
+// what names the run to one that waits on it, `pack sync`
 export function lockRun(shell: Sh, what: string, lines: Array<string>): Array<string> {
   return [
     `wutLockScope ${shell.toLiteral(what)} {`,
@@ -75,13 +73,11 @@ export function lockRun(shell: Sh, what: string, lines: Array<string>): Array<st
   ]
 }
 
-// a script is read by the shell it is written for, which is not always the platform's native one: script.yaml can
-// gate a pwsh script onto linux
+// script.yaml can gate a pwsh script onto linux
 export function getScriptFlavorShell(shellFlavor: string): Sh {
   return shellFlavor === 'nu' ? new NuSh() : shellFlavor === 'pwsh' ? new PowerSh() : new ZSh()
 }
 
-// a script file is spawned as its own process, so it needs its shell's op preamble loaded in directly
 export async function getScriptFlavorOpPreamble(shellFlavor: string): Promise<string> {
   const shell = getScriptFlavorShell(shellFlavor)
   const preamble = await shell.fileLoad(['op'])

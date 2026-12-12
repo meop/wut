@@ -8,8 +8,7 @@ const APP_NU = new URL('../app.nu', import.meta.url).pathname
 const SEL_NU = new URL('../sel.nu', import.meta.url).pathname
 const FILE_NU = new URL('./file.nu', import.meta.url).pathname
 
-// a config server of the sources given, and a home of its own, with each tool a stub on a PATH of its own, since being
-// installed is all the gate reads. the run gets the op and its plan, and what it printed comes back with the home
+// being installed is all the gate reads, so each tool is a stub on a PATH of its own
 async function withFiles(
   sources: Record<string, string>,
   setup: (home: string) => Promise<void>,
@@ -72,8 +71,6 @@ const plan = (op: string) => [
   `$env.FILE_${op.toUpperCase()}_DIRS = ['claude|{HOME}/c/hosts']`,
   `$env.FILE_${op.toUpperCase()}_PATH_PERMS = ['ssh|print perm-ssh' 'zellij|print perm-zellij' 'claude|print perm-claude']`,
 ]
-// zellij's config is already what the source says, its cert is not there yet, and a file claude's folder map no longer
-// has is still in place
 const lived = async (home: string) => {
   await Deno.mkdir(`${home}/z`)
   await Deno.writeTextFile(`${home}/z/config.kdl`, 'theme "a"\n')
@@ -82,8 +79,6 @@ const lived = async (home: string) => {
   await Deno.writeTextFile(`${home}/c/hosts/gone.md`, 'gone\n')
 }
 
-// a sync writes only what differs from its source, takes out what a folder map no longer has, sets permissions only
-// for a tool it wrote for, and acts only on the tools picked
 Deno.test('nu / file / sync writes only what changed, and only for the tools picked', async () => {
   let before = 0
   await withFiles(
@@ -101,15 +96,12 @@ Deno.test('nu / file / sync writes only what changed, and only for the tools pic
       assertStringIncludes(out, 'zellij: 1 unchanged')
       assertStringIncludes(out, 'perm-zellij')
       assertStringIncludes(out, 'perm-claude')
-      // ssh was not picked
       assertEquals(out.includes('perm-ssh'), false, out)
       assertEquals(await gone(`${home}/s/config`), true, out)
     },
   )
 })
 
-// the run as wut sends it: the plan, its pick, then the op. a tool not on PATH is not offered, so not written, even
-// with every row picked
 Deno.test('nu / file / sync through the plan writes only the tools here', async () => {
   await withFiles(
     { ...SOURCES, 'docker/config.json': '{}\n' },
@@ -130,7 +122,6 @@ Deno.test('nu / file / sync through the plan writes only the tools here', async 
   )
 })
 
-// a sync that would change nothing writes nothing, and sets no permissions
 Deno.test('nu / file / a sync with nothing to change writes nothing', async () => {
   await withFiles(
     SOURCES,
@@ -149,7 +140,6 @@ Deno.test('nu / file / a sync with nothing to change writes nothing', async () =
   )
 })
 
-// outdated says what a sync would do, with the diff of a changed file, and writes nothing
 Deno.test('nu / file / outdated lists what a sync would write and changes nothing', async () => {
   await withFiles(
     SOURCES,
@@ -167,7 +157,6 @@ Deno.test('nu / file / outdated lists what a sync would write and changes nothin
   )
 })
 
-// remove takes out a folder map's destination whole and each file written elsewhere, and leaves other tools' files
 Deno.test('nu / file / remove takes out what a tool was written', async () => {
   await withFiles(
     SOURCES,
@@ -185,7 +174,6 @@ Deno.test('nu / file / remove takes out what a tool was written', async () => {
   )
 })
 
-// list is what is in place here: each file of a tool here that is on disk
 Deno.test('nu / file / list shows the files in place', async () => {
   await withFiles(
     SOURCES,
@@ -236,7 +224,6 @@ Deno.test('nu / file / shared files sync when only the second consumer is picked
   )
 })
 
-// a link map puts a link where a copy would go, in place of the copy a sync wrote before, and takes back the link alone
 Deno.test('nu / file / a link replaces a copy, stays put, and goes alone', async () => {
   const run = (op: string, extra: Array<string> = []) => [
     `$env.FILE_OP = '${op}'`,
@@ -284,7 +271,6 @@ Deno.test('nu / file / a link replaces a copy, stays put, and goes alone', async
   )
 })
 
-// a file links as a folder does: claude's CLAUDE.md is the shared AGENTS.md
 Deno.test('nu / file / a file link replaces a copy', async () => {
   await withFiles(SOURCES, async (home) => {
     await Deno.mkdir(`${home}/shared`)
@@ -300,7 +286,6 @@ Deno.test('nu / file / a file link replaces a copy', async () => {
   })
 })
 
-// a file two tools share is written once, so the plan lists it once
 Deno.test('nu / file / the plan lists a shared file once', async () => {
   await withFiles(
     SOURCES,
@@ -317,7 +302,6 @@ Deno.test('nu / file / the plan lists a shared file once', async () => {
   )
 })
 
-// one source two tools write to places of their own, as claude's skills and the shared ones are: two writes, one fetch
 Deno.test('nu / file / a source written to two places is fetched once', async () => {
   await withFiles(
     SOURCES,

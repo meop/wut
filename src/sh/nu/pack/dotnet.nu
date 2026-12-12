@@ -1,7 +1,4 @@
-# dotnet's global tools are apphost binaries in ~/.dotnet/tools, recorded in its .store and shared by every dotnet. a
-# tool does not find its runtime through PATH but through DOTNET_ROOT, and with that unset falls back to the system's
-# dotnet location. so a dotnet is one install with its tools when DOTNET_ROOT names its own root, or, unset, when it
-# is the system's own
+# a dotnet tool finds its runtime through DOTNET_ROOT, unset the system's dotnet location, not through PATH
 def packDotnetRoot [] {
   which dotnet | get -o 0.path | default '' | path expand | path dirname
 }
@@ -10,7 +7,6 @@ def packDotnetToolsDir [] {
   [($env.HOME? | default $nu.home-dir) .dotnet tools] | path join
 }
 
-# dotnetup keeps the SDKs it installs, side by side, under its own root; a dotnet there is its, and moves with it
 def packDotnetupOwns [root: string] {
   (which dotnetup | is-not-empty) and ($root | path split | any { |p| $p == 'dotnetup' })
 }
@@ -22,10 +18,10 @@ def --env packDotnetHeld [] {
     return (packHeld "DOTNET_ROOT is another install's" [$"dotnet ($root)" $"DOTNET_ROOT ($set)"])
   }
   if $set == null and (packUnder $root ($env.HOME? | default $nu.home-dir)) {
-    # the value, not `dotnetup env set shell`: that writes a shell profile, and the env is the dotfiles' to set
+    # not `dotnetup env set shell`: that writes a shell profile
     return (packHeld "DOTNET_ROOT is not set, so its tools run on the system's dotnet" [$"DOTNET_ROOT=($root)"])
   }
-  # only once there are tools: a dotnet used for builds alone has nothing there to reach
+  # a dotnet used for builds alone has no tools to reach
   let tools = (packDotnetToolsDir)
   let held = ($tools | path join .store | path exists)
   if $held and not (($env.PACK_SHELL_PATH? | default $env.PATH) | any { |p| ($p | path expand) == ($tools | path expand) }) {
@@ -39,7 +35,7 @@ def --env packDotnetHeld [] {
   packHeld
 }
 
-# what it holds, by package id: the json form, since the table pads and truncates
+# the json form, since the table pads and truncates
 def --env packDotnetInstalled [] {
   packListedNames [dotnet tool list --global --format json] { |line| $line }
     | str join ''
@@ -67,8 +63,7 @@ def --env packDotnet [] {
       packOpRemove [$cmd tool uninstall --global] --each
     }
     sync => {
-      # dotnetup moves each sdk channel it tracks to its latest before the tools update against it. a distro's dotnet
-      # is that distro's to move
+      # a distro's dotnet is that distro's to move
       if ((packNameList 'PACK_SYNC_NAMES') | is-empty) and (packDotnetupOwns (packDotnetRoot)) {
         packOp [dotnetup update]
       }

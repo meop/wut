@@ -1,5 +1,5 @@
 def --env packPacman [] {
-  # the yaml states the narrowest manager that can serve the group; packManagerBest widens it to the aur helper here
+  # the yaml states the narrowest manager; packManagerBest widens it to the aur helper here
   let declared = ($env.PACK_MANAGER? | default 'pacman')
   let mgr = (packManagerBest $declared)
   if (

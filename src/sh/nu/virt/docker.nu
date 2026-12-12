@@ -12,7 +12,7 @@ def virtDocker [] {
     return
   }
 
-  # the keys wut owns in daemon.json: machine.slice as every container's parent, then docker.yaml's
+  # machine.slice as every container's parent, then docker.yaml's
   def dockerDaemon [] {
     let daemonFilePath = '/etc/docker/daemon.json'
     let current = if ($daemonFilePath | path exists) { open --raw $daemonFilePath | into string | from json } else { {} }
@@ -43,7 +43,7 @@ def virtDocker [] {
   match $env.VIRT_OP {
     add => {
       for instance in $env.VIRT_INSTANCES {
-        # its compose project, running or not, by name: a container that only mentions it is someone else's
+        # by name: a container that only mentions it is someone else's
         if (virtInstanceHere $cmd $instance) {
           opPrintWarn $"`($cmd)` instance `($instance)` is already added"
           continue
@@ -87,9 +87,7 @@ def virtDocker [] {
       }
     }
     list => {
-      # an instance is a compose project, so its containers are the ones compose labelled with it. a name filter
-      # matched part of a container's name, which put mydb's containers under db, and with no instance at all there
-      # was no filter, so every container on the machine was listed
+      # the containers compose labelled with the instance; a name filter would match part of a name
       for instance in (virtListed $cmd $env.VIRT_INSTANCES) {
         virtPrintAddressRows (virtDockerAddressRows $instance)
         opPrintRunCmd sudo $cmd container ls --all --filter $"label=com.docker.compose.project=($instance)" --format '"table {{.Names}}\\t{{.Image}}\\t{{.Ports}}\\t{{.State}}\\t{{.Status}}"' --no-trunc

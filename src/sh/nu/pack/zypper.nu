@@ -32,8 +32,7 @@ def --env packZypper [] {
       packOpSync [$cmd update] [$cmd install]
     }
     tidy => {
-      # --unneeded is what the other managers call orphans. zypper's --orphaned is what no repo offers: everything
-      # installed, when its repos fail to load, and it still exits 0
+      # --unneeded is what others call orphans. --orphaned is what no repo offers: everything, when the repos fail to load
       let pkgs = (run-external 'zypper' '--quiet' '--disable-repositories' 'packages' '--unneeded'
         | lines
         | where { |l| ($l | str trim | str starts-with 'i') }

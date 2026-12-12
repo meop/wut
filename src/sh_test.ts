@@ -8,7 +8,6 @@ import { checkSyntax, req } from './_test.ts'
 import { runSrv } from './srv.ts'
 import { execNativeShell, execScriptShell, getScriptFlavorOpPreamble } from './sh.ts'
 
-// pwsh → nu redirect
 Deno.test('pwsh / file / find (redirect)', async (t) => {
   const body = await (await runSrv(req('/sh/pwsh/file/find?sysOsPlat=linux'))).text()
   await assertSnapshot(t, body)
@@ -39,7 +38,6 @@ Deno.test('pwsh / virt / list (redirect)', async (t) => {
   await checkSyntax('pwsh', body)
 })
 
-// zsh → nu redirect
 Deno.test('zsh / file / find (redirect)', async (t) => {
   const body = await (await runSrv(req('/sh/zsh/file/find?sysOsPlat=linux'))).text()
   await assertSnapshot(t, body)
@@ -69,8 +67,6 @@ Deno.test('zsh / virt / list (redirect)', async (t) => {
   await assertSnapshot(t, body)
   await checkSyntax('zsh', body)
 })
-
-// --- execNativeShell ---
 
 Deno.test('execNativeShell - linux uses zsh', () => {
   const shell = new NuSh()
@@ -105,8 +101,6 @@ Deno.test('execNativeShell - special characters are safely wrapped', () => {
   assertEquals(result.length > 0, true)
 })
 
-// --- execScriptShell ---
-
 Deno.test('execScriptShell - nu flavor on linux invokes the pinned binary, not bare nu', () => {
   const shell = new ZSh()
   const result = execScriptShell(shell, 'linux', 'nu', 'print hello')
@@ -135,10 +129,6 @@ Deno.test('execScriptShell - zsh flavor delegates to execNativeShell', () => {
   )
 })
 
-// --- getScriptFlavorOpPreamble ---
-// a script is spawned as its own process, so it never inherits this response's own op* helpers unless they are
-// loaded into it directly
-
 Deno.test('getScriptFlavorOpPreamble - zsh flavor returns zsh op helpers', async () => {
   const preamble = await getScriptFlavorOpPreamble('zsh')
   assertEquals(preamble.includes('function opPrintWarn'), true)
@@ -157,16 +147,12 @@ Deno.test('getScriptFlavorOpPreamble - nu flavor returns nu op helpers', async (
   assertEquals(preamble.includes('def opPrintMaybeRunCmd'), true)
 })
 
-// script.yaml can gate a pwsh script onto linux, so the preamble follows what the script is written for, not
-// what the platform would otherwise reach for — the interpreter execScriptShell picks follows it too
 Deno.test('getScriptFlavorOpPreamble - follows the flavor, not the platform', async () => {
   assertEquals((await getScriptFlavorOpPreamble('pwsh')).includes('function opPrintWarn'), true)
   assertEquals((await getScriptFlavorOpPreamble('zsh')).includes('function opPrintWarn'), true)
   assertEquals((await getScriptFlavorOpPreamble('nu')).includes('def jsoncMerge'), true)
 })
 
-// a pwsh script spawned from nu receives the switches as env vars, and its op helpers and its own checks read them
-// there: when they read plain variables instead, --dry-run ran the commands for real and --yes still asked
 Deno.test('pwsh / script preamble / the switches cross into a spawned pwsh script', async () => {
   const marker = await Deno.makeTempFile()
   await Deno.remove(marker)

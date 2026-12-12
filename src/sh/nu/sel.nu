@@ -1,5 +1,4 @@
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = ($headers | enumerate | where { |h|
     ($rows | is-empty) or ($rows | any { |r| $r | get -o $h.index | default '' | is-not-empty })
@@ -54,12 +53,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in $env {
     opPrint ''
     return (1..$max | each { |i| $i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null

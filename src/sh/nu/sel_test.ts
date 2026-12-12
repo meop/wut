@@ -11,8 +11,7 @@ async function withSel(probe: string): Promise<string | null> {
   return await runNu([await getScriptFlavorOpPreamble('nu'), await Deno.readTextFile(SEL_NU), probe].join('\n'))
 }
 
-// what a typed answer picks: the prompt reads `[empty=all] (0=quit | 1[,][-]9)`, and anything it cannot read whole
-// picks nothing, the way 0 does
+// anything the prompt cannot read whole picks nothing, the way 0 does
 Deno.test('nu / sel / an answer picks rows by number, by range, or all', async () => {
   const cases: Array<[string, number, Array<number> | null]> = [
     ['', 3, [1, 2, 3]],
@@ -42,8 +41,6 @@ Deno.test('nu / sel / an answer picks rows by number, by range, or all', async (
   cases.forEach(([choice, max, expected], i) => assertEquals(got[i], expected, `'${choice}' of ${max}`))
 })
 
-// -y answers the picking too, and what it picked starts after a blank, as it does under the question; with no
-// terminal to answer from, nothing is picked rather than everything
 Deno.test('nu / sel / -y picks every row, and no terminal picks none', async () => {
   const yes = await withSel(`$env.YES = '1'\nprint '1) gitbin'\nprint (wutSelectRead 3 | to json --raw)`)
   if (yes == null) {

@@ -4,7 +4,7 @@ import { runNu } from '../../../_test.ts'
 
 const PODMAN_NU = new URL('./podman.nu', import.meta.url).pathname
 
-// net0 as podman network inspect shows it, made before podman.yaml set dns: false
+// made before podman.yaml set dns: false
 const NET0 = {
   name: 'net0',
   driver: 'bridge',

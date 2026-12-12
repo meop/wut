@@ -8,7 +8,7 @@ def --env packScoop [] {
 
   packRefreshForOp $bin
 
-  # a bucket qualifies a name for install alone: the other ops know an installed app by its own name
+  # a bucket qualifies a name for install alone
   if $env.PACK_OP in ['remove', 'renew', 'sync'] {
     let key = $"PACK_($env.PACK_OP | str uppercase)_NAMES"
     load-env {$key: ($env | get -o $key | default [] | each { |n| packScoopApp $n })}
@@ -45,8 +45,7 @@ def --env packScoop [] {
   }
 }
 
-# a name its bucket qualifies, games/xemu, needs that bucket added first: scoop installs from a bucket it has, and
-# adds a known one by its name alone. a bucket is a directory under scoop's buckets dir, so asking is a look there
+# scoop installs from a bucket it has, and adds a known one by name; a bucket is a directory under its buckets dir
 def --env packScoopBuckets [cmd: list<string>] {
   let root = ($env.SCOOP? | default ([($env.HOME? | default $nu.home-dir) scoop] | path join))
   let wanted = ($env.PACK_ADD_NAMES? | default [] | each { |raw| (packNameParts $raw).name }
@@ -58,7 +57,7 @@ def --env packScoopBuckets [cmd: list<string>] {
   }
 }
 
-# the app a name is, without the bucket that qualifies it: games/xemu is xemu
+# games/xemu is xemu
 def packScoopApp [raw: string] {
   let parts = (packNameParts $raw)
   [...$parts.flags ($parts.name | split row '/' | last)] | str join ' '

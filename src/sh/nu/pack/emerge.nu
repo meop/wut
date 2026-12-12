@@ -14,8 +14,7 @@ def --env packEmerge [] {
       packOpAdd [$cmd --noreplace]
     }
     info => {
-      # a bare term is a prefix to --search, so git answers with git-lfs and two dozen more; a % prefix makes it a
-      # regex, which the anchors pin to the one name, and @ matches it against category/name, which a whole name is
+      # a bare term is a prefix to --search; % makes it a regex the anchors pin, and @ matches against category/name
       for term in (packInfoNames) {
         let key = if ($term | str contains '/') { $"%@^($term)$" } else { $"%^($term)$" }
         packDo [$cmd --search $key]
@@ -28,11 +27,11 @@ def --env packEmerge [] {
       packOpOutdated [$cmd --pretend --update --deep --newuse '@world']
     }
     remove => {
-      # depclean with a name unmerges it and drops it from world, and refuses while anything still depends on it
+      # depclean with a name drops it from world, and refuses while anything still depends on it
       packOpRemove [$cmd --depclean]
     }
     renew => {
-      # --oneshot: rebuilt in place, and world is left as it is
+      # --oneshot: world is left as it is
       packOpRenew [$cmd --oneshot]
     }
     sync => {

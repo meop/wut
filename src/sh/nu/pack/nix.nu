@@ -1,5 +1,4 @@
-# a bare name is nixpkgs' attribute of that name, which is what profile add and eval take; profile list, remove and
-# upgrade name an element by its attribute alone
+# a bare name is nixpkgs' attribute; profile list, remove and upgrade name an element by its attribute alone
 def packNixInstallable [raw: string] {
   $raw | split row ' ' | each { |w|
     if ($w | is-empty) or ($w | str starts-with '-') or ($w | str contains '#') { $w } else { $"nixpkgs#($w)" }
@@ -47,7 +46,7 @@ def --env packNix [] {
     return
   }
 
-  # a profile is the user's own, so nothing here takes sudo
+  # a profile is the user's own
   match $env.PACK_OP {
     add => {
       load-env {PACK_ADD_NAMES: (packNameList 'PACK_ADD_NAMES' | each { |n| packNixInstallable $n })}

@@ -1,4 +1,4 @@
-# uv's own pythons as uv lists them: each install, then again for every link to it, under the install's key
+# each install, then again for every link to it, under the install's key
 def --env packUvListing [] {
   let res = (packAsk [uv python list --only-installed --managed-python --output-format json])
   if $res.exit_code != 0 {
@@ -7,14 +7,12 @@ def --env packUvListing [] {
   $res.stdout | from json
 }
 
-# uv's own pythons, one per install
 def --env packUvPythons [] {
   packUvListing | uniq-by key
 }
 
-# the links uv keeps in its bin dir, each a pin the way a gitbin name is: `python` follows the newest python there is,
-# `python3` the newest 3, `python3.14` the newest 3.14, and one naming a patch stays on it (python.exe and the rest on
-# windows). uv lists each under the install it reaches, and a link it does not own is not listed at all
+# `python` follows the newest python, `python3` the newest 3, `python3.14` the newest 3.14; one naming a patch stays on it
+# a link uv does not own is not listed
 def --env packUvLinks [listing: list<any>] {
   let bin = (packAsk [uv python dir --bin] | get stdout | str trim)
   if ($bin | is-empty) {
@@ -33,7 +31,7 @@ def --env packUvLinks [listing: list<any>] {
   } | compact
 }
 
-# where each tool's venv was made from: the home its pyvenv.cfg names
+# the home its pyvenv.cfg names
 def --env packUvToolHomes [] {
   let dir = (packAsk [uv tool dir] | get stdout | str trim)
   if ($dir | is-empty) or not ($dir | path exists) {
@@ -48,8 +46,7 @@ def --env packUvToolHomes [] {
   }
 }
 
-# a tool is a venv made on one python. one made on a python uv does not manage — a distro's — is moved by that
-# distro rather than by uv's python upgrade, and breaks when the distro moves its minor
+# a tool on a distro's python moves with the distro, and breaks when the distro moves its minor
 def --env packUvHeld [] {
   let pythons = (packAsk [uv python dir] | get stdout | str trim)
   let off = (packUvToolHomes | where { |t| not (packUnder $t.home $pythons) })
@@ -63,10 +60,7 @@ def --env packUvHeld [] {
   packHeld
 }
 
-# a python uv holds is let go once nothing links to it, the way gitbin lets go of a release no pin is on. its links are
-# the ones in uv's bin dir and the minor's own beside it in uv's python dir (cpython-3.14-...), which a venv uv made
-# runs through, so a patch `python upgrade` moved past is left with none. what a project's venv or a tool rests on is
-# not otherwise known, so a python that still has a link stays, however old: uv uninstalls it by hand
+# a venv uv made runs through the minor's own link (cpython-3.14-...); what a project's venv rests on is not known, so a python with a link stays
 def --env packUvPythonTidy [] {
   let dir = (packAsk [uv python dir] | get stdout | str trim | path expand --no-symlink)
   let listing = (packUvListing)
@@ -78,8 +72,7 @@ def --env packUvPythonTidy [] {
   }
 }
 
-# the stable cpythons uv could install for this machine, installed or not: what each link may move to. asked of the
-# downloads list rather than of what is installed, so a dry run plans what the sync will do
+# asked of the downloads list, so a dry run plans what the sync will do
 def --env packUvReleases [] {
   let res = (packAsk [uv python list --output-format json])
   if $res.exit_code != 0 {
@@ -94,7 +87,6 @@ def packUvOrder [v: record] {
   [$v.major $v.minor $v.patch] | each { |n| $n | fill --alignment right --character '0' --width 6 } | str join
 }
 
-# the newest release a pin allows, where it is newer than the one the link reaches now
 def packUvAhead [releases: list<any>, link: record] {
   let newest = ($releases
     | where { |v| $link.pin | enumerate | all { |e| ([$v.major $v.minor $v.patch] | get $e.index) == $e.item } }
@@ -102,17 +94,13 @@ def packUvAhead [releases: list<any>, link: record] {
   if $newest != null and (packUvOrder $newest) > (packUvOrder $link.version) { $newest } else { null }
 }
 
-# the minor the bare python link reaches now, or null where there is none
+# null where there is none
 def --env packUvTopMinor [] {
   let top = (packUvLinks (packUvListing) | where { |l| $l.pin | is-empty } | get -o 0)
   if $top == null { null } else { $"($top.version.major).($top.version.minor)" }
 }
 
-# each link in uv's bin dir moved to the newest release its pin allows. `python upgrade` moves each installed minor to
-# its newest patch and the pythonX.Y links with it. a pythonX link moves only through `install --default`, which takes
-# the bare python link along, so a major below the newest moves first and the bare link is set last, back onto the
-# newest of all. --default makes the two together, so a pythonX with no bare link is one taken apart by hand, and is
-# left. the minor the bare link ends on is returned for the tools to move to, or null where there is none
+# a pythonX link moves only through `install --default`, which takes the bare link along, so the bare link is set last. a pythonX with no bare link was taken apart by hand, and is left
 def --env packUvMoveLinks [] {
   packOp [uv python upgrade]
   let links = (packUvLinks (packUvListing))
@@ -145,11 +133,7 @@ def --env packUv [] {
   }
 
 
-  # uv doesn't expose a per-tool info command, but each tool is just an
-  # isolated venv under `uv tool dir`/<name> (undocumented as a stable path,
-  # but real and inspectable — the same pip metadata `uv pip show` reads
-  # anywhere else) with a standard venv layout, so pointing pip show at that
-  # tool's own interpreter reports on exactly what's actually installed.
+  # uv has no per-tool info, but each tool is a venv under `uv tool dir`/<name>, so pip show on its interpreter reports what is installed
   def getToolPython [name: string] {
     let dir = [(^$cmd tool dir | str trim) $name] | path join
     if $nu.os-info.name == windows {
@@ -161,7 +145,7 @@ def --env packUv [] {
 
   match $env.PACK_OP {
     add => {
-      # on a python uv manages, never a distro's that would move under the tool: see packUvHeld
+      # never a distro's python, which would move under the tool
       packOpAdd [$cmd tool install --managed-python] --each
     }
     info => {
@@ -184,10 +168,7 @@ def --env packUv [] {
       packOpRenew [$cmd tool install --reinstall --managed-python] --each
     }
     sync => {
-      # uv manages pythons as well as tools, and each link in its bin dir is a pin a bare sync moves along: see
-      # packUvMoveLinks. a machine with no python of uv's is not given one. the tools then move to the minor the bare
-      # python link names: a tool's venv is made on one python and stays there through `tool upgrade` unless it is
-      # given another. with no bare link they upgrade where they are. the pythons left behind are tidy's
+      # a tool's venv stays on its python through `tool upgrade` unless given another. a machine with no python of uv's is not given one
       let bare = ((packNameList 'PACK_SYNC_NAMES') | is-empty)
       let minor = if $bare { packUvMoveLinks } else { packUvTopMinor }
       let upgrade = if $minor == null { [] } else { [--managed-python --python $minor] }

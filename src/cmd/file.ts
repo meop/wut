@@ -90,12 +90,8 @@ const FILE_OP_PATH_PERMS_KEY = (op: string) => [FILE_KEY, op, 'path', 'perms']
 const FILE_OP_TOOLS_KEY = (op: string) => [FILE_KEY, op, 'tools']
 const FILE_OP_LINKS_KEY = (op: string) => [FILE_KEY, op, 'links']
 
-// the nu name for a key, matching how varSet* renders it
 const shellEnvKey = (parts: Array<string>) => parts.join('_').toUpperCase()
 
-// one key's files for this platform: each source and destination pair, the directories a folder map writes into, and
-// the permission commands to run after a write, every entry prefixed with the key. pack reads the same for a group's
-// own key, so a pack writes its files exactly as `file sync <key>` would
 export type FilePlan = { pairs: Array<string>; dirs: Array<string>; perms: Array<string>; links: Array<string> }
 
 const hasFiles = (plan: FilePlan) => plan.pairs.length > 0 || plan.links.length > 0
@@ -160,7 +156,6 @@ async function loadSync(): Promise<Sync> {
   return content
 }
 
-// a pack group's own files: the file.yaml key of the group's own name, when it has files on this platform
 export async function resolveFilePlan(
   shell: Sh,
   context: Ctx,
@@ -206,7 +201,6 @@ export async function defaultFilePlans(
   return found
 }
 
-// the file functions pack runs a group's files with
 export async function loadFileFns(shell: Sh): Promise<string> {
   return await shell.fileLoad([FILE_KEY, FILE_KEY], import.meta.resolve, ['..'])
 }
@@ -227,8 +221,7 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
     const key of Object.keys(content).filter((k) =>
       (!content[k].shared || filters.length > 0) && (!filters.length ||
         filters.some((f) => {
-          // a key is the one name a tool goes by. the acting ops take it whole; find, list and outdated read, so they
-          // take the start of a word, and look further, into the paths the tool's files come from
+          // the acting ops take a key whole; the reading ops take the start of a word, and look into its source paths
           return op === 'find' || op === 'list' || op === 'outdated'
             ? wordStartsWith(k, f) ||
               content[k]?.maps?.some((m) => evaluateGate(m.gate, context) && wordStartsWith(m.in ?? m.link ?? '', f))
@@ -291,8 +284,7 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
   }
 
   _shell = _shell.with(_shell.varSetStr(FILE_OP_KEY, op))
-  // outdated, sync and remove ask which tools, then act on those: outdated and sync fetch every source, and sync and
-  // remove write. find and list only read what the server sent and what is on disk, so there is nothing to gate
+  // find and list only read, so there is nothing to gate
   const gated = op === 'outdated' || op === 'sync' || op === 'remove'
   const run = gated
     ? [

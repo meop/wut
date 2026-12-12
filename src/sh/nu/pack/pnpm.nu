@@ -1,8 +1,6 @@
 const PACK_PNPM_RUNTIMES = ['bun' 'deno' 'node']
 
-# pnpm runs no package itself: a package's command runs on the node beside it in pnpm's bin dir, and only on one PATH
-# finds when pnpm holds none. so a pnpm with packages and no node of its own runs them on another install's. a node
-# PATH finds first is fine: pnpm's packages never look there
+# a package's command runs on the node beside it in pnpm's bin dir, and only on one PATH finds when pnpm holds none
 def --env packPnpmHeld [] {
   let res = (packAsk [pnpm bin --global])
   if $res.exit_code != 0 {
@@ -29,7 +27,6 @@ def --env packPnpm [] {
 
   match $env.PACK_OP {
     add => {
-      # a package's command runs on pnpm's own node, so a pnpm that holds none gets one before its first package
       let names = (packNameList 'PACK_ADD_NAMES')
       if ($names | any { |n| $n not-in $PACK_PNPM_RUNTIMES }) and 'node' not-in $names and 'node' not-in (packPnpmInstalled) {
         packOpStrict [$cmd runtime set node latest --global]
@@ -50,8 +47,7 @@ def --env packPnpm [] {
     }
     sync => {
       let held = if ((packNameList 'PACK_SYNC_NAMES') | is-not-empty) { packSyncNames } else { packPnpmInstalled }
-      # pnpm manages the node, bun and deno runtimes as well as packages, and records a runtime as the exact version
-      # it installed, so `update` cannot move one: a runtime is set again at its latest release
+      # pnpm records a runtime as the exact version it installed, so `update` cannot move one
       for r in ($held | where { |n| $n in $PACK_PNPM_RUNTIMES }) {
         packOp [$cmd runtime set $r latest --global]
       }

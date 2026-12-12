@@ -10,7 +10,7 @@ const VIRT_NU = new URL('./virt.nu', import.meta.url).pathname
 const SEL_NU = new URL('./sel.nu', import.meta.url).pathname
 const MATCH_NU = new URL('./match.nu', import.meta.url).pathname
 
-// a root holding only the file each manager's add leaves behind, which is all the added check reads
+// all the added check reads
 async function withAdded(files: Array<string>, probe: (root: string) => string): Promise<string | null> {
   const root = await Deno.makeTempDir()
   try {
@@ -54,8 +54,7 @@ Deno.test('virt.nu - a manager with nothing added leaves the plan, and a variant
   }
 })
 
-// docker leaves no file behind, so the daemon is asked: sudo and docker are stubs on a PATH of their own, and the
-// listing is compose's, verbatim
+// docker leaves no file behind, so the daemon is asked
 Deno.test('virt.nu - a docker instance is added when the daemon holds its compose project, running or not', async () => {
   const dir = await Deno.makeTempDir()
   try {
@@ -85,7 +84,6 @@ esac
   }
 })
 
-// list with a term: lxc-ls and docker's compose listing are stubs, verbatim, behind a sudo that only passes through.
 // the manager call is a stub too, since what it is handed is the thing under test
 async function withListed(plan: Record<string, Array<string>>, pick: Array<number>): Promise<string | null> {
   const dir = await Deno.makeTempDir()
@@ -126,8 +124,7 @@ esac`,
   }
 }
 
-// the bug this covers: `wut v l web` made a row of web under every manager, before asking any of them, which read as
-// each holding an instance called web. qemu is not on this PATH, so it is not asked at all
+// qemu is not on this PATH, so it is not asked at all
 Deno.test('virt.nu - list with a term shows what each manager has that matches, and a row per manager', async () => {
   const out = await withListed({ docker: ['web'], lxc: ['web'], qemu: ['web'] }, [2])
   if (out != null) {
@@ -135,14 +132,11 @@ Deno.test('virt.nu - list with a term shows what each manager has that matches, 
     assertEquals(summary.includes('docker\n  web-app\nlxc\n  web-proxy\n'), true)
     assertEquals(summary.includes('  web\n'), false)
     assertEquals(summary.includes('qemu'), false)
-    // the summary lists the matches; the table is only the choice
     assertEquals(summary.includes('manager\n-------\n1) docker'), true)
     assertEquals(after.trim().endsWith('-> lxc web'), true)
   }
 })
 
-// picking a row used to hand a manager one term of several, so `wut v l web proxy` picked on its web row listed every
-// web instance. a manager is a row now, and is handed every term
 Deno.test('virt.nu - list with several terms matches a name against all of them, and hands them all on', async () => {
   const out = await withListed({ docker: ['web', 'proxy'], lxc: ['web', 'proxy'] }, [1])
   if (out != null) {

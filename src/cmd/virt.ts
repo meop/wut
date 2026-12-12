@@ -39,42 +39,34 @@ const sysOsPlatToManager: Record<string, Array<string>> = {
   windows: [],
 }
 
-// the others have no `run` arm, so a plan naming them would prompt and do nothing
+// the others have no `run` arm
 const RUN_MANAGERS: Array<string> = ['qemu']
 
 const VIRT_KEY = 'virt'
 const VIRT_OP_KEY = [VIRT_KEY, 'op']
 const VIRT_PODMAN_NETWORKS_KEY = [VIRT_KEY, 'podman', 'networks']
-// the host's own limits.yaml, beside its manager folders: the qemu pool and the reserve step both read it
+// read by the qemu pool and the reserve step
 const VIRT_LIMITS_KEY = [VIRT_KEY, 'limits']
-// config name -> the cores per socket it asks for, for the client's check before any add or sync
 const VIRT_QEMU_WANTS_KEY = [VIRT_KEY, 'qemu', 'wants']
 const VIRT_OP_PARTS_KEY = (op: string) => [VIRT_KEY, op, 'parts']
-// add's --off
 const VIRT_OFF_KEY = [VIRT_KEY, 'off']
-// snap's --full and --tier, and the --to of roll and unsnap
 const VIRT_SNAP_FULL_KEY = [VIRT_KEY, 'snap', 'full']
 const VIRT_SNAP_TIER_KEY = [VIRT_KEY, 'snap', 'tier']
 const VIRT_SNAP_TO_KEY = [VIRT_KEY, 'snap', 'to']
 // podman.yaml's environment, as {name} in a pod's yamls
 const VIRT_PODMAN_ENV_KEY = [VIRT_KEY, 'podman', 'env']
-// pod -> the cfg paths it is built from, in order
 const VIRT_PODMAN_LAYERS_KEY = [VIRT_KEY, 'podman', 'layers']
 
-// hook -> lxc instances that have one
 const VIRT_LXC_HOOKS_KEY = [VIRT_KEY, 'lxc', 'hooks']
 const LXC_HOOKS = ['build', 'setup']
 
-// manager -> instances, for the client to filter by what is here and run after one prompt
 const VIRT_PLAN_KEY = [VIRT_KEY, 'plan']
 
-// manager -> 'pod=instances' entries, filtered by what is here the same way
 const VIRT_FIND_KEY = [VIRT_KEY, 'find']
 
 const ALL_MANAGERS = [...new Set(Object.values(sysOsPlatToManager).flat())]
 
-// an instance's name is its hostname and the name of its unit, so none may be a manager's, the host's, or one another
-// manager's instance already has. a pod counts; the containers inside it are named after it
+// an instance's name is its hostname and its unit's name, so it must be unique across managers and the host
 export function virtNameClashes(results: Array<Array<string>>, host: string): Array<string> {
   const owners = new Map<string, Set<string>>()
   for (const [manager, name] of results) {
@@ -110,7 +102,7 @@ function getSupportedManagers(context: Ctx) {
   return managers
 }
 
-// nu's virtDeepMerge: records merge, lists append, and anything else the later one wins
+// records merge, lists append, otherwise the later wins
 function deepMerge(base: unknown, over: unknown): unknown {
   const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v != null && !Array.isArray(v)
   if (isRecord(base) && isRecord(over)) {
@@ -126,7 +118,6 @@ function deepMerge(base: unknown, over: unknown): unknown {
   return over
 }
 
-// the cores per socket a qemu config asks for, under the architecture its own environment names, as the client reads it
 function qemuWantsCores(config: unknown): number | undefined {
   const c = config as {
     environment?: Array<string>
@@ -136,8 +127,7 @@ function qemuWantsCores(config: unknown): number | undefined {
   return arch ? c?.qemu?.architecture?.[arch]?.cpu?.cores : undefined
 }
 
-// the cores per socket each qemu config for the host asks for, variants only where they set their own. the client
-// checks them against the cores it has before any virt add or sync, since the server cannot see the host
+// the server cannot see the host's cores, so the client checks these
 export function qemuWants(configs: Array<[string, unknown]>): Record<string, number> {
   const wanted = new Map(configs.map(([name, config]) => [name, qemuWantsCores(config)]))
   const wants: Record<string, number> = {}
@@ -150,7 +140,6 @@ export function qemuWants(configs: Array<[string, unknown]>): Record<string, num
   return wants
 }
 
-// each config merged as the client merges it: the shared qemu.yaml, the instance, then a variant
 async function loadQemuConfigs(dirParts: Array<string>): Promise<Array<[string, unknown]>> {
   const load = (parts: Array<string>) => getCfgFileLoad(parts, { extension: Fmt.yaml })
   const base = await load([VIRT_KEY, 'qemu'])
@@ -166,8 +155,6 @@ async function loadQemuConfigs(dirParts: Array<string>): Promise<Array<[string, 
   return configs
 }
 
-// <instance>.build.nu and <instance>.setup.nu beside an lxc yaml, for the planned instances only, each after the defs
-// lxc.<hook>.nu beside lxc.yaml holds for every instance's
 async function lxcHooks(shell: Sh, plat: string, dirParts: Array<string>, instances: Array<string>) {
   const arms: Array<string> = []
   const hooks: Record<string, Array<string>> = Object.fromEntries(LXC_HOOKS.map((hook) => [hook, []]))
@@ -199,8 +186,6 @@ async function lxcHooks(shell: Sh, plat: string, dirParts: Array<string>, instan
   ]
 }
 
-// the files a pod is built from, in the order the client lays them over its pod yaml: the shared files its requires
-// names from cfg/virt/podman.d, each after the ones it requires itself, then the pod's own folder
 export function podmanLayers(
   host: string,
   pod: string,
@@ -236,7 +221,6 @@ export function podmanLayers(
   ]
 }
 
-// the requires of a file's Pod doc
 async function podmanRequires(parts: Array<string>): Promise<Array<string>> {
   const raw = await getCfgFileContent(parts, { extension: Fmt.yaml })
   if (raw == null) {
@@ -246,8 +230,6 @@ async function podmanRequires(parts: Array<string>): Promise<Array<string>> {
   return docs.find((d) => d?.kind === 'Pod')?.requires ?? []
 }
 
-// every pod's layers, and a [podman, pod, name] entry for each shared file a pod requires, so its container is found
-// and named like the pod's own
 async function loadPodman(dirParts: Array<string>) {
   const sharedNames = (await getCfgDirDump([VIRT_KEY, 'podman.d'], { extension: Fmt.yaml }))
     .filter((p) => p.length === 1)
@@ -317,8 +299,6 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
   }
 
   if (op === 'find') {
-    // find needs virt.nu too now that it asks the client which managers are here; the per manager files it
-    // does not, since it never calls one
     _shell = _shell
       .with(await _shell.fileLoad(['sel'], import.meta.resolve, ['..']))
       .with(await _shell.fileLoad(['lock'], import.meta.resolve, ['..']))
@@ -331,7 +311,6 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
       if (!supportedManagers.includes(r[0])) {
         continue
       }
-      // the manager is part of the path everywhere else (add, remove, list), so it filters here too
       // against the whole path, so a variant's name finds its instance
       if (filters.length > 0 && !partsMatch(r, filters, 'words')) {
         continue
@@ -357,7 +336,7 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
           if (!managerGroup.has('')) {
             managerGroup.set('', [])
           }
-          // a variant is not another instance, so it lands on the name its own yaml already put here
+          // a variant is not another instance
           const instances = managerGroup.get('')!
           if (!instances.includes(pod)) {
             instances.push(pod)
@@ -366,8 +345,6 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
       }
     }
 
-    // data, not printed lines: whether a manager is on this machine is the client's to answer, the same way
-    // virtPlanRun decides it for every other op
     const findMap: Record<string, Array<string>> = {}
     for (
       const [manager, podMap] of [...grouped.entries()].toSorted(([a], [b]) => a.localeCompare(b))
@@ -432,8 +409,6 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
       )
     }
 
-    // the plan is data: which manager takes which instances. whether that manager is on this machine, and the one
-    // decision about all of it, are the client's
     // run is a foreground session that claims nothing, so it takes no lock
     const planRun = op === 'run' ? ['virtPlanRun'] : lockRun(_shell, `${VIRT_KEY} ${op}`, ['virtPlanRun'])
     const applyResults = (results: Array<Array<string>>) => {
@@ -457,14 +432,12 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
     }
 
     if (op === 'list') {
-      // list reads, so it matches the way find does: a term that starts a manager's name picks the manager, and the
-      // rest are left for the client to put to what is installed
+      // a term that starts a manager's name picks the manager
       const managerFilters = filters.filter((f) => supportedManagers.some((m) => wordStartsWith(m, f)))
       const instanceFilters = filters.filter((f) => !managerFilters.includes(f))
       const managersToOp = managerFilters.length > 0
         ? supportedManagers.filter((m) => managerFilters.some((f) => wordStartsWith(m, f)))
         : supportedManagers
-      // same plan-then-ask-once path as add/remove/sync/tidy, so listing across managers asks once too
       const virtMap: Record<string, Array<string>> = Object.fromEntries(
         managersToOp.map((m) => [m, instanceFilters]),
       )
@@ -477,7 +450,7 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
           .with(['virtPlanRun'])
       }
     } else {
-      // checked across all of this host's config, whatever was named: a clash anywhere is a config to fix first
+      // a clash anywhere is a config to fix first
       const clashes = virtNameClashes(await getCfgDirDump(dirParts, { extension: Fmt.yaml }), context.sys_host ?? '')
       if (clashes.length) {
         return buildAndLog(
@@ -487,12 +460,11 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
           environment,
         )
       }
-      // the acting ops take names whole: a manager, a pod or an instance as it is spelled, in any order
       let results = [
         ...await getCfgDirDump(dirParts, { extension: Fmt.yaml, filters, match: 'exact' }),
         ...podman.entries.filter((parts) => !filters.length || partsMatch(parts, filters, 'exact')),
       ]
-      // a pod is one unit, written whole from all its files, so naming any of its containers takes all of them
+      // a pod is one unit, so naming any of its containers takes all of them
       const podsNamed = new Set(results.filter((parts) => parts[0] === 'podman').map((parts) => parts[1]))
       results = [
         ...results.filter((parts) => parts[0] !== 'podman'),
@@ -508,7 +480,7 @@ async function execOp(shell: Sh, context: Ctx, environment: Env, op: string) {
           parts[0] === 'podman' || parts.length <= 2 || (op === 'add' && named(parts[2]) && named(parts[1]))
         )
       }
-      // one foreground run, so the first of what was named: the instance itself sorts ahead of its variants
+      // the instance sorts ahead of its variants
       if (op === 'run' && filters.length) {
         results = results
           .filter((parts) => parts[1] && !(parts[0] === 'podman' && !parts[2]))

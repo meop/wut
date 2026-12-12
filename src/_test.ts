@@ -4,8 +4,7 @@ export function req(path: string): Request {
   return new Request('http://x' + path)
 }
 
-// runs a nu script and returns its stdout, so client-side decisions can be asserted rather than only snapshotted.
-// a run that reports a failure exits non-zero on purpose, so a test asserting that output can let it
+// a run that reports a failure exits non-zero on purpose
 export async function runNu(body: string, allowFailure = false): Promise<string | null> {
   const tmpFile = await Deno.makeTempFile({ suffix: '.nu' })
   try {
@@ -34,7 +33,7 @@ export async function runNu(body: string, allowFailure = false): Promise<string 
 
 export async function checkSyntax(shell: 'nu' | 'pwsh' | 'zsh', body: string): Promise<void> {
   if (shell === 'nu') {
-    // --ide-check reads a file, not stdin, and exits 0 whatever it finds: its errors are diagnostics on stdout
+    // --ide-check exits 0 whatever it finds: its errors are diagnostics on stdout
     const tmpFile = await Deno.makeTempFile({ suffix: '.nu' })
     try {
       await Deno.writeTextFile(tmpFile, body)

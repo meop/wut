@@ -72,8 +72,7 @@ function getFsAclWindowsVal(perm: AclPerm, user: string) {
   if (groupPerms !== '') {
     permBlocks.push(`"Administrators:(${groupPerms})"`)
   }
-  // removing inheritance would leave SYSTEM out, and sshd runs as SYSTEM: it could not read authorized_keys, so a key
-  // login fell back to a password. SYSTEM can read any file anyway, so it always keeps read, and other adds to that
+  // sshd runs as SYSTEM and must read authorized_keys, so SYSTEM always keeps read
   permBlocks.push(`"SYSTEM:(${getFsAclWindowsSymVal({ ...perm.other, read: true })})"`)
   return permBlocks.join(' ')
 }

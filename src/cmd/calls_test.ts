@@ -3,14 +3,12 @@ import { assertEquals } from '@std/assert'
 import { req } from '../_test.ts'
 import { runSrv } from '../srv.ts'
 
-// nu resolves an unknown command as an external one and fails when the line runs, so a helper that exists nowhere
-// is invisible to both the snapshots and the syntax check — it only shows up when someone runs the command
+// nu fails on an unknown command only when the line runs, so neither the snapshots nor the syntax check sees it
 const DEFINES = /(?:^|\n)\s*(?:def(?:\s+--env)?|function)\s+(?:--env\s+)?([A-Za-z][\w-]*)/g
 const CMD_STARTS = /(?:^|[\n{;|(])\s*([a-z][A-Za-z0-9]*)/g
 const OURS = /^(?:pack|file|script|virt|op)[A-Z]/
 
-// a call inside a def only runs if something calls that def — virtCallManager names every manager though one is
-// ever loaded — so it just has to exist somewhere. a call outside one runs for certain, and has to be right here.
+// a call inside a def only has to exist somewhere; a call outside one runs, and has to be right here
 // every def in a rendered body opens at column 0 and closes on a column 0 '}'
 function splitByReach(body: string): { runs: string; maybe: string } {
   const runs: Array<string> = []

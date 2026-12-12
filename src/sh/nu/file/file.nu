@@ -9,12 +9,11 @@ def replaceEnv [line] {
   return $l
 }
 
-# a tool's key is the bin to look for: a config for something not installed is skipped rather than written
+# a tool's key is the bin to look for
 def fileBinHere [tool: string] {
   ($tool in ($env.FILE_SHARED_KEYS? | default [])) or (wutHas $tool)
 }
 
-# one field of a plan entry, which is the key and then its parts, joined by |
 def fileField [entry: string, i: int] {
   $entry | split row '|' | get $i
 }
@@ -23,7 +22,7 @@ def fileDst [raw: string] {
   replaceEnv $raw | path expand
 }
 
-# a link's own place and its target, as written: expanding through a link would name what it points to
+# as written: expanding through a link would name what it points to
 def fileLinkPath [raw: string] {
   replaceEnv $raw | path expand --no-symlink
 }
@@ -32,14 +31,13 @@ def fileOf [entries: list, tool: string] {
   $entries | where { |e| (fileField $e 0) == $tool }
 }
 
-# where a link at dst points, or null when dst is not a link
 def fileLinkTarget [dst: string] {
   if ($dst | path type) == 'symlink' {
     ls --long --directory $dst | get 0.target | path expand --no-symlink
   }
 }
 
-# remove takes back what is on disk, whether or not the tool still is: a pack removes a tool's files before the tool
+# whether or not the tool still is: a pack removes a tool's files before the tool
 def fileToolHere [tool: string, pairs: list, links: list = []] {
   if $env.FILE_OP? == 'remove' {
     (
@@ -51,8 +49,7 @@ def fileToolHere [tool: string, pairs: list, links: list = []] {
   }
 }
 
-# the plan for the ops that act: which tools are here, each with the files it would write or remove, then a row per
-# tool to pick. outdated fetches every source sync would, so it is gated the same
+# outdated fetches every source sync would, so it is gated the same
 def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, linksKey: string] {
   let pairs = ($env | get -o $pairsKey | default [])
   let links = ($env | get -o $linksKey | default [])
@@ -64,7 +61,7 @@ def --env filePlanShow [pairsKey: string, dirsKey: string, toolsKey: string, lin
     opPrintWarn (if $env.FILE_OP == 'remove' { 'nothing to remove' } else { 'no tool here has files' })
     return false
   }
-  # a file two tools share is one file: it is listed under the first, as it is written once
+  # a file two tools share is written once, under the first
   mut shown = []
   for t in $tools {
     opPrint $t
@@ -123,7 +120,7 @@ def --env fileClaim [src: string, dst: string] {
   }
 }
 
-# what writing a source would do to its destination: nothing, a new file, or a changed one, by their bytes
+# by their bytes
 def fileState [content, dst: string] {
   if not ($dst | path exists) {
     'new'
@@ -134,18 +131,15 @@ def fileState [content, dst: string] {
   }
 }
 
-# files in a folder map's destination that its source no longer has: a sync takes them out, so the folder is the
-# source's, without clearing and writing all of it again
+# so the folder is the source's, without clearing and writing all of it again
 def fileStray [tool: string, pairs: list, dirs: list] {
   let wanted = (fileOf $pairs $tool | each { |p| fileDst (fileField $p 2) })
   fileOf $dirs $tool | each { |d| fileDst (fileField $d 1) } | where { |d| $d | path exists } | each { |d|
-    # from inside the dir, so a windows path's separators are never read as a pattern's escapes
+    # from inside the dir, so a windows path's separators are never read as escapes
     do { cd $d; glob '**/*' --no-dir } | where { |f| $f not-in $wanted }
   } | flatten
 }
 
-# what a sync of one tool would change, said and not done: each file it would write, with the diff of a changed one,
-# and each it would take out
 def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list = []] {
   mut pending = 0
   for p in (fileOf $pairs $tool) {
@@ -192,8 +186,7 @@ def --env fileOutdatedTool [tool: string, pairs: list, dirs: list, links: list =
   }
 }
 
-# a sync of one tool writes only what differs from its source, takes out what its folder maps no longer have, and
-# sets permissions where it wrote, so a sync that changes nothing writes nothing
+# so a sync that changes nothing writes nothing
 def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, links: list = []] {
   mut wrote = false
   mut same = 0
@@ -249,8 +242,7 @@ def --env fileSyncTool [tool: string, pairs: list, dirs: list, perms: list, link
   }
 }
 
-# a link at dst to target, in place of whatever is there. on windows a folder's is a junction, which needs no admin or
-# developer mode, and a file's a symlink, which needs one of them
+# on windows a folder's is a junction, which needs no admin or developer mode
 def --env fileLinkSync [target: string, dst: string] {
   fileClaim $"link:($target)" $dst
   if (fileDone 'sync' $dst) or (fileLinkTarget $dst) == $target {
@@ -281,8 +273,7 @@ def --env fileLinkSync [target: string, dst: string] {
   true
 }
 
-# takes out what is at dst: a link alone, never what it points to, else the file or folder itself. on windows a link to
-# a folder goes with rmdir and one to a file with del
+# a link alone, never what it points to
 def fileUnlink [dst: string] {
   if ($dst | path type) != 'symlink' {
     opPrintMaybeRunCmd rm --force --permanent --recursive $"r#'($dst)'#"
@@ -295,7 +286,6 @@ def fileUnlink [dst: string] {
   }
 }
 
-# a remove of one tool takes out every folder map's destination whole, each file it wrote elsewhere, and its links
 def --env fileRemoveTool [tool: string, pairs: list, dirs: list, links: list = []] {
   let dirPaths = (fileOf $dirs $tool | each { |d| fileDst (fileField $d 1) })
   for d in ($dirPaths | where { |d| $d | path exists }) {
@@ -350,7 +340,6 @@ def --env file [] {
       }
     }
     list => {
-      # what is in place on this machine: each file a tool here has, where it is
       for t in ($tools | where { |t| fileBinHere $t }) {
         let present = (
           (fileOf $pairs $t | each { |p| fileDst (fileField $p 2) } | where { |d| $d | path exists }) ++

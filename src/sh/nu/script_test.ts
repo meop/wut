@@ -8,7 +8,7 @@ const APP_NU = new URL('./app.nu', import.meta.url).pathname
 const SCRIPT_NU = new URL('./script.nu', import.meta.url).pathname
 const SEL_NU = new URL('./sel.nu', import.meta.url).pathname
 
-// a plan the way the server writes one; sh is on every PATH these tests run on, and the other command on none
+// sh is on every PATH these tests run on, and the other command on none
 async function withPlan(units: Array<Record<string, unknown>>, probe: string) {
   return await runNu([
     await getScriptFlavorOpPreamble('nu'),
@@ -61,7 +61,7 @@ Deno.test('script.nu - has_cmd needs one of its commands, no_cmd needs none of t
   }
 })
 
-// a linux service is known by its systemd unit file, and journald has one wherever systemd runs
+// journald has a unit file wherever systemd runs
 const JOURNALD = '/usr/lib/systemd/system/systemd-journald.service'
 
 Deno.test({
@@ -111,7 +111,7 @@ Deno.test('script.nu - the listing shows what is needed, then a group per reason
   }
 })
 
-// a path is how a macos app shows it is installed; / is on every machine these tests run on
+// / is on every machine these tests run on
 Deno.test('script.nu - has_path needs one of its paths, and a script without one is short of a tool', async () => {
   const units = [
     unit('path-here', 'setup', [], [], [], [], { paths: ['/'] }),
@@ -132,7 +132,6 @@ Deno.test('script.nu - has_path needs one of its paths, and a script without one
   }
 })
 
-// pxe is short of syslinux, which its own name does not say; docker is short of docker, which it does
 Deno.test('script.nu - a missing tool is named with what it is short of, where its own name does not say', async () => {
   const out = await withPlan(
     [
@@ -168,8 +167,6 @@ Deno.test('script.nu - with nothing needed the listing is only those groups, and
   }
 })
 
-// a script short of more than one thing is listed under the hardest to put right: a wrong desktop, then no desktop,
-// which ssh is to a no_ssh script, then a missing tool, so a tool is all that group is short of
 Deno.test('script.nu - a session gate lists its script under what the session is short of', async () => {
   const units = [
     unit('a', 'setup'),

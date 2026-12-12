@@ -42,7 +42,6 @@ Deno.test('nu / app / the commands a plan gates on, wherever they sit', async ()
   }
 })
 
-// the desktop's list is only read when a command is not on PATH, and then an app's command is as good as one there
 Deno.test('nu / app / a tool off PATH is here when a desktop entry names it', async () => {
   const data = await Deno.makeTempDir()
   try {

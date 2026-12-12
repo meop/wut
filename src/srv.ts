@@ -53,9 +53,7 @@ const NU_VERS_PATCH_KEY = ['nu', 'vers', 'patch']
 
 const VAR_REQ_URL_OP_KEY = (op: string) => ['req', 'url', op]
 
-// each argument is one path segment, so a name that has a slash of its own (`@std/path`, `golang.org/x/tools/gopls`,
-// `extras/vscode`) arrives percent encoded and is decoded only after the split. a segment that does not decode, from
-// a client that sends a bare %, is taken as it came
+// a name with a slash of its own (`golang.org/x/tools/gopls`) arrives percent encoded and is decoded after the split. a segment that does not decode is taken as it came
 function decodeSegment(segment: string): string {
   try {
     return decodeURIComponent(segment)
@@ -155,7 +153,7 @@ export async function runSrv(request: Request) {
       )
     }
 
-    // encoded again, since a redirect sends this path back to the server, which splits it once more
+    // encoded again, since the server splits a redirect's path once more
     const canonicalContext: Ctx = {
       ...context,
       req_path: ['', 'sh', sh, ...canonicalParts.map(encodeURIComponent)].join('/'),
@@ -171,7 +169,7 @@ export async function runSrv(request: Request) {
     }
 
     shell = shell.with(await shell.fileLoad(['rt'], import.meta.resolve, ['.']))
-    // every check that asks what is installed here reads PATH, so it starts as the one a new shell would have
+    // what is installed is read from PATH, so it starts as the one a new shell would have
     if (isPinnedNu(shell, canonicalContext)) {
       shell = shell.with(await shell.fileLoad(['path'], import.meta.resolve, ['.'])).with(['wutPathRefresh'])
     }

@@ -6,7 +6,6 @@ import { runNu } from '../../_test.ts'
 const PACK_NU = new URL('./pack.nu', import.meta.url).pathname
 const NU_DIR = new URL('.', import.meta.url).pathname
 
-// the exit code of the child nu a manager runs in, with pack's try around the manager
 async function packTry(cmd: string): Promise<number | null> {
   const pack = await Deno.readTextFile(PACK_NU)
   const constLine = pack.split('\n').find((l) => l.startsWith('const PACK_TRY_CATCH = '))!
@@ -37,8 +36,6 @@ Deno.test('nu / catch / a manager a signal or a ctrl-c ended is not kept inside 
   }
 })
 
-// every catch hands its error to opRethrowInterrupt (or packMarkFailed, which does) or keeps it to raise later, and
-// every try has a catch
 Deno.test('nu / catch / every catch in wut nu rethrows an interrupt', async () => {
   const offenders: Array<string> = []
   for await (const f of walk(NU_DIR, { exts: ['.nu'] })) {

@@ -16,7 +16,7 @@ def --env packApt [] {
       packOpInfo [$cmd show]
     }
     list => {
-      # nu code, like go's and deno's listings: a wut function does not exist in the fresh `nu -c` packOpList runs
+      # a wut function does not exist in the fresh `nu -c` packOpList runs
       let terms = (packNameList 'PACK_LIST_NAMES')
       for l in (packAptInstalled) {
         if ($terms | is-empty) or ($terms | any { |term| wutWordMatch $l $term }) {
@@ -25,8 +25,7 @@ def --env packApt [] {
       }
     }
     outdated => {
-      # a term pipes the listing through find, and apt warns any listing not written to a terminal that its output
-      # is for people: the same rows as at a terminal, so the warning says nothing here
+      # apt warns that a listing not written to a terminal is for people; the rows are the same
       packOpOutdated [$cmd -o Apt::Cmd::Disable-Script-Warning=true list --upgradable]
     }
     remove => {

@@ -1,7 +1,5 @@
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if $env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {

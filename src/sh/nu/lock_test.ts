@@ -16,7 +16,7 @@ async function nuScript(home: string, probe: string): Promise<string> {
   return script
 }
 
-// a nu process of its own per run, each with the same WUT_HOME, since what is under test is two runs meeting
+// a nu process per run, sharing WUT_HOME, since what is under test is two runs meeting
 async function nuCmd(home: string, probe: string, signal?: AbortSignal): Promise<Deno.Command> {
   return new Deno.Command('nu', {
     args: ['--no-config-file', await nuScript(home, probe)],
@@ -27,7 +27,7 @@ async function nuCmd(home: string, probe: string, signal?: AbortSignal): Promise
   })
 }
 
-// a run that should not wait is given a deadline, so one that waits on a lock it should hold fails rather than hangs
+// a deadline, so one that waits on a lock it should hold fails rather than hangs
 async function nuRun(home: string, probe: string, deadline = 30_000): Promise<Run | null> {
   let out: Deno.CommandOutput
   try {
@@ -74,8 +74,7 @@ async function plantLock(home: string, stamp: string | null, age = 0) {
   }
 }
 
-// reads the first run's stdout until it says it holds the lock, and answers with nu's own pid: a nu on PATH can be a
-// shim that runs nu as its child
+// answers with nu's own pid: a nu on PATH can be a shim that runs nu as its child
 async function untilHeld(reader: ReadableStreamDefaultReader<string>): Promise<{ held: string; seen: string }> {
   let seen = ''
   while (!/held \d+\n/.test(seen)) {
@@ -140,7 +139,6 @@ Deno.test('nu / lock / a scope inside a scope holds the one lock, and only the o
   })
 })
 
-// a chained wut is a process of its own: handed the stamp, or started by sudo, su or a service that drops it
 Deno.test('nu / lock / a run the holder started is inside its lock, with or without the environment', async () => {
   await withHome(async (home) => {
     const child = await nuScript(home, `wutLockScope 'script exec' { wutLockHold; print inside }`)
@@ -232,7 +230,7 @@ Deno.test('nu / lock / a ctrl-c to the holder gives the lock back', async () => 
 
 Deno.test('nu / lock / a lock whose holder is gone is taken over', async () => {
   await withHome(async (home) => {
-    // a pid no process has, and a live pid that has started since: what a crash leaves, and a pid handed on
+    // a pid no process has, and a live pid that started since
     for (const stamp of ['999999999 0', `${Deno.pid} 0`, 'not a stamp']) {
       await plantLock(home, stamp)
       const r = await nuRun(home, `wutLockScope 'pack add' { wutLockHold; print ran }`)

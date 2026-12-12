@@ -4,8 +4,7 @@ def scriptHasCmd [...cmds: string] {
 
 
 
-# a service is how a windows feature shows it is installed: sc.exe knows one by name (1060 is no such service), and on
-# linux a systemd unit file names one. a check per name, no shell to start
+# sc.exe exit 1060 is no such service
 def scriptHasSvc [...svcs: string] {
   $svcs | any { |s|
     match $nu.os-info.name {
@@ -16,26 +15,24 @@ def scriptHasSvc [...svcs: string] {
   }
 }
 
-# a path is how a macos app shows it is installed, or a tool that leaves a directory and no command. ~ is the home dir
+# or a tool that leaves a directory and no command
 def scriptHasPath [...paths: string] {
   $paths | any { |p| scriptPath $p | path exists }
 }
 
-# a gate's path with ~ as the home dir: HOME where it is set, which windows leaves to nu
+# windows leaves HOME to nu
 def scriptPath [path: string] {
   let home = ($env.HOME? | default $nu.home-dir)
   if $path == '~' or ($path | str starts-with '~/') { $path | str replace '~' $home } else { $path } | path expand
 }
 
-# the listing's groups for what is left out, in the order shown: the least to put right first, and last the one with
-# nothing to put right
+# the least to put right first
 const SCRIPT_SKIP_MISSING = 'unmet tool dependency'
 const SCRIPT_SKIP_DESKTOP = 'no desktop session'
 const SCRIPT_SKIP_DESKTOP_WRONG = 'wrong desktop session'
 const SCRIPT_SKIP_FOUND = 'found tool already'
 const SCRIPT_SKIPS = [$SCRIPT_SKIP_MISSING $SCRIPT_SKIP_DESKTOP $SCRIPT_SKIP_DESKTOP_WRONG $SCRIPT_SKIP_FOUND]
 
-# the has_ gates a unit fails: its commands, its services and its paths, where it needs one of them and has none
 def scriptShort [u: record] {
   [
     (if (($u.cmds | is-not-empty) and not (scriptHasCmd ...$u.cmds)) { $u.cmds } else { [] })
@@ -44,11 +41,7 @@ def scriptShort [u: record] {
   ] | where { |names| $names | is-not-empty }
 }
 
-# why the cheap gates leave one unit out here, or '' when it is needed: a no_ gate needs none of its commands or
-# services here, and a has_ gate needs one of its commands, services or paths. a unit that fails more than one is listed under the last of its
-# groups: a wrong desktop before no desktop session, which ssh is to a no_ssh script, before a missing tool. so a
-# missing tool is said only where the tool is all that is short. whether a script has more to do beyond that is its
-# own to say
+# a unit that fails more than one is listed under the last of its groups, so a missing tool is said only where the tool is all that is short
 def scriptSkip [u: record] {
   if (
     (($u.noCmds | is-not-empty) and (scriptHasCmd ...$u.noCmds))
@@ -66,7 +59,6 @@ def scriptSkip [u: record] {
   }
 }
 
-# a tool as the missing group names it: with what it is short of, where that goes by another name than its own
 def scriptShortName [u: record] {
   let short = (scriptShort $u)
   if ($u.tool in ($short | flatten)) {
@@ -80,7 +72,6 @@ def scriptNeeded [u: record] {
   (scriptSkip $u) == ''
 }
 
-# what this machine is offered
 def scriptPlanHere [] {
   $env.SCRIPT_PLAN? | default '[]' | from json | where { |u| scriptNeeded $u }
 }
@@ -106,7 +97,6 @@ def --env scriptPlanRun [] {
   }
 }
 
-# rows of action and its tools, in action order
 def scriptFindRows [units: list] {
   $units
     | group-by action
@@ -115,8 +105,6 @@ def scriptFindRows [units: list] {
     | each { |g| [$g.action, ($g.units | get tool | uniq | sort | str join ', ')] }
 }
 
-# the listing: each action with the tools needed here, then a group per reason for the ones the gates leave out. a
-# missing tool is named with the command or service it is short of
 def --env scriptFindRun [] {
   wutAppsLoad (wutGateCmds ($env.SCRIPT_PLAN? | default '[]' | from json))
   let units = ($env.SCRIPT_PLAN? | default '[]' | from json | each { |u|

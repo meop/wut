@@ -1,13 +1,9 @@
-# cabal builds a package from hackage into its store and links the package's executables into a bin dir. -z: a
-# cabal.project above the cwd would otherwise make the install about that project
+# -z: a cabal.project above the cwd would otherwise make the install about that project
 def packCabalInstall [] {
   [cabal install --ignore-project --install-method=symlink]
 }
 
-# the release a sync would move a tool to, as cabal's solver picks it: the newest one newer than the tool's that this
-# ghc can build, from the index `cabal update` refreshes. empty when there is none. asked with a constraint, since
-# unasked the solver keeps a release already in the store. -v2 is the one output that names the release picked, even
-# where the store already holds its build
+# asked with a constraint, since unasked the solver keeps a release already in the store. -v2 is the one output that names the release picked
 def --env packCabalNewer [tool: record] {
   let cmds = [cabal install --ignore-project --dry-run -v2 --constraint $"($tool.package) > ($tool.version)" $tool.package]
   $env.PACK_PRINTED = '1'
@@ -20,7 +16,7 @@ def --env packCabalNewer [tool: record] {
   $"($res.stdout)\n($res.stderr)" | lines | parse --regex $pattern | get -o 0.version | default ''
 }
 
-# a version as a list of numbers, so two can be put in order. ghcup spells a revision of a release with -r1
+# ghcup spells a revision of a release with -r1
 def packVersionParts [version: string] {
   $version | split row '-' | first | split row '.' | each { |p| try { $p | into int } catch { |e| opRethrowInterrupt $e; 0 } }
 }
@@ -38,8 +34,7 @@ def packVersionNewer [a: string, b: string] {
   false
 }
 
-# a release built by a ghc other than this cabal's is behind as well: a haskell executable carries the libraries its
-# ghc built, so only a rebuild gets the new ghc's
+# an executable carries the libraries its ghc built, so a new ghc needs a rebuild
 def packCabalRebuilt [tool: record, ghc: string] {
   ($ghc | is-not-empty) and $tool.ghc != $ghc
 }
@@ -50,8 +45,7 @@ def --env packWindowsLinks [] {
   $res.exit_code == 0 and ($res.stdout | str contains '0x1')
 }
 
-# cabal and the ghc it builds with are one install: ghcup's side by side in its bin dir, or a distro's. compared by the
-# dir PATH found each in, since ghcup's are links into versioned dirs of their own
+# compared by the dir PATH found each in, since ghcup's are links into versioned dirs of their own
 def --env packCabalHeld [] {
   let cabal = (which cabal | get -o 0.path)
   let ghc = (which ghc | get -o 0.path)
@@ -65,7 +59,7 @@ def --env packCabalHeld [] {
   if $res.exit_code != 0 {
     return (packHeld 'ghc does not run' [$"ghc ($ghc)"])
   }
-  # where cabal keeps its store and links is its own answer, and only `cabal path` gives it
+  # only `cabal path` says where cabal keeps its store and links
   if (packAsk [cabal path] --home).exit_code != 0 {
     return (packHeld 'cabal does not say where it keeps its tools: `cabal path` is in cabal 3.12 and newer' [
       $"cabal ($cabal)"
@@ -79,7 +73,7 @@ def --env packCabalHeld [] {
   packHeld
 }
 
-# ghcup's raw listing: one tool version a line, its tags after it
+# one tool version a line, its tags after it
 def --env packGhcupList [ghcup: string, args: list<string>] {
   let res = (packComplete ([$ghcup list --raw-format] ++ $args))
   $res.stdout | lines | each { |l| $l | str trim | split row ' ' } | where { |f| ($f | length) >= 2 } | each { |f|
@@ -87,9 +81,7 @@ def --env packGhcupList [ghcup: string, args: list<string>] {
   }
 }
 
-# ghcup, where the cabal on PATH is one it put down: in the bin dir ghcup says is its own. by the dir PATH found cabal
-# in, not by what it links to: ghcup's cabal is a link into ghcup's own tree, and a ghcup beside a distro's cabal has
-# a bin dir of its own somewhere else
+# by the dir PATH found cabal in, not by what it links to: ghcup's cabal is a link into ghcup's own tree
 def --env packGhcupPath [] {
   let cabal = (which cabal | get -o 0.path)
   let ghcup = (which ghcup | get -o 0.path)
@@ -105,11 +97,7 @@ def --env packGhcupPath [] {
   }
 }
 
-# ghcup is to cabal what goup is to go: it puts down ghc, cabal, hls and stack, and is no package manager. it keeps no
-# channel, so where the cabal on PATH is its own, each installed ghc moves to the newest patch of its own release, the
-# way rustup moves a 1.99 toolchain, and the one that was set stays set. cabal, hls and stack move up to the version
-# ghcup recommends, never down from one set newer by hand. each moves in place: the version it moved from goes, and
-# only once the new one is in
+# ghcup keeps no channel: each ghc moves to the newest patch of its release, and the rest move up to what ghcup recommends, never down from one set newer by hand. the old version goes only once the new one is in
 def --env packGhcupUpdate [] {
   let ghcup = (packGhcupPath)
   if $ghcup == null {
@@ -151,7 +139,7 @@ def --env packGhcupUpdate [] {
   }
 }
 
-# a version already installed is set rather than installed again: ghcup skips an install it already has, --set and all
+# ghcup skips an install it already has, --set and all
 def --env packGhcupMove [ghcup: string, tool: string, from: string, to: string, set: bool, have: bool] {
   let put = if not $have {
     [$ghcup install $tool $to] ++ (if $set { [--set] } else { [] }) ++ [';']
@@ -215,7 +203,6 @@ def --env packCabal [] {
       }
     }
     remove => {
-      # cabal has no uninstall: a package's executables are links into its store, which keeps the build
       let tools = (packCabalTools)
       for n in (packNameList 'PACK_REMOVE_NAMES') {
         for t in ($tools | where { |t| packCabalNamed $t $n }) {
@@ -225,8 +212,7 @@ def --env packCabal [] {
       load-env {PACK_REMOVE_NAMES: []}
     }
     sync => {
-      # an install is cabal's update, so the packages are what its links say it holds, narrowed by what was asked
-      # for, each put back in the dir its links are in
+      # an install is cabal's update, so the packages are what its links say it holds
       let asked = (packNameList 'PACK_SYNC_NAMES')
       if ($asked | is-empty) {
         packGhcupUpdate
@@ -236,7 +222,7 @@ def --env packCabal [] {
         packCabalTools | where { |t| ($asked | is-empty) or ($asked | any { |n| packCabalNamed $t $n }) }
           | uniq-by package dir
       )
-      # the release is named, since unasked the solver keeps the one the store already has
+      # unasked, the solver keeps the one the store already has
       for t in $tools {
         let newer = (packCabalNewer $t)
         if ($newer | is-not-empty) or (packCabalRebuilt $t $ghc) {

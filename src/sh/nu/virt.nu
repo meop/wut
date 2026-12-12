@@ -59,8 +59,7 @@ def virtManagerHere [manager: string] {
   which $bin | is-not-empty
 }
 
-# whether an instance was added here: the file its manager's add leaves behind, or for docker, which leaves none, the
-# compose project the daemon holds, stopped ones included
+# docker leaves no file, so its compose project counts, stopped ones included
 def virtInstanceHere [manager: string, instance: string, root: string = '/'] {
   let name = ($instance | split row '/' | first)
   match $manager {
@@ -72,15 +71,12 @@ def virtInstanceHere [manager: string, instance: string, root: string = '/'] {
   }
 }
 
-# the names a manager's list shows, narrowed by its terms: each term starts a word of the name, and a name has to
-# match every one. list's summary asks this before the gate and each manager's list after it, so what the summary
-# says a manager has and what its dump then shows cannot drift
+# each term starts a word of the name, and a name has to match every one
 def virtListed [manager: string, terms: list<string> = []] {
   let names = match $manager {
-    # --all, as virtInstanceHere has it: a stopped project is still added, and remove and sync still act on it
+    # --all: a stopped project is still added
     docker => (^sudo docker compose ls --all --format json | complete | get stdout | if ($in | is-not-empty) { from json | get Name } else { [] }),
-    # bare lxc-ls wraps names across lines at terminal width, not just spaces within one. split on whitespace alone:
-    # split words also breaks at a hyphen, which made web-proxy two instances, web and proxy
+    # bare lxc-ls wraps names across lines; `split words` would split web-proxy at its hyphen
     lxc => (^sudo lxc-ls | complete | get stdout | split row --regex '\s+' | where { is-not-empty }),
     podman => (virtListedFiles '/etc/containers/systemd' '\.kube$' { |b| $b | str replace '.kube' '' }),
     qemu => (virtListedFiles '/etc/systemd/system' '^qemu-[^/]+\.service$' { |b| $b | str replace 'qemu-' '' | str replace '.service' '' }),
@@ -96,15 +92,12 @@ def virtListedFiles [dir: string, pattern: string, name: closure] {
   ls $dir | get name | each { |f| $f | path basename } | where { |b| $b =~ $pattern } | each { |b| do $name $b }
 }
 
-# remove undoes an add and sync replays one, so their plans hold only what was added here, as pack's remove and sync hold
-# only what is installed: the rest of what the host's config names is add's
 def virtPlanAdded [entries: list, root: string = '/'] {
   $entries
     | each { |e| $e | update instances ($e.instances | where { |i| virtInstanceHere $e.manager $i $root }) }
     | where { |e| $e.instances | is-not-empty }
 }
 
-# whether a unit starts at boot, and whether it runs now
 def virtUnitState [unit: string] {
   {
     enabled: ((^systemctl is-enabled $unit | complete | get stdout | str trim) == 'enabled'),
@@ -112,7 +105,6 @@ def virtUnitState [unit: string] {
   }
 }
 
-# add's --off: a new instance is left stopped and is not started at boot
 def virtAddOff [] {
   ($env.VIRT_OFF? | default '') == '1'
 }
@@ -144,7 +136,7 @@ def --env virtPlanRun [] {
     virtQemuFitRun
   }
 
-  # list's instances are its terms, not names: they go to virtListPlanRun, which finds what they match first
+  # list's instances are terms, not names
   if $env.VIRT_OP? == 'list' and ($managed | any { |e| $e.instances | is-not-empty }) {
     virtListPlanRun $managed
     return
@@ -156,9 +148,7 @@ def --env virtPlanRun [] {
     return
   }
 
-  # one row per instance: removing a vm is destructive and they are independent of each other, so the
-  # choice has to reach a single one. an empty instance list is not none, it is every one the manager
-  # has, which only the manager can name — so it collapses to one row that stands for all of them
+  # removing a vm is destructive, so the choice reaches a single one. an empty instance list means every one, which only the manager can name
   let rows = ($here | each { |e|
     if ($e.instances | is-empty) {
       [{manager: $e.manager, instance: 'all', every: true}]
@@ -177,7 +167,7 @@ def --env virtPlanRun [] {
   let chosen = ($picked | each { |i| $rows | get ($i - 1) })
 
   $env.VIRT_AGREED = '1'
-  # roll and unroll ask once more per instance, and hold the lock after that answer
+  # roll and unroll ask once more per instance
   if $env.VIRT_OP? not-in ['roll' 'unroll'] {
     wutLockHold
   }
@@ -195,7 +185,7 @@ def --env virtPlanRun [] {
     hide-env VIRT_MANAGER
   }
 
-  # only the exceptions, after everything else had its turn: one instance failing does not stop the next
+  # one instance failing does not stop the next
   let failed = ($env.VIRT_FAILED? | default [])
   if ($failed | is-not-empty) {
     opPrintErr 'failed:'
@@ -204,10 +194,7 @@ def --env virtPlanRun [] {
   }
 }
 
-# list with a term reads before it asks, as pack's does: which instances a manager has that match is a local question,
-# so the summary names them under it and the table is a row per manager that has any. offering the terms as rows read as every manager
-# holding an instance by that name, and picking one of two terms quietly dropped the other from the match. a picked
-# manager is handed the terms unchanged, so its dump narrows by the same rule the summary answered by
+# a picked manager is handed the terms unchanged, so its dump narrows by the same rule the summary answered by
 def --env virtListPlanRun [managed: list] {
   let terms = ($managed | first | get instances)
   let found = ($managed
@@ -269,12 +256,10 @@ def --env virtFindRun [] {
 }
 
 
-# what an instance owns is one btrfs subvolume, and its snapshots sit beside it on the same filesystem, in back/<tier>,
-# named as btrbk names them: <manager>-<instance>-<live|full>.<timestamp>. btrbk keeps the timed tiers, daily and
-# weekly, and copies them to the other disk; manual and roll are wut's, and nothing rotates manual
+# btrbk names snapshots <manager>-<instance>-<live|full>.<timestamp> and keeps the daily and weekly tiers; manual and roll are wut's, and nothing rotates manual
 const VIRT_SNAP_LOCK = '/run/lock/btrbk.lock'
 
-# the instance's environment as its add merges it: the manager's yaml, then its own; podman's comes from the server
+# podman's comes from the server
 def virtSnapEnv [manager: string, name: string] {
   let entries = if $manager == 'podman' {
     $env.VIRT_PODMAN_ENV? | default '{}' | from json | transpose key value
@@ -286,7 +271,7 @@ def virtSnapEnv [manager: string, name: string] {
   $entries | reduce --fold {} { |kv, acc| $acc | upsert $kv.key $kv.value }
 }
 
-# the subvolume an instance owns, the unit that runs it, and where its snapshots go; null when it keeps none
+# null when it keeps none
 def virtSnapTarget [manager: string, instance: string] {
   let name = ($instance | split row '/' | first)
   let vars = (virtSnapEnv $manager $name)
@@ -310,7 +295,7 @@ def virtSnapTarget [manager: string, instance: string] {
   $found | insert name $name | insert back ($mount | path join 'back') | insert prefix $"($manager)-($name)"
 }
 
-# the instance's snapshots in those tiers, oldest first; the name is matched whole, so alma never finds alma-test's
+# oldest first; the name is matched whole, so alma never finds alma-test's
 def virtSnapList [target: record, tiers: list<string>] {
   let pattern = $"^($target.prefix)-\(live|full\)\\.\\d{8}T\\d{4}\(_\\d+\)?$"
   $tiers | each { |tier|
@@ -322,7 +307,7 @@ def virtSnapList [target: record, tiers: list<string>] {
   } | flatten | sort-by ts
 }
 
-# a new snapshot's name: btrbk's timestamp, and _N when one already has it
+# btrbk's timestamp, and _N when one already has it
 def virtSnapName [dir: string, base: string] {
   let ts = (date now | format date '%Y%m%dT%H%M')
   mut name = $"($base).($ts)"
@@ -334,7 +319,6 @@ def virtSnapName [dir: string, base: string] {
   $name
 }
 
-# a snapshot named in full, or by its timestamp
 def virtSnapPick [snaps: list, to: string] {
   $snaps | where { |s| $s.name == $to or $s.ts == $to }
 }
@@ -343,7 +327,7 @@ def --env virtSnapFail [what: string] {
   $env.VIRT_FAILED = ($env.VIRT_FAILED? | default []) | append $what
 }
 
-# steps that swap an instance's subvolume, under btrbk's lock, so a timed run never snapshots half a swap
+# under btrbk's lock, so a timed run never snapshots half a swap
 def virtSnapSwap [steps: list<string>] {
   opPrintMaybeRunCmd sudo flock --nonblock $VIRT_SNAP_LOCK sh -c $"r#'($steps | str join ' && ')'#"
 }
@@ -376,7 +360,6 @@ def --env virtSnapOne [manager: string, target: record] {
   if $stop {
     opPrintMaybeRunCmd sudo systemctl start $target.unit
   }
-  # the copy to the other disk, once the instance is back
   if $tier != 'manual' {
     try {
       opPrintMaybeRunCmd sudo btrbk -c $conf resume $target.subvol
@@ -492,7 +475,6 @@ def --env virtUnrollOne [manager: string, target: record] {
 }
 
 def --env virtSnapRun [manager: string] {
-  # a pod is one subvolume however many of its instances were named
   for instance in ($env.VIRT_INSTANCES | each { |i| $i | split row '/' | first } | uniq) {
     let target = (virtSnapTarget $manager $instance)
     if $target == null {

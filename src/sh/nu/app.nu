@@ -1,11 +1,8 @@
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which $cmd | is-not-empty) or (($cmd | str lowercase) in ($env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match ($data | describe | str replace --regex '<.*' '') {
     record => ($data | items { |k, v| if $k in ['cmds' 'noCmds'] { $v } else { wutGateCmds $v } } | flatten)
@@ -27,8 +24,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' $"($env.HOME)/Applications"] | where { path exists })
   if ($dirs | is-empty) {
@@ -41,9 +37,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = ($env.XDG_DATA_HOME? | default $"($env.HOME)/.local/share")
   let system = ($env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -78,8 +72,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []

@@ -108,8 +108,7 @@ Deno.test('evaluateGate - multiple conditions one fails', () => {
 
 // --- getSupportedManagers ---
 
-// the manager list is one ordered list: no platform or distro maps, and no way to narrow it, since the
-// client's numbered prompt is what picks
+// no platform or distro maps: the client's numbered prompt is what picks
 Deno.test('getSupportedManagers - every manager, portable ones first', () => {
   const all = getSupportedManagers()
   assertEquals(all.slice(0, 11), [
@@ -125,13 +124,10 @@ Deno.test('getSupportedManagers - every manager, portable ones first', () => {
     'brew',
     'paru',
   ])
-  // a user space install is preferred over one that needs sudo
   assertEquals(all.indexOf('cargo') < all.indexOf('pacman'), true)
   assertEquals(all.includes('winget'), true)
 })
 
-// a group's managers are tried in GROUP_ORDER whatever order its yaml lists them: a project's own installer after
-// every user manager and before the system's, so gitbin or cargo serves a group before its script does
 Deno.test('groupOrdered - GROUP_ORDER decides, not the yaml', () => {
   assertEquals(groupOrdered(['brew', 'script', 'pacman', 'cargo', 'gitbin']), [
     'gitbin',
@@ -141,9 +137,8 @@ Deno.test('groupOrdered - GROUP_ORDER decides, not the yaml', () => {
     'pacman',
   ])
   assertEquals(groupOrdered(['winget', 'script']), ['script', 'winget'])
-  // go before cargo: cargo is last of the user managers
+  // cargo is last of the user managers
   assertEquals(groupOrdered(['cargo', 'go']), ['go', 'cargo'])
-  // an unknown key goes last, in the order given
   assertEquals(groupOrdered(['zz', 'brew', 'yy']), ['brew', 'zz', 'yy'])
 })
 
@@ -153,7 +148,6 @@ Deno.test('evaluateGate - a manager entry gate reads like a script entry gate', 
   const gate = { sys_os_like: ['arch'], sys_os_plat: ['linux'] }
   assertEquals(evaluateGate(gate, mkCtx({ sys_os_plat: 'linux', sys_os_like: 'arch' })), true)
   assertEquals(evaluateGate(gate, mkCtx({ sys_os_plat: 'darwin', sys_os_like: 'darwin' })), false)
-  // a gate naming context the client never sent cannot pass
   assertEquals(evaluateGate(gate, mkCtx({ sys_os_plat: 'linux' })), false)
 })
 

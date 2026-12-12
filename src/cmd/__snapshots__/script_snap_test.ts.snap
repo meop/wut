@@ -362,7 +362,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -391,7 +391,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -458,8 +458,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -500,8 +499,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -519,10 +517,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -747,7 +743,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -776,7 +772,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -843,8 +839,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -885,8 +880,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -904,10 +898,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -1222,7 +1214,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -1251,7 +1243,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -1318,8 +1310,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -1360,8 +1351,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -1379,10 +1369,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -1411,8 +1399,7 @@ wutPathRefresh
 
 \$env.SCRIPT_EXEC_PARTS = r#'cargo'#
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -1467,12 +1454,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -1482,13 +1469,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -1506,7 +1493,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -1518,7 +1505,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -1534,9 +1520,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -1546,8 +1530,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -1590,8 +1573,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -1616,14 +1598,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -1645,8 +1624,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -1659,9 +1637,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -1696,8 +1672,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -1729,8 +1704,7 @@ def scriptHasCmd [...cmds: string] {
 
 
 
-# a service is how a windows feature shows it is installed: sc.exe knows one by name (1060 is no such service), and on
-# linux a systemd unit file names one. a check per name, no shell to start
+# sc.exe exit 1060 is no such service
 def scriptHasSvc [...svcs: string] {
   \$svcs | any { |s|
     match \$nu.os-info.name {
@@ -1741,26 +1715,24 @@ def scriptHasSvc [...svcs: string] {
   }
 }
 
-# a path is how a macos app shows it is installed, or a tool that leaves a directory and no command. ~ is the home dir
+# or a tool that leaves a directory and no command
 def scriptHasPath [...paths: string] {
   \$paths | any { |p| scriptPath \$p | path exists }
 }
 
-# a gate's path with ~ as the home dir: HOME where it is set, which windows leaves to nu
+# windows leaves HOME to nu
 def scriptPath [path: string] {
   let home = (\$env.HOME? | default \$nu.home-dir)
   if \$path == '~' or (\$path | str starts-with '~/') { \$path | str replace '~' \$home } else { \$path } | path expand
 }
 
-# the listing's groups for what is left out, in the order shown: the least to put right first, and last the one with
-# nothing to put right
+# the least to put right first
 const SCRIPT_SKIP_MISSING = 'unmet tool dependency'
 const SCRIPT_SKIP_DESKTOP = 'no desktop session'
 const SCRIPT_SKIP_DESKTOP_WRONG = 'wrong desktop session'
 const SCRIPT_SKIP_FOUND = 'found tool already'
 const SCRIPT_SKIPS = [\$SCRIPT_SKIP_MISSING \$SCRIPT_SKIP_DESKTOP \$SCRIPT_SKIP_DESKTOP_WRONG \$SCRIPT_SKIP_FOUND]
 
-# the has_ gates a unit fails: its commands, its services and its paths, where it needs one of them and has none
 def scriptShort [u: record] {
   [
     (if ((\$u.cmds | is-not-empty) and not (scriptHasCmd ...\$u.cmds)) { \$u.cmds } else { [] })
@@ -1769,11 +1741,7 @@ def scriptShort [u: record] {
   ] | where { |names| \$names | is-not-empty }
 }
 
-# why the cheap gates leave one unit out here, or '' when it is needed: a no_ gate needs none of its commands or
-# services here, and a has_ gate needs one of its commands, services or paths. a unit that fails more than one is listed under the last of its
-# groups: a wrong desktop before no desktop session, which ssh is to a no_ssh script, before a missing tool. so a
-# missing tool is said only where the tool is all that is short. whether a script has more to do beyond that is its
-# own to say
+# a unit that fails more than one is listed under the last of its groups, so a missing tool is said only where the tool is all that is short
 def scriptSkip [u: record] {
   if (
     ((\$u.noCmds | is-not-empty) and (scriptHasCmd ...\$u.noCmds))
@@ -1791,7 +1759,6 @@ def scriptSkip [u: record] {
   }
 }
 
-# a tool as the missing group names it: with what it is short of, where that goes by another name than its own
 def scriptShortName [u: record] {
   let short = (scriptShort \$u)
   if (\$u.tool in (\$short | flatten)) {
@@ -1805,7 +1772,6 @@ def scriptNeeded [u: record] {
   (scriptSkip \$u) == ''
 }
 
-# what this machine is offered
 def scriptPlanHere [] {
   \$env.SCRIPT_PLAN? | default '[]' | from json | where { |u| scriptNeeded \$u }
 }
@@ -1831,7 +1797,6 @@ def --env scriptPlanRun [] {
   }
 }
 
-# rows of action and its tools, in action order
 def scriptFindRows [units: list] {
   \$units
     | group-by action
@@ -1840,8 +1805,6 @@ def scriptFindRows [units: list] {
     | each { |g| [\$g.action, (\$g.units | get tool | uniq | sort | str join ', ')] }
 }
 
-# the listing: each action with the tools needed here, then a group per reason for the ones the gates leave out. a
-# missing tool is named with the command or service it is short of
 def --env scriptFindRun [] {
   wutAppsLoad (wutGateCmds (\$env.SCRIPT_PLAN? | default '[]' | from json))
   let units = (\$env.SCRIPT_PLAN? | default '[]' | from json | each { |u|
@@ -2311,7 +2274,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -2340,7 +2303,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -2407,8 +2370,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -2449,8 +2411,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -2468,10 +2429,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -2498,8 +2457,7 @@ wutPathRefresh
 
 \$env.SCRIPT_EXEC_ACTION = r#'setup'#
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -2554,12 +2512,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -2569,13 +2527,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -2593,7 +2551,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -2605,7 +2563,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -2621,9 +2578,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -2633,8 +2588,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -2677,8 +2631,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -2703,14 +2656,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -2732,8 +2682,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -2746,9 +2695,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -2783,8 +2730,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -2816,8 +2762,7 @@ def scriptHasCmd [...cmds: string] {
 
 
 
-# a service is how a windows feature shows it is installed: sc.exe knows one by name (1060 is no such service), and on
-# linux a systemd unit file names one. a check per name, no shell to start
+# sc.exe exit 1060 is no such service
 def scriptHasSvc [...svcs: string] {
   \$svcs | any { |s|
     match \$nu.os-info.name {
@@ -2828,26 +2773,24 @@ def scriptHasSvc [...svcs: string] {
   }
 }
 
-# a path is how a macos app shows it is installed, or a tool that leaves a directory and no command. ~ is the home dir
+# or a tool that leaves a directory and no command
 def scriptHasPath [...paths: string] {
   \$paths | any { |p| scriptPath \$p | path exists }
 }
 
-# a gate's path with ~ as the home dir: HOME where it is set, which windows leaves to nu
+# windows leaves HOME to nu
 def scriptPath [path: string] {
   let home = (\$env.HOME? | default \$nu.home-dir)
   if \$path == '~' or (\$path | str starts-with '~/') { \$path | str replace '~' \$home } else { \$path } | path expand
 }
 
-# the listing's groups for what is left out, in the order shown: the least to put right first, and last the one with
-# nothing to put right
+# the least to put right first
 const SCRIPT_SKIP_MISSING = 'unmet tool dependency'
 const SCRIPT_SKIP_DESKTOP = 'no desktop session'
 const SCRIPT_SKIP_DESKTOP_WRONG = 'wrong desktop session'
 const SCRIPT_SKIP_FOUND = 'found tool already'
 const SCRIPT_SKIPS = [\$SCRIPT_SKIP_MISSING \$SCRIPT_SKIP_DESKTOP \$SCRIPT_SKIP_DESKTOP_WRONG \$SCRIPT_SKIP_FOUND]
 
-# the has_ gates a unit fails: its commands, its services and its paths, where it needs one of them and has none
 def scriptShort [u: record] {
   [
     (if ((\$u.cmds | is-not-empty) and not (scriptHasCmd ...\$u.cmds)) { \$u.cmds } else { [] })
@@ -2856,11 +2799,7 @@ def scriptShort [u: record] {
   ] | where { |names| \$names | is-not-empty }
 }
 
-# why the cheap gates leave one unit out here, or '' when it is needed: a no_ gate needs none of its commands or
-# services here, and a has_ gate needs one of its commands, services or paths. a unit that fails more than one is listed under the last of its
-# groups: a wrong desktop before no desktop session, which ssh is to a no_ssh script, before a missing tool. so a
-# missing tool is said only where the tool is all that is short. whether a script has more to do beyond that is its
-# own to say
+# a unit that fails more than one is listed under the last of its groups, so a missing tool is said only where the tool is all that is short
 def scriptSkip [u: record] {
   if (
     ((\$u.noCmds | is-not-empty) and (scriptHasCmd ...\$u.noCmds))
@@ -2878,7 +2817,6 @@ def scriptSkip [u: record] {
   }
 }
 
-# a tool as the missing group names it: with what it is short of, where that goes by another name than its own
 def scriptShortName [u: record] {
   let short = (scriptShort \$u)
   if (\$u.tool in (\$short | flatten)) {
@@ -2892,7 +2830,6 @@ def scriptNeeded [u: record] {
   (scriptSkip \$u) == ''
 }
 
-# what this machine is offered
 def scriptPlanHere [] {
   \$env.SCRIPT_PLAN? | default '[]' | from json | where { |u| scriptNeeded \$u }
 }
@@ -2918,7 +2855,6 @@ def --env scriptPlanRun [] {
   }
 }
 
-# rows of action and its tools, in action order
 def scriptFindRows [units: list] {
   \$units
     | group-by action
@@ -2927,8 +2863,6 @@ def scriptFindRows [units: list] {
     | each { |g| [\$g.action, (\$g.units | get tool | uniq | sort | str join ', ')] }
 }
 
-# the listing: each action with the tools needed here, then a group per reason for the ones the gates leave out. a
-# missing tool is named with the command or service it is short of
 def --env scriptFindRun [] {
   wutAppsLoad (wutGateCmds (\$env.SCRIPT_PLAN? | default '[]' | from json))
   let units = (\$env.SCRIPT_PLAN? | default '[]' | from json | each { |u|
@@ -3722,7 +3656,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -3751,7 +3685,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -3818,8 +3752,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -3860,8 +3793,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -3879,10 +3811,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -3907,8 +3837,7 @@ def --env wutPathRefresh [] {
 
 wutPathRefresh
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -3963,12 +3892,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -3978,13 +3907,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -4002,7 +3931,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -4014,7 +3943,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -4030,9 +3958,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -4042,8 +3968,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -4086,8 +4011,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -4112,14 +4036,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -4141,8 +4062,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -4155,9 +4075,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -4192,8 +4110,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -4225,8 +4142,7 @@ def scriptHasCmd [...cmds: string] {
 
 
 
-# a service is how a windows feature shows it is installed: sc.exe knows one by name (1060 is no such service), and on
-# linux a systemd unit file names one. a check per name, no shell to start
+# sc.exe exit 1060 is no such service
 def scriptHasSvc [...svcs: string] {
   \$svcs | any { |s|
     match \$nu.os-info.name {
@@ -4237,26 +4153,24 @@ def scriptHasSvc [...svcs: string] {
   }
 }
 
-# a path is how a macos app shows it is installed, or a tool that leaves a directory and no command. ~ is the home dir
+# or a tool that leaves a directory and no command
 def scriptHasPath [...paths: string] {
   \$paths | any { |p| scriptPath \$p | path exists }
 }
 
-# a gate's path with ~ as the home dir: HOME where it is set, which windows leaves to nu
+# windows leaves HOME to nu
 def scriptPath [path: string] {
   let home = (\$env.HOME? | default \$nu.home-dir)
   if \$path == '~' or (\$path | str starts-with '~/') { \$path | str replace '~' \$home } else { \$path } | path expand
 }
 
-# the listing's groups for what is left out, in the order shown: the least to put right first, and last the one with
-# nothing to put right
+# the least to put right first
 const SCRIPT_SKIP_MISSING = 'unmet tool dependency'
 const SCRIPT_SKIP_DESKTOP = 'no desktop session'
 const SCRIPT_SKIP_DESKTOP_WRONG = 'wrong desktop session'
 const SCRIPT_SKIP_FOUND = 'found tool already'
 const SCRIPT_SKIPS = [\$SCRIPT_SKIP_MISSING \$SCRIPT_SKIP_DESKTOP \$SCRIPT_SKIP_DESKTOP_WRONG \$SCRIPT_SKIP_FOUND]
 
-# the has_ gates a unit fails: its commands, its services and its paths, where it needs one of them and has none
 def scriptShort [u: record] {
   [
     (if ((\$u.cmds | is-not-empty) and not (scriptHasCmd ...\$u.cmds)) { \$u.cmds } else { [] })
@@ -4265,11 +4179,7 @@ def scriptShort [u: record] {
   ] | where { |names| \$names | is-not-empty }
 }
 
-# why the cheap gates leave one unit out here, or '' when it is needed: a no_ gate needs none of its commands or
-# services here, and a has_ gate needs one of its commands, services or paths. a unit that fails more than one is listed under the last of its
-# groups: a wrong desktop before no desktop session, which ssh is to a no_ssh script, before a missing tool. so a
-# missing tool is said only where the tool is all that is short. whether a script has more to do beyond that is its
-# own to say
+# a unit that fails more than one is listed under the last of its groups, so a missing tool is said only where the tool is all that is short
 def scriptSkip [u: record] {
   if (
     ((\$u.noCmds | is-not-empty) and (scriptHasCmd ...\$u.noCmds))
@@ -4287,7 +4197,6 @@ def scriptSkip [u: record] {
   }
 }
 
-# a tool as the missing group names it: with what it is short of, where that goes by another name than its own
 def scriptShortName [u: record] {
   let short = (scriptShort \$u)
   if (\$u.tool in (\$short | flatten)) {
@@ -4301,7 +4210,6 @@ def scriptNeeded [u: record] {
   (scriptSkip \$u) == ''
 }
 
-# what this machine is offered
 def scriptPlanHere [] {
   \$env.SCRIPT_PLAN? | default '[]' | from json | where { |u| scriptNeeded \$u }
 }
@@ -4327,7 +4235,6 @@ def --env scriptPlanRun [] {
   }
 }
 
-# rows of action and its tools, in action order
 def scriptFindRows [units: list] {
   \$units
     | group-by action
@@ -4336,8 +4243,6 @@ def scriptFindRows [units: list] {
     | each { |g| [\$g.action, (\$g.units | get tool | uniq | sort | str join ', ')] }
 }
 
-# the listing: each action with the tools needed here, then a group per reason for the ones the gates leave out. a
-# missing tool is named with the command or service it is short of
 def --env scriptFindRun [] {
   wutAppsLoad (wutGateCmds (\$env.SCRIPT_PLAN? | default '[]' | from json))
   let units = (\$env.SCRIPT_PLAN? | default '[]' | from json | each { |u|
@@ -4569,7 +4474,7 @@ def wutNuVersCurrent [nu_bin: string, nu_vers: string] {
 
 def wutNuLockRelease [lock_path: string] {
   rm --force \$lock_path
-  # best-effort: only succeeds if now empty, so a concurrent process's own in-flight files are never touched
+  # only succeeds if now empty, so a concurrent process's in-flight files are never touched
   try { rm (\$lock_path | path dirname) } catch { |e| opRethrowInterrupt \$e }
 }
 
@@ -4598,7 +4503,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # a hidden dir nested inside vendor (not vendor itself) so a fresh download can never collide with the pinned nu_bin path
+  # nested inside vendor so a fresh download can never collide with the pinned nu_bin path
   let work_dir = (\$wut_home | path join 'vendor' '.nu')
   mkdir \$work_dir
 
@@ -4665,8 +4570,7 @@ def wutNuInstall [wut_home: string, nu_bin: string, nu_vers: string, ext: string
     exit 1
   }
 
-  # zip assets (windows) have no wrapping folder, unlike tar.gz assets, so they must extract directly into
-  # extract_dir; tar.gz assets already contain their own nu-(\$nu_vers)-(\$triple) folder, so they extract into work_dir
+  # zip assets (windows) have no wrapping folder; tar.gz assets contain their own nu-(\$nu_vers)-(\$triple) folder
   let extract_target = if \$ext_archive == 'zip' {
     mkdir \$extract_dir
     \$extract_dir
@@ -4707,8 +4611,7 @@ def --env wutNuSync [] {
     return
   }
 
-  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set, so nu's own answer stands in,
-  # as it does for the lock
+  # windows has no HOME, and default's argument is evaluated even when WUT_HOME is set
   \$env.WUT_HOME = (\$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut'))
   let wut_home = \$env.WUT_HOME
   let ext = if \$env.SYS_OS_PLAT == 'windows' { '.exe' } else { '' }
@@ -4726,10 +4629,8 @@ if \$env.SYS_OS_PLAT == 'windows' {
 }
 
 
-# a tool this run installed, or one installed since the calling shell started, lands somewhere that shell's PATH may
-# not reach yet. the env stage wut deploys already knows every such place, and adds each once it exists, so the run
-# asks the native shell for the PATH a new one would start with, rather than leaving the next step to find nothing.
-# windows keeps PATH in the registry too, where installers record theirs, so that joins what the profile builds
+# a tool installed since the calling shell started may land off its PATH, so the run asks the native shell for a new one's PATH
+# windows keeps PATH in the registry too, where installers record theirs
 def --env wutPathRefresh [] {
   let out = if \$env.SYS_OS_PLAT? == 'windows' {
     if (which pwsh | is-empty) {
@@ -4756,8 +4657,7 @@ wutPathRefresh
 
 \$env.SCRIPT_EXEC_ACTION = r#'setup'#
 
-# gitbin's table: a rule as wide as each header, columns padded to their widest cell, the last one loose. a column no
-# row fills says nothing, so it is left out: a plan of only loose names has no group to show
+# a column no row fills is left out
 def wutTable [headers: list<string>, rows: list<list<string>>] {
   let keep = (\$headers | enumerate | where { |h|
     (\$rows | is-empty) or (\$rows | any { |r| \$r | get -o \$h.index | default '' | is-not-empty })
@@ -4812,12 +4712,12 @@ def wutSelectParse [choice: string, max: int] {
 }
 
 def wutSelectRead [max: int] {
-  # -y answers the question, it does not skip the step: what was picked runs after a blank, as it does under the question
+  # -y answers the question, it does not skip the step
   if YES in \$env {
     opPrint ''
     return (1..\$max | each { |i| \$i })
   }
-  # with no terminal to choose from, as under cron or a pipe, nothing is picked, the way a question there is no
+  # with no terminal to choose from, as under cron or a pipe, nothing is picked
   if not (is-terminal --stdin) {
     opPrintWarn 'no terminal to choose from, so none; -y picks all'
     return null
@@ -4827,13 +4727,13 @@ def wutSelectRead [max: int] {
 }
 
 
-# one lock for the whole machine, held by whatever is about to change it; see docs/OPS.md (One host lock)
+# one lock for the whole machine, held by whatever is about to change it
 
 def wutLockPath [] {
   \$env.WUT_HOME? | default (\$nu.home-dir | path join '.wut') | path join 'lock' 'host'
 }
 
-# a pid and when it started, so a pid handed on to another process since is not taken for the holder
+# a pid and its start time, so a reused pid is not taken for the holder
 def wutLockStamp [pid: int] {
   let found = (ps --long | where pid == \$pid)
   if (\$found | is-empty) {
@@ -4851,7 +4751,7 @@ def wutLockHolderPid [held: string] {
   try { \$held | split row ' ' | first | into int } catch { |e| opRethrowInterrupt \$e; -1 }
 }
 
-# the os's own mkdir, which fails when the dir is already there; nu's is mkdir -p
+# nu's mkdir is mkdir -p
 def wutLockMake [dir: string] {
   let parent = (\$dir | path dirname)
   mkdir \$parent
@@ -4863,7 +4763,6 @@ def wutLockMake [dir: string] {
   \$made.exit_code == 0
 }
 
-# this process and every one it descends from
 def wutLockLineage [] {
   let procs = (ps | select pid ppid)
   mut line = [\$nu.pid]
@@ -4879,9 +4778,7 @@ def wutLockLineage [] {
   \$line
 }
 
-# the lock is this run's when this process or one it descends from holds it: the stamp it hands down through
-# WUT_LOCK_HOST, or failing that its pid in this one's lineage, since sudo, su and a service start a child without
-# that environment
+# sudo, su and a service start a child without WUT_LOCK_HOST, so the pid lineage stands in
 def wutLockMine [dir: string] {
   let held = (wutLockRead \$dir 'pid')
   let pid = (wutLockHolderPid \$held)
@@ -4891,8 +4788,7 @@ def wutLockMine [dir: string] {
   (\$env.WUT_LOCK_HOST? | default '') == \$held or \$pid in (wutLockLineage)
 }
 
-# where a run is about to change the machine: takes the host lock, waiting for whoever holds it, and says once who
-# that is. outside a wutLockScope it does nothing, so a reading op that shares a runner with a changing one takes none
+# outside a wutLockScope it does nothing, so a reading op sharing a runner with a changing one takes none
 def --env wutLockHold [] {
   let what = (\$env.WUT_LOCK_SCOPE? | default '')
   if \$what == '' {
@@ -4935,8 +4831,7 @@ def --env wutLockHold [] {
   }
 }
 
-# a run that may change the machine runs inside this: what wutLockHold takes in it is given back when it ends,
-# however it ends. what: the command a waiting run names, \`pack sync\`
+# what wutLockHold takes in it is given back however it ends. what: the command a waiting run names, \`pack sync\`
 def --env wutLockScope [what: string, work: closure] {
   let dir = (wutLockPath)
   let had = (wutLockMine \$dir)
@@ -4961,14 +4856,11 @@ def --env wutLockScope [what: string, work: closure] {
 }
 
 
-# a tool is here when its command is on PATH, or when the desktop knows an app that declares it as its command. a gui
-# app is often only the second: a macos bundle, a flatpak, a windows store or start menu app. the desktop's list is
-# read once per run, and only when a command asked about is not on PATH, by wutAppsLoad before the checks
+# or when the desktop knows an app that declares it as its command: a macos bundle, a flatpak, a store app
 def wutHas [cmd: string] {
   (which \$cmd | is-not-empty) or ((\$cmd | str lowercase) in (\$env.WUT_APP_CMDS? | default []))
 }
 
-# every command a plan's gates ask for, wherever in it they sit
 def wutGateCmds [data: any] {
   match (\$data | describe | str replace --regex '<.*' '') {
     record => (\$data | items { |k, v| if \$k in ['cmds' 'noCmds'] { \$v } else { wutGateCmds \$v } } | flatten)
@@ -4990,8 +4882,7 @@ def --env wutAppsLoad [cmds: list<string>] {
   )
 }
 
-# macos: the bundles spotlight lists as apps, each by the executable its Info.plist names. a bundle inside another is
-# that app's own part, not an app of its own
+# a bundle inside another is that app's own part
 def wutAppCmdsDarwin [] {
   let dirs = (['/Applications' \$\\"(\$env.HOME)/Applications\\"] | where { path exists })
   if (\$dirs | is-empty) {
@@ -5004,9 +4895,7 @@ def wutAppCmdsDarwin [] {
     | where exit_code == 0 | get stdout | str trim
 }
 
-# linux, under gnome, plasma or any other: the desktop entries the freedesktop spec puts in each data dir's
-# applications, where flatpak and snap export theirs too. an entry's command is its TryExec, else its Exec's program,
-# and a flatpak's is the --command it runs in its sandbox
+# an entry's command is its TryExec, else its Exec's program; a flatpak's is the --command it runs in its sandbox
 def wutAppCmdsXdg [] {
   let home = (\$env.XDG_DATA_HOME? | default \$\\"(\$env.HOME)/.local/share\\")
   let system = (\$env.XDG_DATA_DIRS? | default '/usr/local/share:/usr/share' | split row ':')
@@ -5041,8 +4930,7 @@ def wutDesktopEntryCmd [entry: string] {
   }
 }
 
-# windows: what the start menu can launch. a desktop program by the exe its App Paths entry or its shortcut names, a
-# store app by its manifest's exe and the aliases it puts on PATH
+# a desktop program by its App Paths entry or shortcut, a store app by its manifest's exe and the aliases it puts on PATH
 def wutAppCmdsWindows [] {
   if (which pwsh | is-empty) {
     return []
@@ -5074,8 +4962,7 @@ def scriptHasCmd [...cmds: string] {
 
 
 
-# a service is how a windows feature shows it is installed: sc.exe knows one by name (1060 is no such service), and on
-# linux a systemd unit file names one. a check per name, no shell to start
+# sc.exe exit 1060 is no such service
 def scriptHasSvc [...svcs: string] {
   \$svcs | any { |s|
     match \$nu.os-info.name {
@@ -5086,26 +4973,24 @@ def scriptHasSvc [...svcs: string] {
   }
 }
 
-# a path is how a macos app shows it is installed, or a tool that leaves a directory and no command. ~ is the home dir
+# or a tool that leaves a directory and no command
 def scriptHasPath [...paths: string] {
   \$paths | any { |p| scriptPath \$p | path exists }
 }
 
-# a gate's path with ~ as the home dir: HOME where it is set, which windows leaves to nu
+# windows leaves HOME to nu
 def scriptPath [path: string] {
   let home = (\$env.HOME? | default \$nu.home-dir)
   if \$path == '~' or (\$path | str starts-with '~/') { \$path | str replace '~' \$home } else { \$path } | path expand
 }
 
-# the listing's groups for what is left out, in the order shown: the least to put right first, and last the one with
-# nothing to put right
+# the least to put right first
 const SCRIPT_SKIP_MISSING = 'unmet tool dependency'
 const SCRIPT_SKIP_DESKTOP = 'no desktop session'
 const SCRIPT_SKIP_DESKTOP_WRONG = 'wrong desktop session'
 const SCRIPT_SKIP_FOUND = 'found tool already'
 const SCRIPT_SKIPS = [\$SCRIPT_SKIP_MISSING \$SCRIPT_SKIP_DESKTOP \$SCRIPT_SKIP_DESKTOP_WRONG \$SCRIPT_SKIP_FOUND]
 
-# the has_ gates a unit fails: its commands, its services and its paths, where it needs one of them and has none
 def scriptShort [u: record] {
   [
     (if ((\$u.cmds | is-not-empty) and not (scriptHasCmd ...\$u.cmds)) { \$u.cmds } else { [] })
@@ -5114,11 +4999,7 @@ def scriptShort [u: record] {
   ] | where { |names| \$names | is-not-empty }
 }
 
-# why the cheap gates leave one unit out here, or '' when it is needed: a no_ gate needs none of its commands or
-# services here, and a has_ gate needs one of its commands, services or paths. a unit that fails more than one is listed under the last of its
-# groups: a wrong desktop before no desktop session, which ssh is to a no_ssh script, before a missing tool. so a
-# missing tool is said only where the tool is all that is short. whether a script has more to do beyond that is its
-# own to say
+# a unit that fails more than one is listed under the last of its groups, so a missing tool is said only where the tool is all that is short
 def scriptSkip [u: record] {
   if (
     ((\$u.noCmds | is-not-empty) and (scriptHasCmd ...\$u.noCmds))
@@ -5136,7 +5017,6 @@ def scriptSkip [u: record] {
   }
 }
 
-# a tool as the missing group names it: with what it is short of, where that goes by another name than its own
 def scriptShortName [u: record] {
   let short = (scriptShort \$u)
   if (\$u.tool in (\$short | flatten)) {
@@ -5150,7 +5030,6 @@ def scriptNeeded [u: record] {
   (scriptSkip \$u) == ''
 }
 
-# what this machine is offered
 def scriptPlanHere [] {
   \$env.SCRIPT_PLAN? | default '[]' | from json | where { |u| scriptNeeded \$u }
 }
@@ -5176,7 +5055,6 @@ def --env scriptPlanRun [] {
   }
 }
 
-# rows of action and its tools, in action order
 def scriptFindRows [units: list] {
   \$units
     | group-by action
@@ -5185,8 +5063,6 @@ def scriptFindRows [units: list] {
     | each { |g| [\$g.action, (\$g.units | get tool | uniq | sort | str join ', ')] }
 }
 
-# the listing: each action with the tools needed here, then a group per reason for the ones the gates leave out. a
-# missing tool is named with the command or service it is short of
 def --env scriptFindRun [] {
   wutAppsLoad (wutGateCmds (\$env.SCRIPT_PLAN? | default '[]' | from json))
   let units = (\$env.SCRIPT_PLAN? | default '[]' | from json | each { |u|

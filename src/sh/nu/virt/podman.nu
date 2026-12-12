@@ -8,7 +8,7 @@ def virtPodmanAddressRows [pod: string] {
   virtInspectAddressRows podman [$infra] | update instance $pod
 }
 
-# podman network create's arguments for a network podman.yaml defines; a key it leaves out is left to podman's default
+# a key it leaves out is left to podman's default
 def virtPodmanNetworkArgs [network: string, networkDef: record] {
   [
     ['network', 'create'],
@@ -21,10 +21,7 @@ def virtPodmanNetworkArgs [network: string, networkDef: record] {
   ] | flatten
 }
 
-# the keys of a podman.yaml network that the network podman holds no longer matches, as podman network inspect shows
-# it. podman changes none of them in place, so a network that differs is made again. interface and ipam are compared
-# when the definition names them, since podman picks its own otherwise; an unnamed driver is a bridge, and dns runs
-# only on a bridge, as podman has them
+# podman changes none of these in place. interface and ipam are compared only when named, since podman picks its own; dns runs only on a bridge
 def virtPodmanNetworkDrift [networkDef: record, inspected: record] {
   let driver = $networkDef | get driver? | default 'bridge'
   let interface = $networkDef | get interface? | default ''
@@ -60,7 +57,6 @@ def virtPodman [] {
       | each { from yaml }
   }
 
-  # {host}, {pod} and {instance}, and each name podman.yaml's environment gives, as {name}
   def fillVars [text: string, host: string, pod: string, instance?: string] {
     let named = ($env.VIRT_PODMAN_ENV? | default '{}' | from json | upsert host $host | upsert pod $pod)
     let named = if $instance == null { $named } else { $named | upsert instance $instance }
@@ -114,8 +110,7 @@ def virtPodman [] {
     ($existing | where { |x| not ($incomingNames | any { |n| $n == $x.name }) }) | append $incoming
   }
 
-  # a later file's container of the same name adds to the one before: its values win, and its lists of entries
-  # (volumeMounts, env, ports) are added to the earlier ones. a list of plain values (command, args) is replaced
+  # a later file's same-named container wins and adds its entry lists (volumeMounts, env, ports); plain value lists (command, args) are replaced
   def mergeContainer [base: record, over: record] {
     $over | transpose key value | reduce --fold $base { |kv, acc|
       let was = $acc | get --optional $kv.key
@@ -168,14 +163,13 @@ def virtPodman [] {
     }
   }
 
-  # every pod added here whose .kube names the network, not only the ones an op names
+  # every pod added here, not only the ones an op names
   def podsOnNetwork [network: string] {
     virtListedFiles '/etc/containers/systemd' '\.kube$' { |b| $b | str replace '.kube' '' }
       | where { |p| (readKubeNetwork $"/etc/containers/systemd/($p).kube") == $network }
   }
 
-  # a network podman.yaml now defines otherwise is made again: podman removes one only with no pod on it, so each pod on
-  # it stops first. one this sync replays starts again in doAdd, and any other starts again as it was
+  # podman removes a network only with no pod on it, so each pod on it stops first
   def remakeNetworks [synced: list<string>] {
     let networks = $env.VIRT_PODMAN_NETWORKS | from json
     for network in ($networks | columns) {
@@ -236,14 +230,13 @@ def virtPodman [] {
     }
   }
 
-  # state: podState from before a sync stopped the pod, or null for a pod new to this host
+  # podState from before a sync stopped the pod, or null for a pod new to this host
   def doAdd [pod, cmd, state] {
     let kubeDirPath = '/etc/containers/systemd'
     let networks = $env.VIRT_PODMAN_NETWORKS | from json
     let yamlFilePath = $"($kubeDirPath)/($pod).yaml"
     let kubeFilePath = $"($kubeDirPath)/($pod).kube"
 
-    # layer 2: pod.yaml — base pod metadata (hostname, network, mac, annotations)
     let configPodRaw = opPrintRunCmd http get --raw --redirect-mode follow $"r#'($env.REQ_URL_CFG)/virt/($env.SYS_HOST)/podman/($pod).yaml'#"
     mut builtImages = buildImage $configPodRaw $env.SYS_HOST $pod '' []
     mut podDoc = fillVars $configPodRaw $env.SYS_HOST $pod
@@ -253,7 +246,6 @@ def virtPodman [] {
 
     mut configMaps = []
 
-    # layer 3: the shared files the pod requires, then its own folder's, each overlaid onto the pod in that order
     for layerPath in ($env.VIRT_PODMAN_LAYERS | from json | get --optional $pod | default []) {
       let instance = ($layerPath | split row '/') | last
       let yamlRaw = opPrintRunCmd http get --raw --redirect-mode follow $"r#'($env.REQ_URL_CFG)/($layerPath).yaml'#"
@@ -310,7 +302,7 @@ def virtPodman [] {
       (if ($mac | is-not-empty) { [$"PodmanArgs=--mac-address ($mac)"] } else { [] }),
     ] | flatten
 
-    # the pod's own data folder, made when missing: on btrfs a subvolume, so a snapshot takes the whole pod
+    # on btrfs a subvolume, so a snapshot takes the whole pod
     let podmanEnv = ($env.VIRT_PODMAN_ENV? | default '{}' | from json)
     if 'virt_podman_dir_path' in $podmanEnv {
       let dataDirPath = $"($podmanEnv.virt_podman_dir_path)/($env.SYS_HOST)/($pod)"
@@ -360,7 +352,7 @@ def virtPodman [] {
       for pod in (virtListed $cmd $env.VIRT_INSTANCES) {
         try { opPrintRunCmd sudo systemctl status --no-pager --lines 0 $"($pod).service" } catch { |e| opRethrowInterrupt $e }
         virtPrintAddressRows (virtPodmanAddressRows $pod)
-        # podman takes a pod name filter as a regex, so a bare name also listed every pod it was part of: cave and caveman
+        # podman takes a pod name filter as a regex
         opPrintRunCmd sudo $cmd pod list --filter $"name=^($pod)$" --format '"table {{.Name}}\t{{.Status}}\t{{.Created}}\t{{.NumberOfContainers}}"'
         opPrintRunCmd sudo $cmd container list --filter $"pod=($pod)" --format '"table {{.PodName}}\t{{.Names}}\t{{.Image}}\t{{.Ports}}\t{{.State}}\t{{.Status}}"'
       }
@@ -396,7 +388,7 @@ def virtPodman [] {
         | each { |p| ($p | split row '/') | first }
         | uniq
         | where { |pod| virtInstanceHere $cmd $pod }
-      # each pod's state is read before anything stops, since a network made again stops its pods first
+      # read before anything stops, since a network made again stops its pods first
       let states = $pods | reduce --fold {} { |pod, acc| $acc | upsert $pod (podState $pod) }
       remakeNetworks $pods
 
@@ -404,7 +396,7 @@ def virtPodman [] {
         opPrintMaybeRunCmd sudo systemctl stop $"($pod).service"
         doAdd $pod $cmd ($states | get $pod)
       }
-      # each pull leaves the image it replaced untagged; drop those so they do not pile up
+      # each pull leaves the image it replaced untagged
       opPrintMaybeRunCmd sudo $cmd image prune --force
     }
     tidy => {

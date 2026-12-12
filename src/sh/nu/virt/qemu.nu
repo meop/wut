@@ -16,7 +16,7 @@ def virtQemuAddressRows [instance: string] {
   }]
 }
 
-# the kernel's own cpu list form ("0-1,8-9"), so a script can compare it against what /proc and sysfs read back
+# the kernel's own cpu list form ("0-1,8-9"), as /proc and sysfs read back
 def virtQemuCpuList [cpus: list<int>] {
   $cpus | sort | reduce --fold [] { |c, acc|
     if ($acc | is-not-empty) and (($acc | last).hi + 1 == $c) {
@@ -27,8 +27,7 @@ def virtQemuCpuList [cpus: list<int>] {
   } | each { |r| if $r.lo == $r.hi { $"($r.lo)" } else { $"($r.lo)-($r.hi)" } } | str join ','
 }
 
-# the host's performance cores as sockets of cores of cpus, every list sorted: efficiency cores are left out, and uneven
-# counts (a core with smt off, a socket short a core) trim to what every socket and core can mirror
+# efficiency cores are left out, and uneven counts trim to what every socket and core can mirror
 def virtQemuHostCores [sysRoot: string] {
   let cpuDir = ($sysRoot | path join devices/system/cpu)
   let readSys = { |path: string| open --raw $path | into string | str trim }
@@ -37,8 +36,7 @@ def virtQemuHostCores [sysRoot: string] {
   }
   let online = (do $expand (do $readSys ($cpuDir | path join online)))
 
-  # intel hybrid names its performance cores; elsewhere the scheduler's own cpu_capacity sets a slower core type well
-  # below the rest, and a kernel without it schedules every cpu as one type
+  # intel hybrid names its performance cores; elsewhere cpu_capacity sets a slower core type well below the rest
   let coreTypeFilePath = ($sysRoot | path join devices/cpu_core/cpus)
   let perf = if ($coreTypeFilePath | path exists) {
     do $expand (do $readSys $coreTypeFilePath) | where { |c| $c in $online }
@@ -70,8 +68,7 @@ def virtQemuHostCores [sysRoot: string] {
   }
 }
 
-# the cores per socket no instance is given: the first `reserve` of each, kept for the host, the other managers'
-# containers, and qemu's own threads. `virtQemuReserved` is every online cpu outside the pool, efficiency cores included
+# the first `reserve` cores of each socket are kept for the host and qemu's own threads
 def virtQemuPool [topo: record, reserve: int] {
   $topo.sockets | each { |s| $s | skip $reserve }
 }
@@ -81,16 +78,12 @@ def virtQemuReserved [topo: record, reserve: int] {
   $topo.online | where { |c| $c not-in $pool }
 }
 
-# cores per socket kept back from every instance, from the host's limits.yaml
 def virtQemuReserveCores [] {
   $env.VIRT_LIMITS? | default '{}' | from json | get cpu?.reserve?.cores? | default 0
 }
 
-# the host cores behind an instance, the same number in every socket, from the start of the pool or with `reverse` its
-# end. instances are sized against the whole pool, never against each other: a second one started while the first is
-# idle shares its cores, unless they take from opposite ends and fit there together. `want` unset takes the pool. `pin`
-# lists the host cpu behind each vcpu in qemu's own order (socket, core, thread), so the threads the guest sees as
-# siblings are siblings on the host too
+# instances are sized against the whole pool, never each other: they share cores unless they fit at opposite ends
+# `pin` is in qemu's vcpu order (socket, core, thread), so guest siblings are host siblings
 def virtQemuClaim [topo: record, reserve: int, want?: int, --reverse] {
   let pool = (virtQemuPool $topo $reserve)
   let most = ($pool | each { length } | math min)
@@ -110,12 +103,10 @@ def virtQemuClaim [topo: record, reserve: int, want?: int, --reverse] {
   }
 }
 
-# the whole host for one instance, as a host without a reserve gives it
 def virtQemuHostCpus [sysRoot: string] {
   virtQemuClaim (virtQemuHostCores $sysRoot) 0
 }
 
-# the qemu configs that do not fit this host: each wants cores per socket, from the pool its cores leave after the reserve
 def virtQemuMisfits [topo: record, reserve: int, wants: record] {
   let cores = ($topo.sockets | each { length } | math min)
   let pool = ($cores - $reserve)
@@ -125,7 +116,6 @@ def virtQemuMisfits [topo: record, reserve: int, wants: record] {
   $wants | transpose name cores | where { |w| $w.cores < 1 or $w.cores > $pool } | each { |w| $"($w.name) wants ($w.cores) cores, ($pool) available" }
 }
 
-# every virt add and sync stops here if the configs as checked in cannot be deployed together on this host
 def virtQemuFitRun [] {
   if ($env.VIRT_QEMU_WANTS? == null) or not (virtManagerHere qemu) {
     return
@@ -138,10 +128,7 @@ def virtQemuFitRun [] {
   }
 }
 
-# the processes an instance runs, found by what names that instance alone: qemu by its -name, which every instance's
-# config gives it, and swtpm by the instance's own dir in its socket and state paths, which wut puts under
-# tmp_qemu_dir_path/<instance>. a bare .*glass took any process whose command line held glass anywhere, so starting
-# glass killed glass2's tpm. both are extended regexes, for pgrep and pkill
+# matched by what names that instance alone, so starting glass never kills glass2's tpm. extended regexes, for pgrep and pkill
 def virtQemuMatch [instance: string] {
   $"^qemu-system.* -name \(guest=\)?($instance)\(,| |$\)"
 }
@@ -192,7 +179,7 @@ def --env virtQemu [] {
     opPrintRunCmd http get --raw --redirect-mode follow $"r#'($env.REQ_URL_CFG)/virt/($env.SYS_HOST)/($cmd)/($name).yaml'#" | from yaml
   }
 
-  # requested is "glass" or "glass/vfio" (fragment folder) — either way, instance resolves to "glass"
+  # requested is "glass" or "glass/vfio"; either way, instance is "glass"
   def resolveInstance [cmd, requested] {
     if not ($requested | str contains '/') {
       return {instance: $requested, config: (fetchInstanceYaml $cmd $requested)}
@@ -203,9 +190,7 @@ def --env virtQemu [] {
     {instance: $baseName, config: (virtDeepMerge $baseConfig $fragmentConfig)}
   }
 
-  # `add glass/vfio` installs the unit as `qemu-glass`, so the variant is not recoverable from the service
-  # name — doAdd records it and sync replays it, rather than rebuilding from a base config that for some
-  # instances is not a functional vm on its own
+  # the unit name loses the variant, and some base configs are not a working vm on their own
   def qemuVariantOf [instance] {
     let variantFilePath = $"/var/lib/qemu/($instance)/variant"
     if ($variantFilePath | path exists) {
@@ -221,7 +206,6 @@ def --env virtQemu [] {
     (^pgrep --ignore-ancestors --full --list-full (virtQemuMatch $instance) | complete | get stdout | is-not-empty)
   }
 
-  # an instance that cannot be set up is skipped and the run goes on, reported at the end the way pack reports its failures
   def --env failSetup [instance, why] {
     load-env {VIRT_FAILED: (($env.VIRT_FAILED? | default []) | append $"`($instance)`: ($why)")}
   }
@@ -310,7 +294,7 @@ def --env virtQemu [] {
     {instance: $instance, merged: $merged, qemuEnv: $qemuEnv, qemuBlock: $qemuBlock, sysArch: $sysArch}
   }
 
-  # sync replaces a running instance only once its setup is known to fit: one that does not is left as it was
+  # a setup that does not fit leaves the running instance as it was
   def --env doAdd [cmd, requested, --replace] {
     let setup = buildQemuSetup $cmd $requested
     if ($setup == null) {
@@ -346,7 +330,7 @@ def --env virtQemu [] {
       opPrintMaybeRunCmd sudo mkdir -p $serviceDirPath
       opPrintMaybeRunCmd sudo mkdir -p $configDirPath
 
-      # its disks' folder, made when missing: on btrfs a subvolume, with copy on write off for the images
+      # on btrfs a subvolume, with copy on write off for the images
       let dataDirPath = $"($qemuEnv | get --optional virt_qemu_dir_path | default '/virt/qemu')/($instance)"
       if not ($dataDirPath | path exists) {
         let parentDirPath = ($dataDirPath | path dirname)
@@ -396,11 +380,10 @@ def --env virtQemu [] {
         '  echo 0 > "$vtcon"',
         'done',
         'echo efi-framebuffer.0 > /sys/bus/platform/drivers/efi-framebuffer/unbind',
-        ## the handover needs to settle before the gpu is rebound; the early exit above skips it entirely
+        ## the handover needs to settle before the gpu is rebound
         'sleep 2',
       ]
-      # content starts with #!, so use r##'...'## instead of r#'...'# — nushell misparsed r#'# as a comment start
-      # fix merged in 0.101, then reverted: https://github.com/nushell/nushell/pull/14548
+      # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
       opPrintMaybeRunCmd $"r##'(($unbindEfiFbLines | str join "\n") + "\n")'##" '|' sudo tee $unbindEfiFbScriptFilePath '|' ignore
       opPrintMaybeRunCmd sudo chmod +x $unbindEfiFbScriptFilePath
       $serviceLines = $serviceLines | append $"ExecStartPre=($unbindEfiFbScriptFilePath)"
@@ -423,11 +406,10 @@ def --env virtQemu [] {
           '    fi',
           '  fi',
           'done',
-          ## the common case is already bound at host boot, so the settle is dead time unless something moved
+          ## usually already bound at host boot, so the settle is dead time unless something moved
           'if [ -n "$rebound" ]; then sleep 2; fi',
         ]
-        # content starts with #!, so use r##'...'## instead of r#'...'# — nushell misparsed r#'# as a comment start
-        # fix merged in 0.101, then reverted: https://github.com/nushell/nushell/pull/14548
+        # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
         opPrintMaybeRunCmd $"r##'(($rebindLines | str join "\n") + "\n")'##" '|' sudo tee $rebindScriptFilePath '|' ignore
         opPrintMaybeRunCmd sudo chmod +x $rebindScriptFilePath
         $serviceLines = $serviceLines | append $"ExecStartPre=($rebindScriptFilePath)"
@@ -451,8 +433,7 @@ def --env virtQemu [] {
           'done',
           'exit 1',
         ]
-        # content starts with #!, so use r##'...'## instead of r#'...'# — nushell misparsed r#'# as a comment start
-        # fix merged in 0.101, then reverted: https://github.com/nushell/nushell/pull/14548
+        # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
         opPrintMaybeRunCmd $"r##'(($swtpmLines | str join "\n") + "\n")'##" '|' sudo tee $swtpmScriptFilePath '|' ignore
         opPrintMaybeRunCmd sudo chmod +x $swtpmScriptFilePath
         $serviceLines = $serviceLines | append [
@@ -471,8 +452,7 @@ def --env virtQemu [] {
       let qemuScriptFilePath = ($configDirPath | path join qemu.sh)
       let qemuArgs = (replaceEnv $qemuEnv ($merged | get qemu?.arguments? | default [])) | append [$"-pidfile ($pidFilePath)", '-daemonize']
       let qemuCmd = (qemuCmdWrap $qemuBin $qemuArgs)
-      # content starts with #!, so use r##'...'## instead of r#'...'# — nushell misparsed r#'# as a comment start
-      # fix merged in 0.101, then reverted: https://github.com/nushell/nushell/pull/14548
+      # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
       opPrintMaybeRunCmd $"r##'((['#!/usr/bin/bash', ('exec ' + $qemuCmd)] | str join "\n") + "\n")'##" '|' sudo tee $qemuScriptFilePath '|' ignore
       opPrintMaybeRunCmd sudo chmod +x $qemuScriptFilePath
       $serviceLines = $serviceLines | append $"ExecStart=($qemuScriptFilePath)"
@@ -484,8 +464,7 @@ def --env virtQemu [] {
         'qmpSocket="$1"',
         'pidFile="$2"',
         'timeoutSec="${3:-45}"',
-        # no qmp socket, no socat to speak it, or qemu not listening yet — let systemd kill it rather than
-        # sit out the whole timeout waiting on a shutdown that was never sent
+        # with no shutdown sent, let systemd kill it rather than sit out the timeout
         'if [ ! -S "$qmpSocket" ]; then exit 0; fi',
         'if ! command -v socat > /dev/null 2>&1; then exit 0; fi',
         '',
@@ -504,18 +483,15 @@ def --env virtQemu [] {
         '  waited=$((waited + 1))',
         'done',
       ]
-      # content starts with #!, so use r##'...'## instead of r#'...'# — nushell misparsed r#'# as a comment start
-      # fix merged in 0.101, then reverted: https://github.com/nushell/nushell/pull/14548
+      # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
       opPrintMaybeRunCmd $"r##'(($shutdownLines | str join "\n") + "\n")'##" '|' sudo tee $shutdownScriptFilePath '|' ignore
       opPrintMaybeRunCmd sudo chmod +x $shutdownScriptFilePath
       $serviceLines = $serviceLines | append $"ExecStop=($shutdownScriptFilePath) ($qmpSocketPath) ($pidFilePath) 45"
 
-      # while any qemu instance runs, every other manager's containers, all under machine.slice, keep to the reserve at a
-      # tenth of the default cpu weight. runtime only: each instance sets it as it starts, and the last to stop lets go
+      # while any qemu instance runs, machine.slice keeps to the reserve at a tenth of the default cpu weight; the last to stop lets go
       if ($qemuEnv.vm_cpu_host | is-not-empty) {
         $serviceLines = $serviceLines | append [
-          # every process the unit starts, swtpm and qemu's own threads included, begins on the reserve; the pin script
-          # moves only the vcpus off it
+          # every process the unit starts begins on the reserve; the pin script moves only the vcpus off it
           $"CPUAffinity=($qemuEnv.vm_cpu_host)",
           $"ExecStartPre=/usr/bin/systemctl set-property --runtime machine.slice AllowedCPUs=($qemuEnv.vm_cpu_host) CPUWeight=10",
           "ExecStopPost=/usr/bin/bash -c 'systemctl list-units --state=active,activating --no-legend --plain \"qemu-*.service\" | grep -q . || systemctl set-property --runtime machine.slice AllowedCPUs= CPUWeight='",
@@ -531,7 +507,7 @@ def --env virtQemu [] {
           ("vcpuCpus=(" + $qemuEnv.vm_cpu_pin + ")"),
           ("hostCpus='" + $qemuEnv.vm_cpu_host + "'"),
           ("vfioDevs=(" + $vfioDevs + ")"),
-          # -daemonize returns before the vcpu threads exist, so wait for the last one rather than guess at a delay
+          # -daemonize returns before the vcpu threads exist
           'lastVcpu="CPU $((${#vcpuCpus[@]} - 1))/KVM"',
           'for _ in $(seq 1 500); do',
           '  pid=$(cat "$pidFile" 2>/dev/null)',
@@ -539,8 +515,7 @@ def --env virtQemu [] {
           '  sleep 0.01',
           'done',
           'if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then exit 0; fi',
-          # each vcpu to its own host cpu; every other thread (main loop, iothreads, vhost, rcu, the worker pools) to the
-          # host's cpus, re-checked because a pool thread inherits the cpus of whichever thread spawned it
+          # a pool thread inherits the cpus of whichever thread spawned it, so the rest are re-checked
           'pinThreads() {',
           '  for task in /proc/$pid/task/*; do',
           '    name=$(cat "$task/comm" 2>/dev/null) || continue',
@@ -550,8 +525,7 @@ def --env virtQemu [] {
           '    if [ -n "$want" ] && [ "$have" != "$want" ]; then taskset --pid --cpu-list "$want" "${task##*/}" > /dev/null 2>&1; fi',
           '  done',
           '}',
-          # the guest's driver asks for the passthrough devices' interrupts when it enables msi, long after qemu starts and
-          # again after every guest reboot, and the host would otherwise land them on a vcpu's cpu
+          # the guest asks for msi interrupts long after start and after every reboot; the host would land them on a vcpu's cpu
           'pinIrqs() {',
           '  for dev in "${vfioDevs[@]}"; do',
           r#'    for irq in $(awk -v d="($dev)" 'index($0, d) { sub(":", "", $1); print $1 }' /proc/interrupts); do'#,
@@ -569,8 +543,7 @@ def --env virtQemu [] {
           '  done',
           ') > /dev/null 2>&1 &',
         ]
-        # content starts with #!, so use r##'...'## instead of r#'...'# — nushell misparsed r#'# as a comment start
-        # fix merged in 0.101, then reverted: https://github.com/nushell/nushell/pull/14548
+        # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
         opPrintMaybeRunCmd $"r##'(($pinLines | str join "\n") + "\n")'##" '|' sudo tee $pinScriptFilePath '|' ignore
         opPrintMaybeRunCmd sudo chmod +x $pinScriptFilePath
         $serviceLines = $serviceLines | append $"ExecStartPost=($pinScriptFilePath)"
@@ -598,7 +571,7 @@ def --env virtQemu [] {
     }
   }
 
-  # foreground, no systemd unit — skips vfio unbind/rebind and cpu-pin
+  # foreground, no systemd unit: skips vfio unbind/rebind and cpu-pin
   def --env doRun [cmd, instance] {
     let setup = buildQemuSetup $cmd $instance
     if ($setup == null) {
@@ -622,7 +595,7 @@ def --env virtQemu [] {
       return
     }
 
-    # never /var/lib/qemu/<instance>: that is doAdd's, and the unit there references every script in it
+    # never /var/lib/qemu/<instance>: the unit there references every script in it
     let tmpDirPath = $"($qemuEnv.tmp_qemu_dir_path)/($instance)"
     let runDirPath = ($tmpDirPath | path join run)
 
@@ -634,8 +607,7 @@ def --env virtQemu [] {
       let swtpmArgs = replaceEnv $qemuEnv ($merged | get swtpm?.arguments? | default [])
       let swtpmCmd = (qemuCmdWrap 'swtpm' $swtpmArgs)
 
-      # content starts with #!, so use r##'...'## instead of r#'...'# — nushell misparsed r#'# as a comment start
-      # fix merged in 0.101, then reverted: https://github.com/nushell/nushell/pull/14548
+      # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
       opPrintMaybeRunCmd $"r##'((['#!/usr/bin/bash', ('exec ' + $swtpmCmd)] | str join "\n") + "\n")'##" '|' sudo tee $swtpmScriptFilePath '|' ignore
       opPrintMaybeRunCmd sudo chmod +x $swtpmScriptFilePath
       try { opPrintMaybeRunCmd sudo pkill --full --ignore-ancestors (virtSwtpmMatch $instance) } catch { |e| opRethrowInterrupt $e }
@@ -645,16 +617,14 @@ def --env virtQemu [] {
 
     let qemuBin = $"($cmd)-system-($sysArch)"
     let qemuScriptFilePath = ($runDirPath | path join qemu.sh)
-    # doAdd appends these; run is foreground, so drop them wherever they come from
     let qemuArgs = replaceEnv $qemuEnv ($merged | get qemu?.arguments? | default [])
       | where { |a| not (($a | str starts-with '-daemonize') or ($a | str starts-with '-pidfile')) }
     let qemuCmd = (qemuCmdWrap $qemuBin $qemuArgs)
-    # content starts with #!, so use r##'...'## instead of r#'...'# — nushell misparsed r#'# as a comment start
-    # fix merged in 0.101, then reverted: https://github.com/nushell/nushell/pull/14548
+    # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
     opPrintMaybeRunCmd $"r##'((['#!/usr/bin/bash', ('exec ' + $qemuCmd)] | str join "\n") + "\n")'##" '|' sudo tee $qemuScriptFilePath '|' ignore
     opPrintMaybeRunCmd sudo chmod +x $qemuScriptFilePath
 
-    # the cleanup runs however qemu ended, twice if a ctrl-c cuts it short; a ctrl-c stops the run after
+    # the cleanup runs however qemu ended, twice if a ctrl-c cuts it short
     let failure = (try { opPrintMaybeRunCmd sudo $qemuScriptFilePath; null } catch { |e| $e })
     let cut = (try { doRunCleanup $instance $runDirPath; null } catch { |e| doRunCleanup $instance $runDirPath; $e })
     if $failure != null {

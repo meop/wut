@@ -38,9 +38,7 @@ def --env packDnf [] {
   }
 }
 
-# centos leaves out what epel carries, kde plasma among it, and epel builds against crb, which centos ships disabled.
-# a group names a package the same on every rpm distro, and on the centos family epel is where it is, so an add there
-# enables both first, the way brew taps what a name qualifies. dnf asks its own question before it installs
+# centos leaves out what epel carries, and epel builds against crb, which centos ships disabled
 def --env packDnfEpel [cmd: string] {
   if not ($env.SYS_OS_LIKE? | default '' | str contains 'centos') {
     return

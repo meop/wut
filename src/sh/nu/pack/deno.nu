@@ -1,5 +1,4 @@
-# an install is a script that runs `exec deno run ...`, on whichever deno the shell finds first: a copy further down PATH
-# would be updating installs another deno runs
+# an install runs `exec deno run ...` on whichever deno the shell finds first
 def --env packDenoHeld [] {
   let deno = (which deno | get -o 0.path)
   let shellDeno = (packShellWhich deno)
@@ -27,9 +26,7 @@ def --env packDeno [] {
       }
     }
     list => {
-      # not packOpList: every other manager's listing is an external command, and packOp runs those in a fresh
-      # `nu -c` where a wut function does not exist — `try { packDenoInstalled }` swallowed its own not-found
-      # error and printed nothing at all. deno's listing is nu code, so it is read and printed here
+      # not packOpList: packOp runs in a fresh `nu -c` where a wut function does not exist
       let names = (packDenoInstalled)
       let terms = (packNameList 'PACK_LIST_NAMES')
       for n in $names {
@@ -42,8 +39,7 @@ def --env packDeno [] {
       packOpRemove [$cmd uninstall --global] --each
     }
     sync => {
-      # deno's install is its update, so a name it does not already have would be installed rather than updated:
-      # the names are whatever it holds, narrowed by what was asked for
+      # deno's install is its update, so it would install a name it does not have
       let names = if ((packNameList 'PACK_SYNC_NAMES') | is-empty) {
         packDenoInstalled
       } else {

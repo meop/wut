@@ -35,8 +35,7 @@ def --env virtLxc [] {
     $v
   }
 
-  # a container runs as its own lxc@ unit under machine.slice, as podman's do, so the host reserve qemu sets on the slice
-  # holds it too. relative keeps lxc's cgroups inside the unit instead of escaping to the root
+  # a lxc@ unit under machine.slice, so the host reserve qemu sets holds it too. relative keeps lxc's cgroups inside the unit
   def lxcUnitSlice [] {
     let dropInFilePath = '/etc/systemd/system/lxc@.service.d/wut.conf'
     let want = "[Service]\nSlice=machine.slice\n"
@@ -47,7 +46,7 @@ def --env virtLxc [] {
     }
   }
 
-  # a failed hook stops that instance alone, listed at the end
+  # a failed hook stops that instance alone
   def --env lxcHook [hook, instance, hookEnv] {
     if $instance not-in ($env.VIRT_LXC_HOOKS? | default '{}' | from json | get --optional $hook | default []) {
       return true
@@ -82,7 +81,7 @@ def --env virtLxc [] {
     opPrintWarn $"`($instance)` has no ipv4 address or nameserver yet"
   }
 
-  # stops a container whether its unit runs it or it was started before there was one
+  # whether its unit runs it or it was started before there was one
   def lxcStop [cmd, instance] {
     if (^systemctl is-active $"lxc@($instance)" | complete | get stdout | str trim) == 'active' {
       opPrintMaybeRunCmd sudo systemctl stop $"lxc@($instance)"
@@ -91,7 +90,7 @@ def --env virtLxc [] {
     }
   }
 
-  # state: virtUnitState from before a sync stopped it, or null when the instance is new
+  # virtUnitState from before a sync stopped it, or null when the instance is new
   def --env doAdd [cmd, instance, state] {
     let config = opPrintRunCmd http get --raw --redirect-mode follow $"r#'($env.REQ_URL_CFG)/virt/($cmd).yaml'#"
     let configVm = opPrintRunCmd http get --raw --redirect-mode follow $"r#'($env.REQ_URL_CFG)/virt/($env.SYS_HOST)/($cmd)/($instance).yaml'#"
@@ -129,7 +128,6 @@ def --env virtLxc [] {
       opPrintMaybeRunCmd sudo mkdir -p (replaceEnv $lxcEnv $mnt.source)
     }
 
-    # on btrfs the root is a subvolume of its own
     let onBtrfs = (^stat --file-system --format %T $lxcDirPath | complete | get stdout | str trim) == 'btrfs'
     let rootfsReady = (^sudo test -d $"($rootfsDirPath)/usr" | complete).exit_code == 0
     if not $rootfsReady {
@@ -173,7 +171,7 @@ def --env virtLxc [] {
 
     opPrintMaybeRunCmd $"r#'(($configLines | str join "\n") + "\n")'#" '|' sudo tee $"/var/lib/lxc/($instance)/config" '|' ignore
 
-    # starting at boot is the unit's: lxc.start.auto would have lxc.service start it, outside the unit and the slice
+    # lxc.start.auto would start it outside the unit and the slice
     lxcUnitSlice
     if $state == null {
       if not (virtAddOff) {

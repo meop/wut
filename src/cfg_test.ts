@@ -46,7 +46,6 @@ Deno.test('getCfgDirDump - extension filter excludes non-matching', async () => 
 Deno.test('getCfgDirDump - an exact filter is a whole level of the path, at any depth', async () => {
   const names = (await getCfgDirDump(['pack'], { extension: 'yaml', filters: ['nu'] })).map((r) => r.join('-'))
   assertEquals(names.includes('shell-nu'), true)
-  // part of a level is not the level
   assertEquals(await getCfgDirDump(['pack'], { extension: 'yaml', filters: ['n'] }), [])
 })
 
@@ -54,7 +53,6 @@ Deno.test('getCfgDirDump - a words filter starts a word of a level', async () =>
   const names = (await getCfgDirDump(['pack'], { extension: 'yaml', filters: ['sh'], match: 'words' }))
     .map((r) => r.join('-'))
   assertEquals(names.includes('shell-nu'), true)
-  // the middle of a word is not its start
   assertEquals(await getCfgDirDump(['pack'], { extension: 'yaml', filters: ['hell'], match: 'words' }), [])
 })
 

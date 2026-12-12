@@ -1,7 +1,5 @@
-# rustup manages toolchains rather than packages, and cargo on PATH is usually its proxy — a link to the rustup
-# beside it, a hard link on windows — so the real cargo lives in a toolchain only `rustup update` moves. the
-# toolchains update before the crates rebuild against them. a distro cargo has no rustup beside it, and is its package
-# manager's to update
+# cargo on PATH is usually rustup's proxy, so the real cargo is in a toolchain only `rustup update` moves
+# a distro cargo has no rustup beside it, and is its package manager's to update
 def packRustupPath [] {
   let cargo = (which cargo | get -o 0.path)
   if $cargo == null {
@@ -12,9 +10,7 @@ def packRustupPath [] {
   if ($rustup | path exists) { $rustup } else { null }
 }
 
-# cargo, rustc and rustup are one install: rustup's proxies side by side, or a distro's cargo and rustc. a rustc PATH
-# finds anywhere else builds everything this cargo installs, and a rustup with no default toolchain leaves its cargo
-# nothing to run. compared by the directory each resolves into, since a proxy can be a link to rustup itself
+# a rustc PATH finds elsewhere would build what this cargo installs. compared by the dir each resolves into, since a proxy can be a link to rustup
 def --env packCargoHeld [] {
   let cargo = (which cargo | get -o 0.path)
   let rustc = (which rustc | get -o 0.path)
@@ -29,7 +25,7 @@ def --env packCargoHeld [] {
   if $rustup != null and $rustupFound != null and ($rustupFound | path expand) != ($rustup | path expand) {
     return (packHeld "rustup is another install's" [$"cargo ($cargo)" $"rustup ($rustupFound)"])
   }
-  # the rustc PATH finds is the one beside cargo, so it is asked by name, as it is shown
+  # the rustc PATH finds is the one beside cargo
   let res = (packAsk [rustc --version] --home)
   if $res.exit_code == null {
     return (packHeld 'rustc does not start' [$"rustc ($rustc)" $res.stderr])
@@ -50,8 +46,7 @@ def --env packRustupUpdate [] {
   }
 }
 
-# cargo's tools are subcommands of their own, a cargo-<name> on PATH, each a pack named for its crate: cargo-update's
-# command is cargo-install-update
+# cargo-update's command is cargo-install-update
 def packCargoTool [bin: string] {
   if (which $bin | is-not-empty) {
     return true

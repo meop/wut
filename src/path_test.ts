@@ -71,7 +71,6 @@ Deno.test('getPlatAclPermCmds - windows returns icacls reset + grant', () => {
   assertEquals(cmds[1].includes('testuser'), true)
 })
 
-// sshd runs as SYSTEM, so a file granted only to its user (authorized_keys) must still be readable by SYSTEM
 Deno.test('getPlatAclPermCmds - windows always grants SYSTEM read', () => {
   const [, userOnly] = getPlatAclPermCmds('windows', 'C:\\Users\\test\\.ssh\\authorized_keys', {
     user: { read: true, write: true },
@@ -86,7 +85,7 @@ Deno.test('getPlatAclPermCmds - windows always grants SYSTEM read', () => {
   assertEquals(withOther.endsWith('"SYSTEM:(gr,gw)"'), true)
 })
 
-// an empty scope is spelled out too: chmod's `o=` takes away what other had
+// chmod's `o=` takes away what other had
 Deno.test('getPlatAclPermCmds - every scope and every permission is spelled out', () => {
   const perm = { user: { read: true, write: true, execute: true }, group: { read: true, execute: true }, other: {} }
   assertEquals(getPlatAclPermCmds('linux', '/opt/app', perm, 'appuser'), [`chmod -R a-s,u=rwx,g=rx,o= '/opt/app'`])

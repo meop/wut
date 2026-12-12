@@ -33,24 +33,19 @@ export class PackCmd extends CmdBase implements Cmd {
   }
 }
 
-// every manager wut knows, in the order to prefer them. which of these a machine actually has is a question only
-// the client can answer, so there is no platform or distro map here to go stale
-// after gitbin, a project's own release binary, the user managers run from the furthest from the system to the closest:
-// the js runtimes, then python, then the compiled ones, with cargo last since a rust tool is the nearest kin of what a
-// system installer ships. a dotnet would sit between python and go
+// in the order to prefer them: furthest from the system first, cargo last as nearest kin to a system installer
+// which ones a machine has is the client's to answer
 const PORTABLE_MANAGERS: Array<string> = [
   'gitbin',
-  // ahead of deno and bun: it holds node for the packages it installs, and can hold bun and deno as well, where a
-  // package bun installs runs on whatever node PATH finds
+  // ahead of deno and bun: a package bun installs runs on whatever node PATH finds
   'pnpm',
   'deno',
   'bun',
   'uv',
-  // its tools find their runtime through DOTNET_ROOT rather than PATH: see dotnet.nu
+  // its tools find their runtime through DOTNET_ROOT rather than PATH
   'dotnet',
   'go',
   'cabal',
-  // binstall fetching a tool prebuilt is only a shortcut: what it installs is still native code
   'cargo',
 ]
 
@@ -65,7 +60,7 @@ const NATIVE_MANAGERS: Array<string> = [
   'emerge',
   'xbps',
   'zypper',
-  // after the distro's own, which it would otherwise take every name from where nix is installed beside them
+  // after the distro's own, or it would take every name from them
   'nix',
   'winget',
   'choco',
@@ -79,40 +74,29 @@ const PACK_MANAGERS_KEY = [PACK_KEY, 'managers']
 const PACK_MANAGER_KEY = [PACK_KEY, 'manager']
 const PACK_OP_KEY = [PACK_KEY, 'op']
 const PACK_OP_NAMES_KEY = (op: string) => [PACK_KEY, op, 'names']
-// the units the client picks from, as data; their bodies live in packRunUnit
 const PACK_PLAN_KEY = [PACK_KEY, 'plan']
 const PACK_FIND_KEY = [PACK_KEY, 'find']
-// what each manager calls the groups that were typed, for the one op that asks all of them
 const PACK_INFO_MAP_KEY = [PACK_KEY, 'info', 'map']
-// the groups' own scripts a bare sync or tidy offers, for the client to gate
 const PACK_SCRIPTS_KEY = [PACK_KEY, 'scripts']
-// the groups' own files a bare sync offers, for the client to gate on the tool being here
 const PACK_FILES_KEY = [PACK_KEY, 'files']
 
-// the ops that carry a group's own files: written after an add's install, written again on a sync, taken out on a
-// remove
 const OWN_FILE_OPS = ['add', 'remove', 'sync']
 
 const SCRIPT_PATH = 'script'
 
-// scripts named for the group's last path level; an alias reaches none
+// an alias reaches none
 const OWN_HOOKS: Record<string, { pre?: Array<string>; post?: Array<string> }> = {
   add: { pre: ['setup'], post: ['sync'] },
   remove: { pre: ['teardown'] },
 }
 
-// a group's own add, remove or sync script is one more path for that op, the way a manager is: the tool's own
-// installer, its uninstaller, and what keeps it current — updating a standalone install, or putting back what an
-// update undid
 const OWN_PATHS = ['add', 'remove', 'sync']
 
 function groupTool(name: string): string {
   return name.split('/').at(-1) ?? ''
 }
 
-// the order a group's managers are tried in, whatever order its yaml lists them: the user managers, then what a group
-// runs instead of a package — a project's own installer, its official way in — then the system's. the first present
-// wins, so a group's script runs only where none of the user managers it names is here
+// a group's script runs only where none of the user managers it names is here
 const GROUP_ORDER: Array<string> = [...PORTABLE_MANAGERS, SCRIPT_PATH, ...NATIVE_MANAGERS]
 
 export function groupOrdered(managers: Array<string>): Array<string> {
@@ -142,12 +126,10 @@ function getManagerCallName(manager: string): string {
   return getManagerFuncName(managerAliasMap[manager] ?? manager)
 }
 
-// the ops a manager states it can do, read from the arms of its own `match $env.PACK_OP`. derived rather than
-// listed, so a manager gaining or losing an op is one edit in one file
+// derived, so a manager gaining or losing an op is one edit in one file
 const ARM_OPS = ['add', 'info', 'list', 'outdated', 'remove', 'renew', 'sync', 'tidy']
 
-// the managers with something to pull: an index, repo sources, or goup's own tools for a go that is goup's. the rest
-// fetch what they need when asked, so pulling them is nothing
+// the rest fetch what they need when asked
 const PULL_MANAGERS = [
   'gitbin',
   'go',
@@ -179,8 +161,6 @@ async function loadManagerFiles(
     .with(await shell.fileLoad(['lock'], import.meta.resolve, ['..']))
     .with(await shell.fileLoad(['app'], import.meta.resolve, ['..']))
     .with(await shell.fileLoad(['match'], import.meta.resolve, ['..']))
-    // a group's own scripts are gated the way `script exec` gates them, and its own files written the way `file sync`
-    // writes them
     .with(await shell.fileLoad(['script'], import.meta.resolve, ['..']))
     .with(await loadFileFns(shell))
     .with(await shell.fileLoad([PACK_KEY], import.meta.resolve, ['..']))
@@ -225,8 +205,7 @@ async function initOp(
     shell.with(shell.varSetStr(PACK_OP_KEY, op)),
     supported,
   )
-  // a manager with no arm for this op would be a row in the table that ran nothing when picked. `find` is not an
-  // arm at all — it is the client walking managers rather than one of them acting — so it keeps every manager
+  // a manager with no arm for this op would be a row that ran nothing. `find` is no arm, so it keeps every manager
   const allManagers = ARM_OPS.includes(op)
     ? supported.filter((m) => opsByManager.get(m)?.includes(op))
     : op === 'pull'
@@ -235,8 +214,7 @@ async function initOp(
   return { shell: _shell, allManagers }
 }
 
-// a drop-in is a group's file with levels after a dot, `<group>.<plat>[.<os>[.<arch>]]`: it is merged into the group
-// wherever its levels match this machine, so it is never a group of its own
+// `<group>.<plat>[.<os>[.<arch>]]`
 export function isDropIn(parts: Array<string>): boolean {
   return parts.at(-1)?.includes('.') ?? false
 }
@@ -245,8 +223,7 @@ async function getGroupParts(): Promise<Array<Array<string>>> {
   return (await getCfgDirDump([PACK_KEY], { extension: Fmt.yaml })).filter((parts) => !isDropIn(parts))
 }
 
-// a drop-in adds to its group: lists combine, maps merge key by key, and a single value both set differently is an
-// error, since neither is more right than the other
+// a single value both set differently is an error, since neither is more right
 export function mergeDropIn(base: unknown, dropIn: unknown, where: string): unknown {
   if (Array.isArray(base) && Array.isArray(dropIn)) {
     return [...new Set([...base, ...dropIn])]
@@ -265,10 +242,9 @@ export function mergeDropIn(base: unknown, dropIn: unknown, where: string): unkn
   throw new Error(`drop-in sets ${where}, which its group already sets otherwise`)
 }
 
-// with a machine to load for, each drop-in whose levels it matches is merged in, broadest first
+// broadest first
 async function loadGroupConfig(parts: Array<string>, context?: Ctx) {
-  // every group comes from the listing, so an empty file is a group with nothing to state but its name: one its own
-  // scripts install
+  // an empty file is a group with nothing but its name: one its own scripts install
   const content = (await getCfgFileLoad([PACK_KEY, ...parts], { extension: Fmt.yaml })) ?? {}
   if (!context) {
     return content
@@ -289,19 +265,17 @@ async function loadGroupConfig(parts: Array<string>, context?: Ctx) {
   return merged
 }
 
-// operations live under 'operation', beside the group's own metadata
 // deno-lint-ignore no-explicit-any
 function groupOp(content: any, op: 'add' | 'remove' | 'sync'): any {
   return content?.operation?.[op]
 }
 
-// another name for the whole group, for lookup only — managers still install the names they declare
+// for lookup only: managers install the names they declare
 function groupAliases(content: unknown): Array<string> {
   const aliases = (content as { aliases?: unknown } | null)?.aliases
   return Array.isArray(aliases) ? aliases.filter((a): a is string => typeof a === 'string') : []
 }
 
-// every manager's declared package identifier for this group, e.g. 'windirstat' or 'WinDirStat.WinDirStat'
 // deno-lint-ignore no-explicit-any
 function groupPackageNames(content: any): Array<string> {
   const managerConfig = (groupOp(content, 'add')?.manager ?? {}) as Record<string, ManagerEntry>
@@ -315,20 +289,17 @@ function groupPackageNames(content: any): Array<string> {
   return names
 }
 
-// what find reads besides names: a sentence about the group, for when the name is the thing forgotten
 function groupDescr(content: unknown): string {
   const descr = (content as { descr?: unknown } | null)?.descr
   return typeof descr === 'string' ? descr : ''
 }
 
-// a group's name is its path, levels joined by the one character a file name cannot hold, so a level may spell itself
-// any way a tool does (`golangci-lint`) and the name still splits back into the path it came from
+// levels joined by the one character a file name cannot hold, so a level may spell itself any way (`golangci-lint`)
 function groupName(parts: Array<string>): string {
   return parts.join('/')
 }
 
-// a term names a run of whole levels: the group itself, or a folder above it, which stands for everything it holds.
-// `claude` is ai/agent/claude, `ai` is every group under ai/, `ai/agent` every one under ai/agent/, and `c` is nothing
+// `claude` is ai/agent/claude, `ai` is every group under ai/, and `c` is nothing
 function matchesNameParts(groupParts: Array<string>, query: string): boolean {
   const queryParts = query.toLowerCase().split('/')
   for (let at = 0; at + queryParts.length <= groupParts.length; at++) {
@@ -339,28 +310,21 @@ function matchesNameParts(groupParts: Array<string>, query: string): boolean {
   return false
 }
 
-// the acting ops' question: is this a name the group goes by. its own name or an alias, whole, and never what is
-// inside it — a package a group happens to hold is not a name for the group, and reaching the group through one would
-// install everything else in it
+// a package a group holds is not a name for it: reaching the group through one would install everything else in it
 function isGroupNamed(groupParts: Array<string>, content: unknown, query: string): boolean {
   return matchesNameParts(groupParts, query) || groupAliases(content).some((a) => sameName(a, query))
 }
 
-// a group provides a manager when it goes by that manager's name, its own or an alias: lang/python is also uv, lang/node
-// pnpm, sys/manager/gitbin gitbin. it is a forecast, not a promise — the path that wins here may put down something else —
-// so the client still checks the manager is there before a group waiting on it runs
+// a forecast, not a promise: the path that wins may put down something else, so the client still checks
 function groupProvides(groupParts: Array<string>, content: unknown): Array<string> {
   const own = groupParts.at(-1) ?? ''
   return MANAGERS.filter((m) => sameName(own, m) || groupAliases(content).some((a) => sameName(a, m)))
 }
 
-// a manager's name for a package can carry its flags (`--cask keka`), which are not part of the name
 function withoutFlags(name: string): string {
   return name.split(' ').filter((w) => !w.startsWith('-')).join(' ')
 }
 
-// find's question is the wider one, since its job is to turn something half remembered into a name to type: the
-// term starts a word of the group's name, an alias, a package any manager declares for it, or its description
 function isGroupFound(groupParts: Array<string>, content: unknown, query: string): boolean {
   return wordStartsWith(groupName(groupParts), query) ||
     groupAliases(content).some((a) => wordStartsWith(a, query)) ||
@@ -371,8 +335,6 @@ function isGroupFound(groupParts: Array<string>, content: unknown, query: string
 type FindCandidate = { manager: string; pkg: string }
 type FindEntry = { label: string; candidates: Array<FindCandidate> }
 
-// a group is on offer here if this platform has a manager it names, or its own add script is gated in. the managers
-// it names are only candidates, in GROUP_ORDER: whether one is really on this machine is the client's to answer
 async function groupCandidates(
   shell: Sh,
   name: string,
@@ -419,7 +381,6 @@ async function findGroups(
       continue
     }
     if (filters?.length) {
-      // each name is its own search, so a group is listed when any of them finds it
       const matched = filters.filter((f) => isGroupFound(r, content, f))
       if (!matched.length) {
         continue
@@ -466,7 +427,6 @@ function processManagerEntryLines(shell: Sh, op: string, manager: string, entry:
   ]
 }
 
-// what the client asks of a script before it runs it, the same gates `script exec` asks
 type ScriptGates = Omit<ToolScript, 'shell' | 'run'>
 
 function scriptGates(script: ToolScript): ScriptGates {
@@ -474,15 +434,12 @@ function scriptGates(script: ToolScript): ScriptGates {
   return gates
 }
 
-// a script path carries its gates: the client asks them to know whether that path holds the group here, as it asks a
-// manager whether it has the package
 type PlanPath = { id: string; manager: string; names: Array<string>; gates?: ScriptGates }
 type PlanScript = { id: string } & ScriptGates
 type PlanUnit = {
   group: string
   name: string
   paths: Array<PlanPath>
-  // the managers this group puts down, so a group they serve in the same run can wait for it
   provides?: Array<string>
   pre?: Array<PlanScript>
   post?: Array<PlanScript>
@@ -490,14 +447,11 @@ type PlanUnit = {
   files?: { key: string } & FilePlan
 }
 
-// a hook runs the way `script exec <action> <tool>` runs it. its arm is keyed by tool/action alone, so the client runs
-// each once
+// its arm is keyed by tool/action alone, so the client runs each once
 function scriptArm(shell: Sh, id: string, script: ToolScript): Array<string> {
   return [`    ${shell.toLiteral(id)} => {`, `      ${script.run}`, '    }']
 }
 
-// one install path becomes a row the client can choose plus an arm it can run, so code stays code and the
-// plan stays data
 async function buildGroupUnit(
   shell: Sh,
   context: Ctx,
@@ -521,8 +475,7 @@ async function buildGroupUnit(
     arms.push(`    ${shell.toLiteral(id)} => {`, ...lines, '    }')
   }
 
-  // the managers first, in GROUP_ORDER, the group's own add script where that order puts it. a sync script comes after
-  // every manager, since what it puts back is what their update undid
+  // a sync script comes after every manager, since what it puts back is what their update undid
   const tiers = groupOrdered([...Object.keys(managerConfig), ...(script && op !== 'sync' ? [SCRIPT_PATH] : [])])
   for (const tier of [...tiers, ...(script && op === 'sync' ? [SCRIPT_PATH] : [])]) {
     const id = `${name}|${tier}`
@@ -557,7 +510,6 @@ async function buildGroupUnit(
   for (const [hook, actions] of Object.entries(OWN_HOOKS[op] ?? {}) as Array<['pre' | 'post', Array<string>]>) {
     for (const action of actions) {
       const hookScript = await own(action)
-      // gated out on this platform: the group is still installed or removed, there is just nothing to run here
       if (!hookScript) {
         continue
       }
@@ -569,8 +521,6 @@ async function buildGroupUnit(
   return { unit, arms, scriptArms }
 }
 
-// every registered script for a bare sync or tidy, gated by platform here and by the client's gates there. a group
-// that provides a manager says so, since its sync is that manager updating itself, due before the manager's own
 async function findOwnScripts(
   shell: Sh,
   context: Ctx,
@@ -629,8 +579,6 @@ async function resolveGroupName(name: string): Promise<Array<string>> {
     }
   }
 
-  // a name and a folder of the same name are one group: python.yaml and everything under python/.
-  // an alias reaches the folder the same way, since it stands in for the name
   const all = [...matched, ...aliasMatched]
   for (const hit of [...all]) {
     const prefix = `${hit}/`
@@ -659,7 +607,7 @@ async function buildPlan(
 
   for (const name of names) {
     for (const resolvedName of await resolveGroupName(name)) {
-      // a name and a folder of that name are one group, and a group reached twice is still installed once
+      // a group reached twice is still installed once
       if (seen.has(resolvedName)) {
         continue
       }
@@ -688,7 +636,6 @@ async function buildPlan(
   return { units, arms: [...arms, ...[...scriptArms.values()].flat()], claimed }
 }
 
-// every non-shared file key, for a bare sync to offer where the tool is here
 async function findOwnFiles(shell: Sh, context: Ctx): Promise<Array<{ group: string; key: string } & FilePlan>> {
   const groups = new Map<string, string>()
   for (const parts of await getGroupParts()) {
@@ -700,8 +647,6 @@ async function findOwnFiles(shell: Sh, context: Ctx): Promise<Array<{ group: str
   return (await defaultFilePlans(shell, context)).map((plan) => ({ group: groups.get(plan.key) ?? plan.key, ...plan }))
 }
 
-// a bare sync or tidy is the managers' plan, with every group's own script for the op beside them as one more row, and
-// for a sync every group's own files as another
 async function withOwnScripts(shell: Sh, context: Ctx, op: string): Promise<Sh> {
   const { scripts, arms } = await findOwnScripts(shell, context, op)
   const files = op === 'sync' ? await findOwnFiles(shell, context) : []
@@ -760,8 +705,6 @@ async function execOp(
 
     return buildAndLog(result, environment)
   } else if (op === 'add' || op === 'remove' || op === 'renew' || (op === 'sync' && names.length)) {
-    // a named sync asks the same question remove does — which manager holds this — with a different verb, so it
-    // resolves through the plan rather than handing every manager a name it never installed
     const { units, arms, claimed } = await buildPlan(
       result,
       context,
@@ -770,7 +713,6 @@ async function execOp(
       names,
     )
 
-    // names no group claimed have no stated manager, so the client finds one for them
     const loose = names.filter((n) => !claimed.includes(n))
 
     result = result
@@ -793,8 +735,6 @@ async function execOp(
   }
 
   if (op === 'info' && names.length) {
-    // info asks every manager, so it has no plan to pick from — but a group still knows each manager's own name
-    // for what was typed, and asking pacman about `nu` when the group says `nushell` is asking about nothing
     const { units, claimed } = await buildPlan(result, context, op, allManagers, names)
     const declared: Record<string, Array<string>> = {}
     for (const unit of units) {
@@ -803,10 +743,8 @@ async function execOp(
       }
     }
     result = result.with(result.varSetStr(PACK_INFO_MAP_KEY, JSON.stringify(declared)))
-    // a name no group claimed is asked as typed, of everyone, the way it always was
     const loose = names.filter((n) => !claimed.includes(n))
     result = setOpNames(result, op, loose)
-    // with nothing loose to ask about, a manager the groups never named has no question to put: it is not offered
     if (!loose.length) {
       result = result.with(
         result.varSetArr(PACK_MANAGERS_KEY, allManagers.filter((m) => declared[m]?.length)),
@@ -819,8 +757,7 @@ async function execOp(
 
   if (op === 'list' || op === 'outdated' || op === 'info') {
     result = setOpNames(result, op, names)
-    // list and outdated filter what is installed, and that is answerable locally, so a term resolves before either
-    // asks. info reaches the network whatever it is given, so its only question stays which managers to run
+    // info reaches the network whatever it is given
     const local = op === 'list' || op === 'outdated'
     const run = local
       ? [`packTermPlanRun ${result.toLiteral(joinKey(...PACK_OP_NAMES_KEY(op)))}`]
