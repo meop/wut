@@ -602,7 +602,6 @@ Deno.test('nu / linux / add (pinned, setup precedes install, then sync runs)', a
     paths: [],
     noSsh: false,
   }])
-  // zsh owns both on linux, the same shell `script exec` would pick
   assertEquals(planArm(body, 'docker/setup').includes('\n      zsh '), true)
   assertEquals(planArm(body, 'docker/sync').includes('\n      zsh '), true)
 })

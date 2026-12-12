@@ -95,10 +95,7 @@ const OWN_FILE_OPS = ['add', 'remove', 'sync']
 
 const SCRIPT_PATH = 'script'
 
-// a group's own scripts are the ones under cfg/script named for the group itself, the last level of its path, and
-// each op runs its own of them: add runs setup before installation, what the install needs (a package source), and
-// sync afterward; remove runs teardown before, while what it undoes can still be reached. an alias is only another
-// name to type, so it reaches no script
+// scripts named for the group's last path level; an alias reaches none
 const OWN_HOOKS: Record<string, { pre?: Array<string>; post?: Array<string> }> = {
   add: { pre: ['setup'], post: ['sync'] },
   remove: { pre: ['teardown'] },
