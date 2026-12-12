@@ -53,11 +53,6 @@ deno task test:update     # regenerate snapshots after intentional changes
 - `deno.lock` is written by deno alone (`deno install`, `deno update`); never edit it by hand. While `links` holds
   `../shire`, deno leaves the jsr shire entry out of the lock, and puts it back once the link is gone
 
-## Comments
-
-No comment explains why code does what it does where a unit test can show it: the test is the explanation, and it fails
-when the reasoning stops holding. A comment is only for what no test can show.
-
 ## Code Formatting
 
 Deno formatting rules (deno.json):
@@ -149,19 +144,7 @@ there is an important reason for it, such as a fix wut needs. A client checks th
 
 ## Line spacing
 
-A blank line means the run has moved to the next step of its flow. Nothing else gets one.
-
-- Exactly one blank line before every prompt: never none, never two.
-- A prompt, the answer typed to it, and the output that answer lets through are one step: the output starts on the line
-  right below the answer.
-- Lines of one kind in a row (downloads, bins found, refresh lines, a script's output) run tight: no blank between them,
-  none after them.
-- A step never ends itself with a blank line; the step after it asks for one.
-- `-y` answers a prompt without showing it; the prompt's blank line still comes, where the prompt would have been.
-
-The rule is the same, word for word, in golie, gitbin, goup, shire, wut and wut-config.
-
-Here: the steps are the probes, the listing, the gate table, its question, and the work the question lets through; each
+The steps are the probes, the listing, the gate table, its question, and the work the question lets through; each
 group's block in a listing is one too. A step prints its blank (`opPrint ''`) only once something has printed before it
 (`PACK_PRINTED`), and only when it prints something itself. `wutSelectRead` prints the question's blank, under `-y` too;
 shire's `opAsk` prints its own.
