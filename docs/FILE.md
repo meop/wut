@@ -78,7 +78,7 @@ elsewhere, and leaves every other tool's alone.
 ## A pack's own files
 
 A `file.yaml` key named for a pack group is that pack's own, the way a script directory is: pack writes it after the
-install and before `setup`, writes it again on a sync before the `sync` script, and removes it after `teardown`, through
+install and before `sync`, writes it again on a sync before the `sync` script, and removes it after `teardown`, through
 the same functions, so a pack writes a tool's files exactly as `wut f s <key>` would
 ([PACK.md](PACK.md#a-groups-own-files)).
 

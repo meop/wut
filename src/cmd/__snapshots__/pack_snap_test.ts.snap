@@ -37235,7 +37235,7 @@ wutLockScope r#'pack add'# {
 }"
 `;
 
-snapshot[`nu / linux / add (pinned, repo precedes install, then setup and sync run in order) 1`] = `
+snapshot[`nu / linux / add (pinned, setup precedes install, then sync runs) 1`] = `
 "try {
 try {
 \$env.REQ_URL_CFG = r#'http://x/cfg'#
@@ -42227,7 +42227,7 @@ hide-env PACK_MANAGER
 packPacman
 hide-env PACK_MANAGER
     }
-    r#'docker/repo'# => {
+    r#'docker/setup'# => {
       zsh --no-rcs -c r#'function opPrint {
   print -r -- \\"\$*\\"
 }
@@ -42353,7 +42353,7 @@ function opPrintMaybeRunCmd {
 opPrintWarn 'fixture script: registers the docker repo'
 '#
     }
-    r#'docker/setup'# => {
+    r#'docker/sync'# => {
       zsh --no-rcs -c r#'function opPrint {
   print -r -- \\"\$*\\"
 }
@@ -42481,137 +42481,13 @@ function () {
     opPrintWarn 'docker is not installed'
     return
   fi
-  if ! opAsk 'setup - docker - enable service (system)'; then
-    return
+  if systemctl is-enabled --quiet docker 2> /dev/null; then
+    opPrintInfo 'docker service already enabled'
+  elif opAsk 'sync - docker - enable service (system)'; then
+    opPrintMaybeRunCmd sudo systemctl enable --now docker
   fi
-  opPrintMaybeRunCmd sudo systemctl enable --now docker
+  print 'docker settings aligned'
 }
-'#
-    }
-    r#'docker/sync'# => {
-      zsh --no-rcs -c r#'function opPrint {
-  print -r -- \\"\$*\\"
-}
-
-function opPrintErr {
-  if [[ \$GRAYSCALE ]]; then
-    print -r -- \\"\$*\\" >&2
-    return
-  fi
-  print -n \\"\\\\033[0;31m\\" >&2
-  print -n -r -- \\"\$*\\" >&2
-  print \\"\\\\033[0m\\" >&2
-}
-
-function opPrintSucc {
-  if [[ \$GRAYSCALE ]]; then
-    print -r -- \\"\$*\\"
-    return
-  fi
-  print -n \\"\\\\033[0;32m\\"
-  print -n -r -- \\"\$*\\"
-  print \\"\\\\033[0m\\"
-}
-
-function opPrintWarn {
-  if [[ \$GRAYSCALE ]]; then
-    print -r -- \\"\$*\\"
-    return
-  fi
-  print -n \\"\\\\033[0;33m\\"
-  print -n -r -- \\"\$*\\"
-  print \\"\\\\033[0m\\"
-}
-
-function opPrintInfo {
-  if [[ \$GRAYSCALE ]]; then
-    print -r -- \\"\$*\\"
-    return
-  fi
-  print -n \\"\\\\033[0;34m\\"
-  print -n -r -- \\"\$*\\"
-  print \\"\\\\033[0m\\"
-}
-
-function opPrintVerbose {
-  if [[ -z \$VERBOSE ]]; then
-    return
-  fi
-  print -r -- \\"\$*\\" >&2
-}
-
-function opPrintCmd {
-  if [[ \$GRAYSCALE ]]; then
-    print -r -- \\"\$*\\"
-    return
-  fi
-  print -n \\"\\\\033[0;35m\\"
-  print -n -r \\"\$1\\"
-  print -n \\"\\\\033[0m\\"
-  shift 1
-  if [[ \$* ]]; then
-    print -n \\" \\\\033[0;36m\\"
-    print -n -r -- \\"\$*\\"
-    print \\"\\\\033[0m\\"
-  else
-    print
-  fi
-}
-
-function opMaybePrintCmd {
-  if [[ -z \$DRYRUN ]]; then
-    opPrintCmd \\"\$@\\"
-  fi
-}
-
-function opRunCmd {
-  eval \\"\$*\\"
-}
-
-function opRunSilentCmd {
-  eval \\"\$*\\" &> /dev/null
-}
-
-# a yes/no question: empty, y or yes is yes, and YES answers yes without asking. with no terminal to answer from,
-# as under cron or a pipe, it is no: an empty read there is nobody's answer, not an enter
-function opAsk {
-  if [[ \$YES ]]; then
-    return 0
-  fi
-  if [[ ! -t 0 ]]; then
-    opPrintWarn \\"\${1}: no terminal to answer from, so no; YES answers yes\\"
-    return 1
-  fi
-  # a question starts a step of its own: one blank line before it, and what it lets through right below the answer
-  opPrint ''
-  local yn=''
-  read \\"yn?\${1} [[y]/n]: \\"
-  [[ -z \$yn || \${(L)yn} == y || \${(L)yn} == yes ]]
-}
-
-function opMaybeRunCmd {
-  if [[ -z \$DRYRUN ]]; then
-    opRunCmd \\"\$@\\"
-  fi
-}
-
-function opMaybeRunSilentCmd {
-  if [[ -z \$DRYRUN ]]; then
-    opRunSilentCmd \\"\$@\\"
-  fi
-}
-
-function opPrintRunCmd {
-  opPrintCmd \\"\$@\\"
-  opRunCmd \\"\$@\\"
-}
-
-function opPrintMaybeRunCmd {
-  opPrintCmd \\"\$@\\"
-  opMaybeRunCmd \\"\$@\\"
-}
-
-print 'docker settings aligned'
 '#
     }
     r#'standalone/sync'# => {
@@ -43007,7 +42883,7 @@ opPrintMaybeRunCmd \$bin self update
   }
 }
 
-\$env.PACK_PLAN = r#'[{\\"group\\":\\"test/docker\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/docker|brew\\",\\"manager\\":\\"brew\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|winget\\",\\"manager\\":\\"winget\\",\\"names\\":[\\"docker\\"]}],\\"pre\\":[{\\"id\\":\\"docker/repo\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}],\\"post\\":[{\\"id\\":\\"docker/setup\\",\\"cmds\\":[\\"docker\\"],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false},{\\"id\\":\\"docker/sync\\",\\"cmds\\":[\\"docker\\"],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}]},{\\"group\\":\\"test/dropin\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/dropin|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"dropin\\"]},{\\"id\\":\\"test/dropin|apt\\",\\"manager\\":\\"apt\\",\\"names\\":[\\"dropin-base\\",\\"dropin-linux\\"]}]},{\\"group\\":\\"test/scriptfile\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/scriptfile|script\\",\\"manager\\":\\"script\\",\\"names\\":[\\"scriptfile/add\\"],\\"gates\\":{\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}}]},{\\"group\\":\\"test/slashed\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/slashed|pnpm\\",\\"manager\\":\\"pnpm\\",\\"names\\":[\\"@scope/pkg\\"]},{\\"id\\":\\"test/slashed|go\\",\\"manager\\":\\"go\\",\\"names\\":[\\"golang.org/x/tools/gopls\\"]},{\\"id\\":\\"test/slashed|scoop\\",\\"manager\\":\\"scoop\\",\\"names\\":[\\"extras/vscode\\"]}]},{\\"group\\":\\"test/standalone\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/standalone|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"standalone\\"]}],\\"post\\":[{\\"id\\":\\"standalone/sync\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[\\"~/.standalone/bin/standalone\\",\\"~/.standalone/bin/standalone.exe\\"],\\"noSsh\\":false}]}]'#
+\$env.PACK_PLAN = r#'[{\\"group\\":\\"test/docker\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/docker|brew\\",\\"manager\\":\\"brew\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|winget\\",\\"manager\\":\\"winget\\",\\"names\\":[\\"docker\\"]}],\\"pre\\":[{\\"id\\":\\"docker/setup\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}],\\"post\\":[{\\"id\\":\\"docker/sync\\",\\"cmds\\":[\\"docker\\"],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}]},{\\"group\\":\\"test/dropin\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/dropin|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"dropin\\"]},{\\"id\\":\\"test/dropin|apt\\",\\"manager\\":\\"apt\\",\\"names\\":[\\"dropin-base\\",\\"dropin-linux\\"]}]},{\\"group\\":\\"test/scriptfile\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/scriptfile|script\\",\\"manager\\":\\"script\\",\\"names\\":[\\"scriptfile/add\\"],\\"gates\\":{\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}}]},{\\"group\\":\\"test/slashed\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/slashed|pnpm\\",\\"manager\\":\\"pnpm\\",\\"names\\":[\\"@scope/pkg\\"]},{\\"id\\":\\"test/slashed|go\\",\\"manager\\":\\"go\\",\\"names\\":[\\"golang.org/x/tools/gopls\\"]},{\\"id\\":\\"test/slashed|scoop\\",\\"manager\\":\\"scoop\\",\\"names\\":[\\"extras/vscode\\"]}]},{\\"group\\":\\"test/standalone\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/standalone|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"standalone\\"]}],\\"post\\":[{\\"id\\":\\"standalone/sync\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[\\"~/.standalone/bin/standalone\\",\\"~/.standalone/bin/standalone.exe\\"],\\"noSsh\\":false}]}]'#
 
 \$env.PACK_ADD_NAMES = [ r#'docker'# ]
 
@@ -53182,7 +53058,7 @@ hide-env PACK_MANAGER
 packPacman
 hide-env PACK_MANAGER
     }
-    r#'docker/setup'# => {
+    r#'docker/sync'# => {
       pwsh -noprofile -c r#'function opPrint {
   [Console]::WriteLine(((\$args | ForEach-Object { \$_ }) -join ' '))
 }
@@ -53326,7 +53202,7 @@ function sudo {
     opPrintWarn 'docker is not installed'
     return
   }
-  if (-not (opAsk 'setup - docker - enable service (system)')) {
+  if (-not (opAsk 'sync - docker - enable service (system)')) {
     return
   }
   opPrintMaybeRunCmd sudo pwsh -c \\"'Set-Service com.docker.service -StartupType Automatic -Status Running'\\"
@@ -53726,7 +53602,7 @@ opPrintMaybeRunCmd \$bin self update
   }
 }
 
-\$env.PACK_PLAN = r#'[{\\"group\\":\\"test/docker\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/docker|brew\\",\\"manager\\":\\"brew\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|winget\\",\\"manager\\":\\"winget\\",\\"names\\":[\\"docker\\"]}],\\"post\\":[{\\"id\\":\\"docker/setup\\",\\"cmds\\":[\\"docker\\"],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}]},{\\"group\\":\\"test/dropin\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/dropin|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"dropin\\"]},{\\"id\\":\\"test/dropin|apt\\",\\"manager\\":\\"apt\\",\\"names\\":[\\"dropin-base\\"]}]},{\\"group\\":\\"test/slashed\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/slashed|pnpm\\",\\"manager\\":\\"pnpm\\",\\"names\\":[\\"@scope/pkg\\"]},{\\"id\\":\\"test/slashed|go\\",\\"manager\\":\\"go\\",\\"names\\":[\\"golang.org/x/tools/gopls\\"]},{\\"id\\":\\"test/slashed|scoop\\",\\"manager\\":\\"scoop\\",\\"names\\":[\\"extras/vscode\\"]}]},{\\"group\\":\\"test/standalone\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/standalone|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"standalone\\"]}],\\"post\\":[{\\"id\\":\\"standalone/sync\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[\\"~/.standalone/bin/standalone\\",\\"~/.standalone/bin/standalone.exe\\"],\\"noSsh\\":false}]}]'#
+\$env.PACK_PLAN = r#'[{\\"group\\":\\"test/docker\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/docker|brew\\",\\"manager\\":\\"brew\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"docker\\"]},{\\"id\\":\\"test/docker|winget\\",\\"manager\\":\\"winget\\",\\"names\\":[\\"docker\\"]}],\\"post\\":[{\\"id\\":\\"docker/sync\\",\\"cmds\\":[\\"docker\\"],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[],\\"noSsh\\":false}]},{\\"group\\":\\"test/dropin\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/dropin|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"dropin\\"]},{\\"id\\":\\"test/dropin|apt\\",\\"manager\\":\\"apt\\",\\"names\\":[\\"dropin-base\\"]}]},{\\"group\\":\\"test/slashed\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/slashed|pnpm\\",\\"manager\\":\\"pnpm\\",\\"names\\":[\\"@scope/pkg\\"]},{\\"id\\":\\"test/slashed|go\\",\\"manager\\":\\"go\\",\\"names\\":[\\"golang.org/x/tools/gopls\\"]},{\\"id\\":\\"test/slashed|scoop\\",\\"manager\\":\\"scoop\\",\\"names\\":[\\"extras/vscode\\"]}]},{\\"group\\":\\"test/standalone\\",\\"name\\":\\"test\\",\\"paths\\":[{\\"id\\":\\"test/standalone|pacman\\",\\"manager\\":\\"pacman\\",\\"names\\":[\\"standalone\\"]}],\\"post\\":[{\\"id\\":\\"standalone/sync\\",\\"cmds\\":[],\\"noCmds\\":[],\\"svcs\\":[],\\"noSvcs\\":[],\\"paths\\":[\\"~/.standalone/bin/standalone\\",\\"~/.standalone/bin/standalone.exe\\"],\\"noSsh\\":false}]}]'#
 
 \$env.PACK_ADD_NAMES = [ r#'docker'# ]
 
@@ -63710,7 +63586,18 @@ function opPrintMaybeRunCmd {
   opMaybeRunCmd \\"\$@\\"
 }
 
-print 'docker settings aligned'
+function () {
+  if ! type docker > /dev/null; then
+    opPrintWarn 'docker is not installed'
+    return
+  fi
+  if systemctl is-enabled --quiet docker 2> /dev/null; then
+    opPrintInfo 'docker service already enabled'
+  elif opAsk 'sync - docker - enable service (system)'; then
+    opPrintMaybeRunCmd sudo systemctl enable --now docker
+  fi
+  print 'docker settings aligned'
+}
 '#
     }
     r#'standalone/sync'# => {
@@ -74296,7 +74183,18 @@ function opPrintMaybeRunCmd {
   opMaybeRunCmd \\"\$@\\"
 }
 
-print 'docker settings aligned'
+function () {
+  if ! type docker > /dev/null; then
+    opPrintWarn 'docker is not installed'
+    return
+  fi
+  if systemctl is-enabled --quiet docker 2> /dev/null; then
+    opPrintInfo 'docker service already enabled'
+  elif opAsk 'sync - docker - enable service (system)'; then
+    opPrintMaybeRunCmd sudo systemctl enable --now docker
+  fi
+  print 'docker settings aligned'
+}
 '#
     }
     r#'standalone/sync'# => {

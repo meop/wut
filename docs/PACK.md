@@ -167,7 +167,7 @@ pacman
 gitbin
   lang/goup
     goup
-    then: goup/setup
+    then: goup/sync
   lang/goup/golangci-lint
     golangci-lint
   bat, fd
@@ -349,10 +349,10 @@ A group's own scripts ([RULES.md](RULES.md#a-pack-groups-own-scripts)) show in t
 
 Every `first` script runs before any install or removal, while what it acts on is still there, and every `then` script
 after the installs of its stage ([One run, in stages](#one-run-in-stages)), so one can lean on a tool another group in
-the same stage just installed, and a group in a later stage can lean on what a setup put down. A group whose install or
+the same stage just installed, and a group in a later stage can lean on what a sync put down. A group whose install or
 removal failed has no `then` run for it. A failed `first` is reported but does not hold its group back — the operation
-is still what was asked. An add runs `setup` followed by `sync`; if setup fails, its sync is skipped. Later syncs never
-run setup. Configuration alignment runs on every sync, even when no package upgrade is available.
+is still what was asked. An add runs `setup` before the install and `sync` after it, and every later sync runs the same
+`sync`, even when no package upgrade is available: what a first run puts down is skipped once it is there.
 
 A script's client gates (`has_cmd`, `no_cmd`, `has_path`, …) are asked only when it is about to run, since an install is
 what put the command there — and after the installs the run refreshes its PATH
@@ -394,8 +394,7 @@ A `file.yaml` key named for a group is the group's own, as its script directory 
 too, and each op runs them where they belong:
 
 - **add** writes them after the installs of the group's stage, once the PATH refresh has found the tool, and before its
-  `then` scripts, since setup and sync may read what they put down (zellij's points its config at the certificates the
-  files are)
+  `then` scripts, since sync may read what they put down (zellij's points its config at the certificates the files are)
 - **remove** takes them out after the `first` scripts and before any removal, while the tool that read them is still
   here
 - **sync** writes them again after the group's managers and before its own `sync` script. A bare sync offers every
@@ -410,7 +409,7 @@ when the package managers have no updates.
 
 ## One run, in stages
 
-A language is a version manager whose setup puts the language down, and its tools are often best installed through that
+A language is a version manager whose sync puts the language down, and its tools are often best installed through that
 manager — node-gyp through pnpm, ruff through uv — which on a fresh machine does not exist until the same run installs
 it. The plan is resolved before anything installs, so without more it would find no pnpm, and `wut p a node` would end
 with pnpm and node but no node-gyp.
@@ -424,7 +423,7 @@ counts as here for the plan. The group is planned under that manager, and the su
 gitbin
   lang/pnpm
     pnpm
-    then: pnpm/setup
+    then: pnpm/sync
 pnpm
   lang/pnpm/node-gyp
     node-gyp
@@ -438,7 +437,7 @@ manager group
 The table is unchanged — one row per group, one prompt — since this is only a matter of order. The run goes a stage at a
 time: the groups that wait for nothing, their `then` scripts, a PATH refresh, then the groups that waited for them, and
 so on. A group that serves through a manager another group in the plan provides runs after it whether or not that
-manager is already here, since the provider's setup can matter to it either way. Remove walks the stages backwards, so
+manager is already here, since the provider's sync can matter to it either way. Remove walks the stages backwards, so
 node-gyp goes while pnpm is still there to take it out; sync walks them forwards, the manager before what it serves.
 
 Providing is a forecast, not a promise: the install that wins `lang/pnpm` might fail. So a group that waited is checked

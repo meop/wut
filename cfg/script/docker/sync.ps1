@@ -3,7 +3,7 @@
     opPrintWarn 'docker is not installed'
     return
   }
-  if (-not (opAsk 'setup - docker - enable service (system)')) {
+  if (-not (opAsk 'sync - docker - enable service (system)')) {
     return
   }
   opPrintMaybeRunCmd sudo pwsh -c "'Set-Service com.docker.service -StartupType Automatic -Status Running'"

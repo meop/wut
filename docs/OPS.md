@@ -203,7 +203,7 @@ waiting for `wut pack sync` (pid 4242) to finish changing this host
 
 It goes on when the holder lets go, and a ctrl-c stops the wait. It waits rather than refusing because a holder is doing
 work by then, not sitting at wut's question: the wait ends when the work does. What can still hold the lock across a
-prompt is a tool's own (pacman's `[Y/n]`) or a script's (`opAsk` in a setup script), asked after wut's question, while
+prompt is a tool's own (pacman's `[Y/n]`) or a script's (`opAsk` in a sync script), asked after wut's question, while
 the work runs; the waiting run's line names who it waits for.
 
 How it holds:

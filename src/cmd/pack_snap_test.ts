@@ -587,21 +587,13 @@ Deno.test('nu / add (pinned, drop-ins merge level by level into their group)', a
   const typed = await (await runSrv(req('/sh/nu/pack/add/dropin.linux?sysOsPlat=linux&wutNuPinned=1'))).text()
   assertEquals(planUnits(typed), [])
 })
-Deno.test('nu / linux / add (pinned, repo precedes install, then setup and sync run in order)', async (t) => {
+Deno.test('nu / linux / add (pinned, setup precedes install, then sync runs)', async (t) => {
   const body = await (await runSrv(req('/sh/nu/pack/add/test/docker?sysOsPlat=linux&wutNuPinned=1'))).text()
   await assertSnapshot(t, body)
   await checkSyntax('nu', body)
   const [unit] = planUnits(body)
-  assertEquals(unit.pre, [{ id: 'docker/repo', cmds: [], noCmds: [], svcs: [], noSvcs: [], paths: [], noSsh: false }])
+  assertEquals(unit.pre, [{ id: 'docker/setup', cmds: [], noCmds: [], svcs: [], noSvcs: [], paths: [], noSsh: false }])
   assertEquals(unit.post, [{
-    id: 'docker/setup',
-    cmds: ['docker'],
-    noCmds: [],
-    svcs: [],
-    noSvcs: [],
-    paths: [],
-    noSsh: false,
-  }, {
     id: 'docker/sync',
     cmds: ['docker'],
     noCmds: [],
@@ -610,8 +602,7 @@ Deno.test('nu / linux / add (pinned, repo precedes install, then setup and sync 
     paths: [],
     noSsh: false,
   }])
-  // zsh owns all three on linux, the same shell `script exec` would pick
-  assertEquals(planArm(body, 'docker/repo').includes('\n      zsh '), true)
+  // zsh owns both on linux, the same shell `script exec` would pick
   assertEquals(planArm(body, 'docker/setup').includes('\n      zsh '), true)
   assertEquals(planArm(body, 'docker/sync').includes('\n      zsh '), true)
 })
@@ -635,7 +626,7 @@ Deno.test('nu / windows / add (pinned, a script is owned by the shell script exe
   const body = await (await runSrv(req('/sh/nu/pack/add/test/docker?sysOsPlat=windows&wutNuPinned=1'))).text()
   await assertSnapshot(t, body)
   await checkSyntax('nu', body)
-  assertEquals(planArm(body, 'docker/setup').includes('\n      pwsh '), true)
+  assertEquals(planArm(body, 'docker/sync').includes('\n      pwsh '), true)
 })
 // each op runs only its own hooks: remove runs the teardown that precedes its removal, never add's
 Deno.test('nu / linux / remove (pinned, a group runs its own teardown before its removal)', async (t) => {

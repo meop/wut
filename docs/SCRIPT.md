@@ -111,8 +111,8 @@ not a manager choice, and they come after the plan was agreed.
 ## A pack group's own scripts
 
 A script directory named for a pack group is that group's own, and `pack` runs its actions around the group's ops:
-`repo` before an add and `setup` then `sync` after it, `teardown` before a remove, and `add`, `remove`, `sync` and
-`tidy` as paths of those ops ([RULES.md](RULES.md#a-pack-groups-own-scripts)). They stay scripts like any other:
-`wut s e setup goup` runs goup's setup on its own. A bare package sync also offers standalone sync scripts without a
-package definition, such as Windows Terminal's, with the same platform and installed-tool gates. Standalone tidy scripts
-join a bare package tidy.
+`setup` before an add and `sync` after it, `teardown` before a remove, and `add`, `remove`, `sync` and `tidy` as paths
+of those ops ([RULES.md](RULES.md#a-pack-groups-own-scripts)). They stay scripts like any other: `wut s e sync goup`
+runs goup's sync on its own. A bare package sync also offers standalone sync scripts without a package definition, such
+as Windows Terminal's, with the same platform and installed-tool gates. Standalone tidy scripts join a bare package
+tidy.

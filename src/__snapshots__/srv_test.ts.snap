@@ -187,12 +187,13 @@ do {
 }
 \$env.REQ_URL_SH = \$"(\$env.REQ_URL_SH)?sysCpuArch=(\$env.SYS_CPU_ARCH)"
 
-let _raw_vend = sys cpu | first | get name | str lowercase
+# the cpu's maker, by vendor, which a vm's cpu has though its brand is blank
+let _raw_vend = sys cpu | first | get -o vendor_id | default '' | str lowercase
 \$env.SYS_CPU_VEND = match \$_raw_vend {
-  \$x if (\$x | str starts-with amd) => 'amd',
+  \$x if (\$x | str starts-with authenticamd) or (\$x | str starts-with amd) => 'amd',
+  \$x if (\$x | str starts-with genuineintel) or (\$x | str starts-with intel) => 'intel',
   \$x if (\$x | str starts-with apple) => 'apple',
-  \$x if (\$x | str starts-with arm) => 'arm',
-  \$x if (\$x | str starts-with intel) => 'intel',
+  \$x if (\$x | is-not-empty) and \$env.SYS_CPU_ARCH == aarch64 => 'arm',
 }
 if \$env.SYS_CPU_VEND != null {
   \$env.REQ_URL_SH = \$"(\$env.REQ_URL_SH)&sysCpuVend=(\$env.SYS_CPU_VEND)"
@@ -227,22 +228,22 @@ if \$env.SYS_OS_PLAT == linux {
       | transpose --as-record --header-row
       | load-env
 
-    if SYS_OS not-in \$env and ID in \$env {
+    if SYS_OS not-in \$env and (\$env.ID? | is-not-empty) {
       \$env.SYS_OS = \$env.ID | str lowercase
       \$env.REQ_URL_SH = \$"(\$env.REQ_URL_SH)&sysOs=(\$env.SYS_OS)"
     }
 
     if SYS_OS_LIKE not-in \$env and SYS_OS in \$env {
-      \$env.SYS_OS_LIKE = if ID_LIKE in \$env { \$"(\$env.SYS_OS)_(\$env.ID_LIKE | str lowercase)" } else { \$env.SYS_OS } | str replace --all ' ' '_'
+      \$env.SYS_OS_LIKE = if (\$env.ID_LIKE? | is-not-empty) { \$"(\$env.SYS_OS)_(\$env.ID_LIKE | str lowercase)" } else { \$env.SYS_OS } | str replace --all ' ' '_'
       \$env.REQ_URL_SH = \$"(\$env.REQ_URL_SH)&sysOsLike=(\$env.SYS_OS_LIKE)"
     }
 
-    if SYS_OS_VERS not-in \$env and VERSION_ID in \$env {
+    if SYS_OS_VERS not-in \$env and (\$env.VERSION_ID? | is-not-empty) {
       \$env.SYS_OS_VERS = \$env.VERSION_ID | str lowercase
       \$env.REQ_URL_SH = \$"(\$env.REQ_URL_SH)&sysOsVers=(\$env.SYS_OS_VERS)"
     }
 
-    if SYS_OS_VERS_CODE not-in \$env and VERSION_CODENAME in \$env {
+    if SYS_OS_VERS_CODE not-in \$env and (\$env.VERSION_CODENAME? | is-not-empty) {
       \$env.SYS_OS_VERS_CODE = \$env.VERSION_CODENAME | str lowercase
       \$env.REQ_URL_SH = \$"(\$env.REQ_URL_SH)&sysOsVersCode=(\$env.SYS_OS_VERS_CODE)"
     }
@@ -251,8 +252,8 @@ if \$env.SYS_OS_PLAT == linux {
 
 # every gpu maker here, as sys_os_like lists its distros, primary or not and with a driver yet or not: windows lists its
 # present display adapters, each by its pci vendor or its acpi id; on linux each pci display device but one passed to a
-# vm (vfio-pci, pci-stub), which is the vm's, and a soc's gpu by its driver, as it is not on pci. a virtual gpu names
-# no maker
+# vm (vfio-pci, pci-stub), which is the vm's, and a soc's gpu by its driver, as it is not on pci. a vm's own gpu is
+# named for what it is, virtio, vmware or qemu, as that is all the vm sees
 if SYS_GPU not-in \$env {
   let driver = { |dev| try { ls --long --directory \$"(\$dev)/driver" | get 0.target | path basename } catch { '' } }
   let gpus = match \$env.SYS_OS_PLAT {
@@ -265,6 +266,9 @@ if SYS_GPU not-in \$env {
               '0x10de' => 'nvidia',
               '0x1002' => 'amd',
               '0x8086' => 'intel',
+              '0x1af4' => 'virtio',
+              '0x15ad' => 'vmware',
+              '0x1234' | '0x1b36' => 'qemu',
               _ => null,
             }
           }
@@ -272,7 +276,7 @@ if SYS_GPU not-in \$env {
         glob '/sys/class/drm/card*' | where { |c| (\$c | path basename) =~ '^card\\\\d+\$' }
           | each { |c|
             match (do \$driver \$"(\$c)/device") {
-              msm => 'qualcomm',
+              \$d if (\$d | str starts-with msm) or \$d == adreno => 'qualcomm',
               asahi => 'apple',
               _ => null,
             }
@@ -284,7 +288,9 @@ if SYS_GPU not-in \$env {
         | each { |id|
           if (\$id =~ 'VEN_10DE') { 'nvidia' } else if (\$id =~ 'VEN_1002') { 'amd' } else if (\$id =~ 'VEN_8086') {
             'intel'
-          } else if (\$id =~ 'QCOM') { 'qualcomm' }
+          } else if (\$id =~ 'VEN_QCOM') { 'qualcomm' } else if (\$id =~ 'VEN_1AF4') { 'virtio' } else if (\$id =~ 'VEN_15AD') {
+            'vmware'
+          } else if (\$id =~ 'VEN_1234|VEN_1B36') { 'qemu' }
         }
     ),
     darwin => (if \$env.SYS_CPU_ARCH == aarch64 { ['apple'] } else { [] }),
@@ -680,15 +686,19 @@ if (\$IsWindows) {
     armv* { 'arm' }
   }
 } elseif (\$IsLinux) {
-  \$_raw_vend = "\$(lscpu | grep --ignore-case 'model name' | cut -d ':' -f 2 | xargs)".ToLower()
+  # by vendor, which a vm's cpu has though its model name is blank
+  \$_raw_vend = "\$(lscpu | grep '^Vendor ID:' | cut -d ':' -f 2 | xargs)".ToLower()
 } else {
   \$_raw_vend = "\$(sysctl machdep.cpu.brand_string 2> /dev/null | cut -d ':' -f 2 | xargs)".ToLower()
 }
 \$env:SYS_CPU_VEND = switch -Wildcard (\$_raw_vend) {
-  amd* { 'amd' }
-  apple* { 'apple' }
-  arm* { 'arm' }
-  intel* { 'intel' }
+  authenticamd* { 'amd'; break }
+  amd* { 'amd'; break }
+  genuineintel* { 'intel'; break }
+  intel* { 'intel'; break }
+  apple* { 'apple'; break }
+  arm* { 'arm'; break }
+  ?* { if (\$env:SYS_CPU_ARCH -eq 'aarch64') { 'arm' }; break }
 }
 if (\$env:SYS_CPU_VEND) {
   \$env:REQ_URL_SH = "\${env:REQ_URL_SH}&sysCpuVend=\${env:SYS_CPU_VEND}"
@@ -746,8 +756,8 @@ if (\$env:SYS_OS_PLAT -eq 'linux') {
 
 # every gpu maker here, as sys_os_like lists its distros, primary or not and with a driver yet or not: windows lists its
 # present display adapters, each by its pci vendor or its acpi id; on linux each pci display device but one passed to a
-# vm (vfio-pci, pci-stub), which is the vm's, and a soc's gpu by its driver, as it is not on pci. a virtual gpu names
-# no maker
+# vm (vfio-pci, pci-stub), which is the vm's, and a soc's gpu by its driver, as it is not on pci. a vm's own gpu is
+# named for what it is, virtio, vmware or qemu, as that is all the vm sees
 if (-not \$env:SYS_GPU) {
   \$_gpus = if (\$IsWindows) {
     (Get-CimInstance Win32_VideoController -ErrorAction Ignore).PNPDeviceID | ForEach-Object {
@@ -755,7 +765,11 @@ if (-not \$env:SYS_GPU) {
         *VEN_10DE* { 'nvidia' }
         *VEN_1002* { 'amd' }
         *VEN_8086* { 'intel' }
-        *QCOM* { 'qualcomm' }
+        *VEN_QCOM* { 'qualcomm' }
+        *VEN_1AF4* { 'virtio' }
+        *VEN_15AD* { 'vmware' }
+        *VEN_1234* { 'qemu' }
+        *VEN_1B36* { 'qemu' }
       }
     }
   } elseif (\$IsLinux) {
@@ -767,11 +781,15 @@ if (-not \$env:SYS_GPU) {
         '0x10de' { 'nvidia' }
         '0x1002' { 'amd' }
         '0x8086' { 'intel' }
+        '0x1af4' { 'virtio' }
+        '0x15ad' { 'vmware' }
+        '0x1234' { 'qemu' }
+        '0x1b36' { 'qemu' }
       }
     }
     Get-ChildItem /sys/class/drm -Filter 'card*' -ErrorAction Ignore | Where-Object { \$_.Name -match '^card\\\\d+\$' } | ForEach-Object {
       switch ((Get-Item "\$(\$_.FullName)/device/driver" -ErrorAction Ignore).LinkTarget | Split-Path -Leaf) {
-        msm { 'qualcomm' }
+        { \$_ -like 'msm*' -or \$_ -eq 'adreno' } { 'qualcomm' }
         asahi { 'apple' }
       }
     }
@@ -1121,16 +1139,17 @@ case "\$_raw_arch" in
 esac
 export REQ_URL_SH="\${REQ_URL_SH}?sysCpuArch=\${SYS_CPU_ARCH}"
 
+# the cpu's maker: linux names it by vendor, which a vm's cpu has though its model name is blank, and macos by brand
 if type lscpu > /dev/null; then
-  _raw_vend="\${(L)\$(lscpu | grep --ignore-case 'model name' | cut -d ':' -f 2 | xargs)}"
+  _raw_vend="\${(L)\$(lscpu | grep '^Vendor ID:' | cut -d ':' -f 2 | xargs)}"
 elif type sysctl > /dev/null; then
   _raw_vend="\${(L)\$(sysctl machdep.cpu.brand_string 2> /dev/null | cut -d ':' -f 2 | xargs)}"
 fi
 case "\$_raw_vend" in
-  amd*) export SYS_CPU_VEND='amd' ;;
+  authenticamd*|amd*) export SYS_CPU_VEND='amd' ;;
+  genuineintel*|intel*) export SYS_CPU_VEND='intel' ;;
   apple*) export SYS_CPU_VEND='apple' ;;
-  arm*) export SYS_CPU_VEND='arm' ;;
-  intel*) export SYS_CPU_VEND='intel' ;;
+  ?*) [[ \$SYS_CPU_ARCH == aarch64 ]] && export SYS_CPU_VEND='arm' ;;
 esac
 if [[ \$SYS_CPU_VEND ]]; then
   export REQ_URL_SH="\${REQ_URL_SH}&sysCpuVend=\${SYS_CPU_VEND}"
@@ -1185,7 +1204,7 @@ fi
 
 # every gpu maker here, as sys_os_like lists its distros, primary or not and with a driver yet or not: on linux each pci
 # display device but one passed to a vm (vfio-pci, pci-stub), which is the vm's, and a soc's gpu by its driver, as
-# it is not on pci. a virtual gpu names no maker
+# it is not on pci. a vm's own gpu is named for what it is, virtio, vmware or qemu, as that is all the vm sees
 if [[ -z \$SYS_GPU ]]; then
   _gpus=()
   if [[ \$SYS_OS_PLAT == linux ]]; then
@@ -1198,11 +1217,14 @@ if [[ -z \$SYS_GPU ]]; then
         0x10de) _gpus+=(nvidia) ;;
         0x1002) _gpus+=(amd) ;;
         0x8086) _gpus+=(intel) ;;
+        0x1af4) _gpus+=(virtio) ;;
+        0x15ad) _gpus+=(vmware) ;;
+        0x1234|0x1b36) _gpus+=(qemu) ;;
       esac
     done
     for _card in /sys/class/drm/card<->(N); do
       case "\${\$(readlink \$_card/device/driver):t}" in
-        msm) _gpus+=(qualcomm) ;;
+        msm*|adreno) _gpus+=(qualcomm) ;;
         asahi) _gpus+=(apple) ;;
       esac
     done

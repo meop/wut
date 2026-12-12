@@ -1,10 +1,1 @@
-function () {
-  if ! type docker > /dev/null; then
-    opPrintWarn 'docker is not installed'
-    return
-  fi
-  if ! opAsk 'setup - docker - enable service (system)'; then
-    return
-  fi
-  opPrintMaybeRunCmd sudo systemctl enable --now docker
-}
+opPrintWarn 'fixture script: registers the docker repo'

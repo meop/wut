@@ -222,12 +222,17 @@ what it installs, and its script directory takes the same name.
 
 Each op runs the actions it owns, when `script.yaml` gates them in:
 
-| op       | before     | its own path, beside the managers             | after                |
-| -------- | ---------- | --------------------------------------------- | -------------------- |
-| `add`    | `repo`     | `add`: the tool's own installer               | `setup`, then `sync` |
-| `remove` | `teardown` | `remove`: its uninstaller                     |                      |
-| `sync`   |            | `sync`: after the managers, whenever gated in |                      |
-| `tidy`   |            | `tidy`: after the managers, whenever gated in |                      |
+| op       | before     | its own path, beside the managers             | after  |
+| -------- | ---------- | --------------------------------------------- | ------ |
+| `add`    | `setup`    | `add`: the tool's own installer               | `sync` |
+| `remove` | `teardown` | `remove`: its uninstaller                     |        |
+| `sync`   |            | `sync`: after the managers, whenever gated in |        |
+| `tidy`   |            | `tidy`: after the managers, whenever gated in |        |
+
+`setup` is only what the install needs, before any manager runs: a package source and its key. Everything after the
+install is `sync`, which an add runs too, so first run steps live there, each skipped when already in place, and drift
+from any cause is put back on the next sync. `teardown` runs before the removal because some of what it undoes needs the
+tool: its own command, its service unit, a program stopped before its files go.
 
 The `add` and `remove` scripts are an install path like a manager, placed by `GROUP_ORDER` between the user managers and
 the system's: the script runs where no user manager the group names is here. A `sync` script is what keeps the tool
@@ -369,5 +374,5 @@ and are answered by the client instead — see [SCRIPT.md](SCRIPT.md#the-clients
 - `gnome-terminal/sync.zsh` has `sys_os_de: [gnome]` + `sys_os_plat: [linux]` in YAML and checks both
 - `utmctl/sync.zsh` adds `no_ssh: true` in YAML and checks `[[ $SSH_CONNECTION ]]`
 - `node/install.zsh` has `sys_os_like: [debian]` in YAML and checks `[[ $SYS_OS_LIKE != *debian* ]]`
-- `docker/repo.zsh` has `sys_os: [debian, fedora, ubuntu]` in YAML and checks exact `$SYS_OS` (because `$SYS_OS` is also
-  used in URL construction)
+- `docker/setup.zsh` has `sys_os: [debian, fedora, ubuntu]` in YAML and checks exact `$SYS_OS` (because `$SYS_OS` is
+  also used in URL construction)
