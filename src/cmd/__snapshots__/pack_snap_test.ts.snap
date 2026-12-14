@@ -3264,9 +3264,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -3657,6 +3661,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -5229,6 +5234,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -5575,6 +5581,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -7813,9 +7820,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -8206,6 +8217,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -9778,6 +9790,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -10124,6 +10137,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -12407,9 +12421,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -12800,6 +12818,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -14372,6 +14391,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -14718,6 +14738,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -17001,9 +17022,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -17394,6 +17419,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -18966,6 +18992,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -19312,6 +19339,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -21625,9 +21653,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -22018,6 +22050,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -23590,6 +23623,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -23936,6 +23970,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -26249,9 +26284,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -26642,6 +26681,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -28214,6 +28254,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -28560,6 +28601,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -30960,9 +31002,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -31353,6 +31399,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -32925,6 +32972,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -33271,6 +33319,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -35641,9 +35690,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -36034,6 +36087,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -37606,6 +37660,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -37952,6 +38007,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -41025,9 +41081,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -41418,6 +41478,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -42990,6 +43051,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -43336,6 +43398,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -46029,9 +46092,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -46422,6 +46489,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -47994,6 +48062,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -48340,6 +48409,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -51177,9 +51247,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -51570,6 +51644,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -53142,6 +53217,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -53488,6 +53564,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -55919,9 +55996,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -56312,6 +56393,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -57884,6 +57966,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -58230,6 +58313,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -60999,9 +61083,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -61392,6 +61480,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -62964,6 +63053,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -63310,6 +63400,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -65949,9 +66040,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -66342,6 +66437,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -67914,6 +68010,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -68260,6 +68357,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -71031,9 +71129,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -71424,6 +71526,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -72996,6 +73099,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -73342,6 +73446,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -75625,9 +75730,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -76018,6 +76127,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -77590,6 +77700,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -77936,6 +78047,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -80181,9 +80293,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -80574,6 +80690,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -82146,6 +82263,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -82492,6 +82610,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -84737,9 +84856,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -85130,6 +85253,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -86702,6 +86826,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -87048,6 +87173,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -89287,9 +89413,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -89680,6 +89810,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -91252,6 +91383,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -91598,6 +91730,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -93837,9 +93970,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -94230,6 +94367,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -95802,6 +95940,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -96148,6 +96287,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -98391,9 +98531,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -98784,6 +98928,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -100356,6 +100501,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -100702,6 +100848,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -102943,9 +103090,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -103336,6 +103487,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -104908,6 +105060,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -105254,6 +105407,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -107492,9 +107646,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -107885,6 +108043,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -109457,6 +109616,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -109803,6 +109963,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -112041,9 +112202,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -112434,6 +112599,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -114006,6 +114172,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -114352,6 +114519,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -116635,9 +116803,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -117028,6 +117200,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -118600,6 +118773,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -118946,6 +119120,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -121229,9 +121404,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -121622,6 +121801,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -123194,6 +123374,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -123540,6 +123721,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -125776,9 +125958,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -126169,6 +126355,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -127741,6 +127928,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -128087,6 +128275,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -130325,9 +130514,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -130718,6 +130911,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -132290,6 +132484,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -132636,6 +132831,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -134874,9 +135070,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -135267,6 +135467,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -136839,6 +137040,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -137185,6 +137387,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -139468,9 +139671,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -139861,6 +140068,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -141433,6 +141641,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -141779,6 +141988,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -144062,9 +144272,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -144455,6 +144669,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -146027,6 +146242,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -146373,6 +146589,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'
@@ -148686,9 +148903,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in \$rows { opPrint (do \$line \$r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in \$env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint \$title
 }
 
@@ -149079,6 +149300,7 @@ def --env scriptPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in \$picked {
     let u = (\$here | get (\$i - 1))
@@ -150651,6 +150873,7 @@ def --env packPlanRun [] {
   if \$picked == null {
     return
   }
+  \$env.WUT_STEP_ASKED = '1'
   let chosenRows = (\$picked | each { |i| \$choices | get (\$i - 1) })
   let chosenLoose = (\$chosenRows | where package != null)
 
@@ -150997,6 +151220,7 @@ def --env packManagerPlanRun [] {
       return
     }
     \$chosen = (\$picked | each { |i| \$here | get (\$i - 1) })
+    \$env.WUT_STEP_ASKED = '1'
   }
 
   \$env.PACK_AGREED = '1'

@@ -96,6 +96,7 @@ def --env scriptPlanRun [] {
   if $picked == null {
     return
   }
+  $env.WUT_STEP_ASKED = '1'
   wutLockHold
   for i in $picked {
     let u = ($here | get ($i - 1))

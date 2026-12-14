@@ -1146,6 +1146,7 @@ def --env packPlanRun [] {
   if $picked == null {
     return
   }
+  $env.WUT_STEP_ASKED = '1'
   let chosenRows = ($picked | each { |i| $choices | get ($i - 1) })
   let chosenLoose = ($chosenRows | where package != null)
 
@@ -1492,6 +1493,7 @@ def --env packManagerPlanRun [] {
       return
     }
     $chosen = ($picked | each { |i| $here | get ($i - 1) })
+    $env.WUT_STEP_ASKED = '1'
   }
 
   $env.PACK_AGREED = '1'

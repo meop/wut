@@ -18,9 +18,13 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in $rows { opPrint (do $line $r) }
 }
 
-# a blank line, then the name of the step about to run
-def wutStep [title: string] {
-  opPrint ''
+# the name of the step about to run, after its blank; the first step after a question shares the question's
+def --env wutStep [title: string] {
+  if WUT_STEP_ASKED in $env {
+    hide-env WUT_STEP_ASKED
+  } else {
+    opPrint ''
+  }
   opPrint $title
 }
 
