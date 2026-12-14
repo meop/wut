@@ -322,7 +322,8 @@ two levels for consistency.
 
 **Gate Types:**
 
-- `has_cmd` - Command(s) the script needs on the client's PATH — any one is enough. Client-side (see below)
+- `has_cmd` - Command(s) the script needs on the client's PATH — every one of them; a list among them is choices, any
+  one of which is enough (`[[gdm, gdm3]]`). Client-side (see below)
 - `no_cmd` - Command(s) that must all be absent from the client's PATH — an install's own tool, so it leaves the listing
   once installed. Client-side (see below)
 - `has_svc` / `no_svc` - The same for services (`sc.exe query` on windows, a systemd unit file on linux) — how a windows

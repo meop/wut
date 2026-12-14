@@ -5,7 +5,7 @@ def wutHas [cmd: string] {
 
 def wutGateCmds [data: any] {
   match ($data | describe | str replace --regex '<.*' '') {
-    record => ($data | items { |k, v| if $k in ['cmds' 'noCmds'] { $v } else { wutGateCmds $v } } | flatten)
+    record => ($data | items { |k, v| if $k in ['cmds' 'noCmds'] { $v | flatten } else { wutGateCmds $v } } | flatten)
     list | table => ($data | each { |v| wutGateCmds $v } | flatten)
     _ => []
   }

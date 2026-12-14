@@ -2,6 +2,11 @@ def scriptHasCmd [...cmds: string] {
   $cmds | any { |cmd| wutHas $cmd }
 }
 
+# has_cmd's entries, each as the commands any one of which meets it
+def scriptCmdNeeds [cmds: list] {
+  $cmds | each { |c| if ($c | describe | str starts-with 'list') { $c } else { [$c] } }
+}
+
 
 
 # sc.exe exit 1060 is no such service
@@ -35,7 +40,7 @@ const SCRIPT_SKIPS = [$SCRIPT_SKIP_MISSING $SCRIPT_SKIP_DESKTOP $SCRIPT_SKIP_DES
 
 def scriptShort [u: record] {
   [
-    (if (($u.cmds | is-not-empty) and not (scriptHasCmd ...$u.cmds)) { $u.cmds } else { [] })
+    ...(scriptCmdNeeds $u.cmds | where { |names| not (scriptHasCmd ...$names) })
     (if (($u.svcs | is-not-empty) and not (scriptHasSvc ...$u.svcs)) { $u.svcs } else { [] })
     (if (($u.paths | is-not-empty) and not (scriptHasPath ...$u.paths)) { $u.paths } else { [] })
   ] | where { |names| $names | is-not-empty }

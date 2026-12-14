@@ -24,7 +24,7 @@ async function withPlan(units: Array<Record<string, unknown>>, probe: string) {
 const unit = (
   tool: string,
   action: string,
-  cmds: Array<string> = [],
+  cmds: Array<string | Array<string>> = [],
   noCmds: Array<string> = [],
   svcs: Array<string> = [],
   noSvcs: Array<string> = [],
@@ -44,20 +44,33 @@ const unit = (
   ...more,
 })
 
-Deno.test('script.nu - has_cmd needs one of its commands, no_cmd needs none of them', async () => {
+Deno.test('script.nu - has_cmd needs all of its commands, a list among them any one; no_cmd needs none', async () => {
   const out = await withPlan(
     [
       unit('ungated', 'setup'),
       unit('tool-here', 'setup', ['sh']),
       unit('tool-missing', 'setup', ['wut-no-such-cmd']),
-      unit('either-here', 'setup', ['wut-no-such-cmd', 'sh']),
+      unit('one-of-two-here', 'setup', ['wut-no-such-cmd', 'sh']),
+      unit('both-here', 'setup', ['sh', 'env']),
+      unit('either-here', 'setup', [['wut-no-such-cmd', 'sh']]),
+      unit('either-and-missing', 'setup', [['wut-no-such-cmd', 'sh'], 'wut-no-such-cmd']),
       unit('not-installed-yet', 'install', [], ['wut-no-such-cmd']),
       unit('already-installed', 'install', [], ['sh']),
     ],
     `print (scriptPlanHere | get tool | str join ',')`,
   )
   if (out != null) {
-    assertEquals(out, 'ungated,tool-here,either-here,not-installed-yet')
+    assertEquals(out, 'ungated,tool-here,both-here,either-here,not-installed-yet')
+  }
+})
+
+Deno.test('script.nu - a missing tool names each command it lacks, and a list as its choices', async () => {
+  const out = await withPlan(
+    [unit('krdp', 'sync', ['sh', 'wut-no-such-a', ['wut-no-such-b', 'wut-no-such-c']])],
+    `print (scriptShortName (scriptPlanHere | append ($env.SCRIPT_PLAN | from json) | last))`,
+  )
+  if (out != null) {
+    assertEquals(out, 'krdp (wut-no-such-a; wut-no-such-b or wut-no-such-c)')
   }
 })
 
@@ -136,7 +149,7 @@ Deno.test('script.nu - a missing tool is named with what it is short of, where i
   const out = await withPlan(
     [
       unit('wut-no-such-cmd', 'setup', ['wut-no-such-cmd']),
-      unit('other-name', 'setup', ['wut-no-such-a', 'wut-no-such-b']),
+      unit('other-name', 'setup', [['wut-no-such-a', 'wut-no-such-b']]),
     ],
     'scriptFindRun',
   )

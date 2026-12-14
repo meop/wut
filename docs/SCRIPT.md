@@ -40,8 +40,9 @@ fixture that holds that.
 what the client has — so `script find` and `script exec` with an action alone hand the client the plan as data
 (`SCRIPT_PLAN`), and `scriptPlanHere` in `src/sh/nu/script.nu` answers them:
 
-- **has_cmd** — one of its commands is here (`scriptHasCmd`): on PATH, or an app the desktop knows, as a file key is
-  ([FILE.md](FILE.md#apps-the-desktop-knows)). A setup for a tool that is not there has nothing to set up
+- **has_cmd** — each of its commands is here, and of a list among them one is (`scriptCmdNeeds`): on PATH, or an app the
+  desktop knows, as a file key is ([FILE.md](FILE.md#apps-the-desktop-knows)). A setup for a tool that is not there has
+  nothing to set up
 - **no_cmd** — none of its commands is here. An install whose tool is already in has nothing to install
 - **has_svc** / **no_svc** — the same for services (`scriptHasSvc`), which is how a windows feature shows it is
   installed: `sc.exe query` on windows, a systemd unit file on linux. A windows feature's install gates on `no_svc`, and

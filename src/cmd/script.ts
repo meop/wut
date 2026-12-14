@@ -36,7 +36,8 @@ const WUT_ARGS_KEY = ['wut', 'args']
 const SCRIPT_DIR_PARTS = [SCRIPT_KEY]
 const SCRIPT_PLAN_KEY = [SCRIPT_KEY, 'plan']
 // the server cannot know what the client has, so these travel with the plan
-// has_ needs one of its commands, services or paths, no_ needs none. a service is how a windows feature shows, a path how a macos app does
+// has_cmd needs every command it names, a list among them any one of its own; has_svc and has_path need one, no_ needs
+// none. a service is how a windows feature shows, a path how a macos app does
 const CLIENT_GATES = {
   cmds: 'has_cmd',
   noCmds: 'no_cmd',
@@ -44,7 +45,9 @@ const CLIENT_GATES = {
   noSvcs: 'no_svc',
   paths: 'has_path',
 } as const
-type ClientGates = { -readonly [K in keyof typeof CLIENT_GATES]: Array<string> }
+type ClientGates = {
+  -readonly [K in keyof typeof CLIENT_GATES]: K extends 'cmds' ? Array<string | Array<string>> : Array<string>
+}
 // the machine is right and the session is what is short, so these mark a script and never drop it
 type SessionGates = { desktop: '' | 'none' | 'other'; noSsh: boolean }
 type Gates = ClientGates & SessionGates
@@ -89,9 +92,8 @@ function shellGates(
       const gates = { ...NO_GATES }
       for (const [field, key] of Object.entries(CLIENT_GATES) as Array<[keyof ClientGates, string]>) {
         const names = sysGates[key]
-        delete sysGates[key]
-        // one name is a list of one
-        gates[field] = Array.isArray(names) ? names as Array<string> : typeof names === 'string' ? [names] : []
+        delete sysGates[key] // one name is a list of one
+        ;(gates[field] as Array<unknown>) = Array.isArray(names) ? names : typeof names === 'string' ? [names] : []
       }
       gates.noSsh = (sysGates.no_ssh as unknown) === true
       delete sysGates.no_ssh
