@@ -18,6 +18,12 @@ def wutTable [headers: list<string>, rows: list<list<string>>] {
   for r in $rows { opPrint (do $line $r) }
 }
 
+# a blank line, then the name of the step about to run
+def wutStep [title: string] {
+  opPrint ''
+  opPrint $title
+}
+
 def wutSelectParse [choice: string, max: int] {
   let trimmed = ($choice | str trim)
   if ($trimmed | is-empty) {

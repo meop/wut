@@ -98,7 +98,9 @@ def --env scriptPlanRun [] {
   }
   wutLockHold
   for i in $picked {
-    scriptRunUnit ($here | get ($i - 1) | get id)
+    let u = ($here | get ($i - 1))
+    wutStep $"($u.action) ($u.tool)"
+    scriptRunUnit $u.id
   }
 }
 

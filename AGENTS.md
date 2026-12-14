@@ -147,7 +147,8 @@ there is an important reason for it, such as a fix wut needs. A client checks th
 The steps are the probes, the listing, the gate table, its question, and the work the question lets through; each
 group's block in a listing is one too. A step prints its blank (`opPrint ''`) only once something has printed before it
 (`PACK_PRINTED`), and only when it prints something itself. `wutSelectRead` prints the question's blank, under `-y` too;
-shire's `opAsk` prints its own.
+shire's `opAsk` prints its own. Work the question lets through opens each of its steps with `wutStep`, a blank and the
+step's name: each manager, the files, and each script by action and tool.
 
 ## Changing the machine
 

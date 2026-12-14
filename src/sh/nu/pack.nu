@@ -1191,6 +1191,7 @@ def --env packPlanRun [] {
       if $id == null {
         continue
       }
+      wutStep $"($d.manager) ($d.group)"
       let failedBefore = ($env.PACK_FAILED? | default [] | length)
       try {
         packRunUnit $id
@@ -1207,6 +1208,7 @@ def --env packPlanRun [] {
     if $first {
       for entry in $looseRuns {
         load-env {PACK_LOOSE_NAMES: $entry.names}
+        wutStep $"($entry.manager) ($entry.names | str join ', ')"
         try {
           packRunLoose $entry.manager
         } catch { |e|
@@ -1230,6 +1232,7 @@ def --env packPlanRun [] {
   if ($looseRuns | is-not-empty) and ($picked | is-empty) {
     for entry in $looseRuns {
       load-env {PACK_LOOSE_NAMES: $entry.names}
+      wutStep $"($entry.manager) ($entry.names | str join ', ')"
       try {
         packRunLoose $entry.manager
       } catch { |e|
@@ -1265,6 +1268,9 @@ def packScriptsShown [ids: list<string>, group: string] {
 }
 
 def --env packRunFiles [files: list] {
+  if ($files | is-not-empty) {
+    wutStep 'file'
+  }
   for f in $files {
     if $env.PACK_OP == 'remove' {
       fileRemoveTool $f.key $f.pairs $f.dirs ($f.links? | default [])
@@ -1313,6 +1319,8 @@ def --env packRunScripts [stage: string, scripts: list] {
       opPrintWarn $"($s.id) skipped: (packScriptSkipped $s)"
       continue
     }
+    let parts = ($s.id | split row '/')
+    wutStep $"($parts | last) ($parts | drop | str join '/')"
     let succeeded = try {
       packRunUnit $s.id
       true
@@ -1501,6 +1509,7 @@ def --env packManagerPlanRun [] {
       continue
     }
     packRunScripts $env.PACK_OP ($inRows | where { |s| (packScriptRow $s $managers) == $m })
+    wutStep (packCopyBase $m)
     load-env {PACK_MANAGER: $m}
     try {
       if $env.PACK_OP == 'pull' { packPull $m } else { packCallManager $m }
