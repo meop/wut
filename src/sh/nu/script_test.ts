@@ -162,6 +162,32 @@ Deno.test('script.nu - a missing tool is named with what it is short of, where i
   }
 })
 
+Deno.test('script.nu - path gates can use client environment roots and Windows drive letters', async () => {
+  const out = await withPlan(
+    [
+      unit('env-here', 'sync', [], [], [], [], { paths: ['$WUT_TEST_GATE_ROOT/present'] }),
+      unit('env-missing', 'sync', [], [], [], [], { paths: ['$WUT_TEST_GATE_UNSET/present'] }),
+    ],
+    [
+      'let temp = (mktemp --directory)',
+      'try {',
+      '  $env.WUT_TEST_GATE_ROOT = $temp',
+      '  mkdir ($temp | path join present)',
+      "  print (scriptPlanHere | get tool | str join ',')",
+      "  let drives = (scriptPaths '?:/platforms/eden/eden.exe' windows)",
+      '  print ($drives | length)',
+      '  print ($drives | first)',
+      "  print (scriptPaths '?:/platforms/eden/eden.exe' macos | length)",
+      '} finally {',
+      '  rm --recursive --force $temp',
+      '}',
+    ].join('\n'),
+  )
+  if (out != null) {
+    assertEquals(out.split('\n'), ['env-here', '26', 'Z:/platforms/eden/eden.exe', '0'])
+  }
+})
+
 Deno.test('script.nu - with nothing needed the listing is only those groups, and no table', async () => {
   const out = await withPlan(
     [unit('b', 'install', [], ['sh']), unit('a', 'setup', ['wut-no-such-cmd'])],

@@ -83,7 +83,7 @@ function shellGates(
   const client = new Map<string, Gates>()
   for (const [tool, actions] of Object.entries(content ?? {})) {
     const toolActions: CtxFilter = {}
-    for (const [action, shells] of Object.entries(actions as CtxFilter)) {
+    actions: for (const [action, shells] of Object.entries(actions as CtxFilter)) {
       const gate = (shells as CtxFilter)[shell] as CtxFilter | undefined
       if (!gate) {
         continue
@@ -91,8 +91,14 @@ function shellGates(
       const sysGates: CtxFilter = { ...gate }
       const gates = { ...NO_GATES }
       for (const [field, key] of Object.entries(CLIENT_GATES) as Array<[keyof ClientGates, string]>) {
-        const names = sysGates[key]
+        let names = sysGates[key]
         delete sysGates[key] // one name is a list of one
+        if (names && typeof names === 'object' && !Array.isArray(names)) {
+          names = names[context.sys_os_plat ?? '']
+          if (names == null) {
+            continue actions
+          }
+        }
         ;(gates[field] as Array<unknown>) = Array.isArray(names) ? names : typeof names === 'string' ? [names] : []
       }
       gates.noSsh = (sysGates.no_ssh as unknown) === true

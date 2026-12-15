@@ -328,8 +328,10 @@ two levels for consistency.
   once installed. Client-side (see below)
 - `has_svc` / `no_svc` - The same for services (`sc.exe query` on windows, a systemd unit file on linux) — how a windows
   feature shows it is installed. Client-side (see below)
-- `has_path` - Path(s) the script needs on the client — any one is enough, and `~` is the home dir. How a macos app
-  shows it is installed, or a tool that leaves a directory and no command. Client-side (see below)
+- `has_path` - Path(s) the script needs on the client. Any one is enough. Use `~/` for the home directory or `$VAR/` for
+  a directory from the client's environment. An unset or empty variable makes that entry unavailable. On Windows, `?:/`
+  searches local drive letters from Z to A. Use this gate for app bundles and tools outside PATH. Client-side (see
+  below)
 - `sys_os_plat` - OS platform (darwin, linux, windows)
 - `sys_os` - Specific OS distribution (debian, ubuntu, arch, etc.) — exact match
 - `sys_os_like` - OS family substring match (e.g. `debian` matches ubuntu, kali, etc.; `arch` matches manjaro, etc.)
@@ -339,6 +341,9 @@ two levels for consistency.
   installed and a session can be without one: the listing says which it is (see below)
 - `no_ssh` - `true` for a script whose tool refuses an ssh session (`utmctl`). Client-side (see below)
 - `sys_cpu_arch` - CPU architecture (x86_64, aarch64, etc.)
+
+Tool, service and path gates can also use a map keyed by `sys_os_plat` when the same script needs different things on
+different platforms. A platform without a map entry does not get the script.
 
 **Enforcement Requirements:**
 

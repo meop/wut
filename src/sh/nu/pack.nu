@@ -1439,7 +1439,7 @@ def packScriptRow [s: record, rows: list<string>] {
     return null
   }
   let copies = ($rows | where { |id| (packCopyBase $id) in ($s.provides? | default []) })
-  let dir = ($s.paths | each { |p| scriptPath $p } | where { |p| $p | path exists } | get -o 0 | default '' | path dirname)
+  let dir = (scriptExistingPath ...$s.paths | default '' | path dirname)
   $copies | where { |id| ($dir | is-not-empty) and ((packCopyAt $id | path expand) == $dir) } | get -o 0 | default ($copies | get -o 0)
 }
 

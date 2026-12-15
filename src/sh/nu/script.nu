@@ -22,13 +22,33 @@ def scriptHasSvc [...svcs: string] {
 
 # or a tool that leaves a directory and no command
 def scriptHasPath [...paths: string] {
-  $paths | any { |p| scriptPath $p | path exists }
+  (scriptExistingPath ...$paths) != null
 }
 
-# windows leaves HOME to nu
-def scriptPath [path: string] {
+def scriptExistingPath [...paths: string] {
+  for path in $paths {
+    for candidate in (scriptPaths $path) {
+      if ($candidate | path exists) {
+        return ($candidate | path expand)
+      }
+    }
+  }
+  null
+}
+
+def scriptPaths [path: string, platform: string = $nu.os-info.name] {
+  if ($path | str starts-with '?:/') {
+    if $platform != 'windows' { return [] }
+    return (seq char Z A | each { |drive| $path | str replace '?' $drive })
+  }
+  let envPath = ($path | parse --regex '^\$(?<name>[A-Za-z_][A-Za-z0-9_]*)(?:/(?<tail>.*))?$' | get -o 0)
+  if $envPath != null {
+    let root = ($env | get -o $envPath.name)
+    if ($root | is-empty) { return [] }
+    return [([$root $envPath.tail] | path join)]
+  }
   let home = ($env.HOME? | default $nu.home-dir)
-  if $path == '~' or ($path | str starts-with '~/') { $path | str replace '~' $home } else { $path } | path expand
+  [(if $path == '~' or ($path | str starts-with '~/') { $path | str replace '~' $home } else { $path })]
 }
 
 # the least to put right first

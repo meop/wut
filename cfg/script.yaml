@@ -30,9 +30,7 @@ distro:
   setup:
     zsh:
       has_path:
-        - /etc/wsl.conf
-      sys_os_plat:
-        - linux
+        linux: /etc/wsl.conf
 docker:
   setup:
     zsh:
