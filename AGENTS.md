@@ -52,6 +52,9 @@ deno task test:update     # regenerate snapshots after intentional changes
 - `deno update --latest` — update deno.json and lockfile to absolute latest
 - `deno.lock` is written by deno alone (`deno install`, `deno update`); never edit it by hand. While `links` holds
   `../shire`, deno leaves the jsr shire entry out of the lock, and puts it back once the link is gone
+- wut tracks shire's latest release: when shire releases, `deno.json` takes that version and the lock follows. The
+  link's entry in the lock is the linked checkout's version, which deno rewrites on any run once shire moves on; that
+  change is commit-worthy, never one to put back
 
 ## Code Formatting
 
