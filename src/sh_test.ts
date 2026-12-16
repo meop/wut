@@ -141,6 +141,12 @@ Deno.test('getScriptFlavorOpPreamble - pwsh flavor returns pwsh op helpers', asy
   assertEquals(preamble.includes('function opPrintMaybeRunCmd'), true)
 })
 
+Deno.test('getScriptFlavorOpPreamble - pwsh flavor has the user PATH helpers', async () => {
+  const preamble = await getScriptFlavorOpPreamble('pwsh')
+  assertEquals(preamble.includes('function wutUserPathAdd'), true)
+  assertEquals(preamble.includes('function wutUserPathRemove'), true)
+})
+
 Deno.test('getScriptFlavorOpPreamble - nu flavor returns nu op helpers', async () => {
   const preamble = await getScriptFlavorOpPreamble('nu')
   assertEquals(preamble.includes('def opPrintWarn'), true)

@@ -81,5 +81,11 @@ export function getScriptFlavorShell(shellFlavor: string): Sh {
 export async function getScriptFlavorOpPreamble(shellFlavor: string): Promise<string> {
   const shell = getScriptFlavorShell(shellFlavor)
   const preamble = await shell.fileLoad(['op'])
-  return shellFlavor === 'nu' ? `${preamble}\n${await shell.fileLoad(['json'], import.meta.resolve, ['.'])}` : preamble
+  if (shellFlavor === 'nu') {
+    return `${preamble}\n${await shell.fileLoad(['json'], import.meta.resolve, ['.'])}`
+  }
+  if (shellFlavor === 'pwsh') {
+    return `${preamble}\n${await shell.fileLoad(['userpath'], import.meta.resolve, ['.'])}`
+  }
+  return preamble
 }
