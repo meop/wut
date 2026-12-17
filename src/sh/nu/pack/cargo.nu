@@ -65,8 +65,9 @@ def --env packCargo [] {
 
   match $env.PACK_OP {
     add => {
+      # its target named, binstall runs no probe for other targets, which a binfmt handler can answer with a prompt
       if (packCargoTool 'cargo-binstall') {
-        packOpAdd [$cmd binstall --locked]
+        packOpAdd [$cmd binstall --locked --targets (^rustc -vV | lines | parse 'host: {h}' | get 0.h)]
       }
     }
     info => {
@@ -85,7 +86,7 @@ def --env packCargo [] {
     }
     renew => {
       if (packCargoTool 'cargo-binstall') {
-        packOpRenew [$cmd binstall --locked --force]
+        packOpRenew [$cmd binstall --locked --force --targets (^rustc -vV | lines | parse 'host: {h}' | get 0.h)]
       }
     }
     sync => {

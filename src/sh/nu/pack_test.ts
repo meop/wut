@@ -87,7 +87,9 @@ async function withStubs(
 }
 
 // cargo is offered only with a rustc beside it
-const RUSTC = `printf 'rustc 1.99.1 (58cf8f9c3 2026-10-13)\\n'`
+const RUSTC = `printf 'rustc 1.99.1 (58cf8f9c3 2026-10-13)\\n'
+[ "$1" = -vV ] && printf 'host: x86_64-unknown-linux-gnu\\n'
+exit 0`
 
 // trimmed to the shapes that have to parse
 const LISTINGS: Record<string, string> = {
