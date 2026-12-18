@@ -35,9 +35,10 @@ deno outdated             # available dependency updates
 ```
 
 After a change: `deno task check`, `deno task format`, `deno task lint` (fix and repeat), then `deno task test`. If
-snapshot tests fail on intended output changes, run `deno task test:update` and review `git diff
-src/cmd/__snapshots__/`: the syntax check is automatic, but whether the output is right takes a human. Markdown is
-formatted with `dprint fmt`.
+snapshot tests fail on intended output changes, run `deno task test:update` and review
+`git diff
+src/cmd/__snapshots__/`: the syntax check is automatic, but whether the output is right takes a human.
+Markdown is formatted with `dprint fmt`.
 
 Run tests through `deno task test`, never a bare `deno test`: the task sets `WUT_ENV=test`, which loads
 `settings-test.toml` and the fixtures in `./cfg`. Without it the tests read the live wut-config that `settings.toml`
