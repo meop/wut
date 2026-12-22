@@ -108,7 +108,7 @@ esac`,
   // every check reads --parseable, one full path per line
   pnpm: `case "$*" in
   "list --global") printf '/home/x/.local/share/pnpm/global/v11 (PRIVATE)\\n\u2502\\n\u251c\u2500\u2500 node@26.2.0\\n\u2514\u2500\u2500 npm@12.0.2\\n' ;;
-  "list --global --parseable") printf '/home/x/.local/share/pnpm/global/v11\\n/home/x/.local/share/pnpm/global/v11/bf5-19e/node_modules/node\\n/home/x/.local/share/pnpm/global/v11/833-1a0/node_modules/npm\\n/home/x/.local/share/pnpm/global/v11/aa1-2b3/node_modules/@scope/tool\\n' ;;
+  "list --global --parseable") printf '/home/x/.local/share/pnpm/global/v11\\n/home/x/.local/share/pnpm/global/v11/bf5-19e/node_modules/.pnpm-tools/node\\n/home/x/.local/share/pnpm/global/v11/833-1a0/node_modules/npm\\n/home/x/.local/share/pnpm/global/v11/aa1-2b3/node_modules/@scope/tool\\n' ;;
   *) exit 1 ;;
 esac`,
   // `brew list --versions <name>` resolves formulae only, so it exits 1 on an installed cask
@@ -1740,7 +1740,7 @@ Deno.test("nu / pack / a manager's tidy says what it did", async () => {
 
 Deno.test('nu / pack / pnpm sets its runtimes to latest and updates its packages', async () => {
   const pnpm = `case "$*" in
-  "list --global --parseable") printf '/h/global/v11\\n/h/global/v11/a/node_modules/node\\n/h/global/v11/b/node_modules/npm\\n/h/global/v11/c/node_modules/deno\\n' ;;
+  "list --global --parseable") printf '/h/global/v11\\n/h/global/v11/a/node_modules/.pnpm-tools/node\\n/h/global/v11/b/node_modules/npm\\n/h/global/v11/c/node_modules/deno\\n' ;;
   "list --global --json") printf '[{"dependencies":{"node":{"version":"26.2.0"},"npm":{"version":"12.0.2"},"deno":{"version":"2.9.7"}}}]' ;;
   *) exit 1 ;;
 esac`
@@ -2059,7 +2059,9 @@ Deno.test('nu / pack / of the gos here, the local one is the row, asked inside i
 
 const PNPM = (listed: Array<string>) =>
   `case "$*" in
-  "list --global --parseable") printf '${listed.map((n) => `/g/node_modules/${n}\\n`).join('')}' ;;
+  "list --global --parseable") printf '${
+    listed.map((n) => `/g/node_modules/${n === 'node' ? '.pnpm-tools/node' : n}\\n`).join('')
+  }' ;;
   "bin --global") printf '%s\\n' "\${0%/*}" ;;
   *) exit 0 ;;
 esac`

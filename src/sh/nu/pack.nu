@@ -248,7 +248,9 @@ def --env packPnpmInstalled [] {
   packListedNames [pnpm list --global --parseable] { |line|
     let parts = ($line | path split)
     let at = ($parts | enumerate | where item == 'node_modules' | get -o 0.index)
-    if $at == null { null } else { $parts | skip ($at + 1) | str join '/' }
+    if $at == null { return null }
+    # a runtime's path ends node_modules/.pnpm-tools/node
+    $parts | skip ($at + 1) | where { |p| $p != '.pnpm-tools' } | str join '/'
   }
 }
 
