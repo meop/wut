@@ -223,6 +223,189 @@ does not apply to a pod; podman's documented way is an `[Install]` section, and 
 rewritten without touching it (`podman-systemd.unit(5)`, enabling unit files). A docker stack keeps a stop across
 reboots only under `restart: unless-stopped`; `always` starts what was stopped again whenever the daemon starts.
 
+## Networks: bridge, macvlan or macvtap
+
+wut makes no network device on the host: the link an instance names has to exist.
+
+|                          | Bridge                  | macvlan, and macvtap for a vm                        |
+| ------------------------ | ----------------------- | ---------------------------------------------------- |
+| The host's nic           | becomes a port of `br0` | stays, and each guest is a second mac on it          |
+| The host's address       | moves to `br0`          | moves to a macvlan of its own, `mvl0`                |
+| Host and guests can talk | yes                     | only from `mvl0`: a macvlan never reaches its parent |
+| One link serves          | every container and vm  | every container, but a vm takes a macvtap each       |
+
+Use a bridge unless the host's nic cannot become a port of one. Neither works on wifi, where an access point takes
+frames only from the mac that joined it.
+
+### The host's side of macvlan
+
+wut-config's `networkctl` script sets up either layout, and adds the macvtap when asked. What it writes for macvlan, for
+a nic `eth0`:
+
+```ini
+# 20-eth0.network: the nic is up and carries no address
+[Match]
+Name=eth0
+[Link]
+RequiredForOnline=carrier
+[Network]
+MACVLAN=mvl0
+MACVTAP=mvt0
+DHCP=no
+IPv6AcceptRA=false
+LinkLocalAddressing=no
+
+# 12-mvl0.netdev
+[NetDev]
+Name=mvl0
+Kind=macvlan
+[MACVLAN]
+Mode=bridge
+
+# 12-mvl0.network: the host's own address
+[Match]
+Name=mvl0
+[Link]
+AllMulticast=true
+RequiredForOnline=routable
+[Network]
+BindCarrier=eth0
+DHCP=yes
+
+# 13-mvt0.netdev, one per vm
+[NetDev]
+Name=mvt0
+Kind=macvtap
+[MACVTAP]
+Mode=bridge
+
+# 13-mvt0.network: up, and no address, since the guest has it
+[Match]
+Name=mvt0
+[Link]
+AllMulticast=true
+[Network]
+DHCP=no
+IPv6AcceptRA=false
+LinkLocalAddressing=no
+```
+
+Containers name the nic itself, `eth0`, except in lxc, where `mvl0` works as well.
+
+### Qemu
+
+```yaml
+environment:
+  - nic=br0
+  - nic_mac=52:54:00:74:65:73
+qemu:
+  arguments:
+    - -netdev tap,id=net0,br={nic},helper=/usr/lib/qemu/qemu-bridge-helper,vhost=on
+    - -device virtio-net-pci,netdev=net0,mac={nic_mac}
+```
+
+A macvtap has no helper. Its device is `/dev/tap<ifindex>`, which the shell opens for qemu, so the redirections are part
+of the argument:
+
+```yaml
+environment:
+  - nic=mvt0
+qemu:
+  arguments:
+    - -netdev tap,id=net0,fd=3,vhost=on,vhostfd=4 3<> /dev/tap{nic_if_index} 4<> /dev/vhost-net
+    - -device virtio-net-pci,netdev=net0,mac={nic_mac}
+```
+
+The guest must use the macvtap's own mac, or it receives nothing. Leaving out `nic_mac` does that: wut reads it, and
+`nic_if_index`, from the nic. Both are read at add time, so an index that changed at a reboot needs a sync.
+
+### Podman
+
+In `cfg/virt/podman.yaml`, named by a pod's `io.podman.kube.network`. `mode: unmanaged` leaves the bridge to the host.
+`ipam: dhcp` has the router address the pods, through podman's `netavark-dhcp-proxy.socket`, which must be enabled.
+
+```yaml
+podman:
+  networks:
+    net0:
+      driver: bridge
+      interface: br0
+      ipam: dhcp
+      options:
+        mode: unmanaged
+    net1:
+      driver: macvlan
+      interface: eth0
+      ipam: dhcp
+      options:
+        mode: bridge
+```
+
+A pod keeps its lease and its name on the lan through `io.podman.kube.podmanargs.mac-address`. Podman's dns runs on a
+bridge only, so pods on a macvlan find each other through the lan's.
+
+### Docker
+
+A compose file states its own network. Docker has no dhcp for a macvlan, so a container gets a fixed address, one the
+router's dhcp leaves alone. Without one docker picks from the whole subnet, unless the network's `ip_range` narrows it.
+
+```yaml
+services:
+  web:
+    networks:
+      lan:
+        ipv4_address: 192.168.0.241
+networks:
+  lan:
+    driver: macvlan
+    driver_opts:
+      parent: eth0
+    ipam:
+      config:
+        - subnet: 192.168.0.0/24
+          gateway: 192.168.0.1
+```
+
+Without `networks`, a stack is on a bridge of docker's own behind the host's address, reached through `ports`. A macvlan
+ignores `ports`: every port of the container is on the lan. It suits one container that needs an address of its own,
+such as a dns server, more than a stack.
+
+### Lxc
+
+```yaml
+lxc:
+  network:
+    name: eth0
+    hwaddr: 00:16:3e:64:65:76
+    link: br0
+    type: veth
+```
+
+For a macvlan, `type: macvlan` and `link: mvl0`; `mode` is `bridge` unless set.
+
+## Qemu: disks for a windows guest
+
+What a qcow2 on an nvme drive wants, and why:
+
+```yaml
+- -object iothread,id=iot0
+- -device virtio-scsi-pci,id=scsi0,num_queues=1,iothread=iot0
+- -blockdev driver=file,node-name=file0,aio=native,cache.direct=on,discard=unmap,filename={virt_qemu_dir_path}/{instance}/os.img
+- -blockdev driver=qcow2,node-name=ssd0,file=file0,discard=unmap,l2-cache-size=67108864
+- -device scsi-hd,bus=scsi0.0,scsi-id=0,drive=ssd0,rotation_rate=1,discard_granularity=65536,werror=stop,rerror=stop
+```
+
+- `num_queues`: qemu's default is one per vcpu. One queue on one iothread does about 125k random 4k reads a second; more
+  queues help only past that, at a depth desktops do not reach.
+- `discard=unmap` on both nodes: the format node passes the guest's trim on, the file node punches the hole.
+- `discard_granularity=65536`: windows fails to retrim at the 4k default
+  ([virtio-win #1574](https://github.com/virtio-win/kvm-guest-drivers-windows/issues/1574)), and 64k is qcow2's cluster,
+  the smallest hole there is.
+- `l2-cache-size`: the disk's size / 64k * 8 bytes covers all of it; 64m is 512g.
+- `werror=stop,rerror=stop`: a host i/o error pauses the vm instead of reaching ntfs.
+- A second iothread for one controller needs `iothread-vq-mapping`, which only the json form of `-device` takes, and the
+  disk must be json as well ([qemu #4686](https://gitlab.com/qemu-project/qemu/-/work_items/4686)).
+
 ## Lxc: btrfs roots and a host-only bridge
 
 On btrfs, `lxc-create` makes each root a subvolume of its own (`--bdev btrfs`, `lxc.rootfs.path = btrfs:...`), so a

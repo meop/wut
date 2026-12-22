@@ -90,7 +90,7 @@ action and tool.
 - [docs/OPS.md](docs/OPS.md): the shape every op shares, the prompt, the host lock, ctrl-c.
 - [docs/COMMANDS.md](docs/COMMANDS.md): how a term matches a name.
 - [docs/PACK.md](docs/PACK.md): packs, groups, plans, toolchain managers.
-- [docs/VIRT.md](docs/VIRT.md): instances, podman layers, qemu, lxc, snapshots.
+- [docs/VIRT.md](docs/VIRT.md): instances, networks, podman layers, qemu, lxc, snapshots.
 - [docs/FILE.md](docs/FILE.md): file keys, sync, generated sources.
 - [docs/SCRIPT.md](docs/SCRIPT.md): script ownership and client gates.
 - [docs/RULES.md](docs/RULES.md): the shape of `file.yaml`, pack group yaml and `script.yaml`.
