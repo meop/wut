@@ -321,7 +321,7 @@ def opPrintMaybeRunCmd --wrapped [...args] {
 
 \$env.SH_VERS_MAJOR = 0
 
-\$env.SH_VERS_MINOR = 116
+\$env.SH_VERS_MINOR = 118
 
 do {
   let major = \$env.SH_VERS_MAJOR | into int
@@ -336,7 +336,7 @@ do {
 
 \$env.NU_VERS_MAJOR = 0
 
-\$env.NU_VERS_MINOR = 116
+\$env.NU_VERS_MINOR = 118
 
 \$env.NU_VERS_PATCH = 0
 
@@ -701,7 +701,7 @@ def opPrintMaybeRunCmd --wrapped [...args] {
 
 \$env.SH_VERS_MAJOR = 0
 
-\$env.SH_VERS_MINOR = 116
+\$env.SH_VERS_MINOR = 118
 
 do {
   let major = \$env.SH_VERS_MAJOR | into int
@@ -716,7 +716,7 @@ do {
 
 \$env.NU_VERS_MAJOR = 0
 
-\$env.NU_VERS_MINOR = 116
+\$env.NU_VERS_MINOR = 118
 
 \$env.NU_VERS_PATCH = 0
 
@@ -1171,7 +1171,7 @@ def opPrintMaybeRunCmd --wrapped [...args] {
 
 \$env.SH_VERS_MAJOR = 0
 
-\$env.SH_VERS_MINOR = 116
+\$env.SH_VERS_MINOR = 118
 
 do {
   let major = \$env.SH_VERS_MAJOR | into int
@@ -1186,7 +1186,7 @@ do {
 
 \$env.NU_VERS_MAJOR = 0
 
-\$env.NU_VERS_MINOR = 116
+\$env.NU_VERS_MINOR = 118
 
 \$env.NU_VERS_PATCH = 0
 
@@ -2267,7 +2267,7 @@ def opPrintMaybeRunCmd --wrapped [...args] {
 
 \$env.SH_VERS_MAJOR = 0
 
-\$env.SH_VERS_MINOR = 116
+\$env.SH_VERS_MINOR = 118
 
 do {
   let major = \$env.SH_VERS_MAJOR | into int
@@ -2282,7 +2282,7 @@ do {
 
 \$env.NU_VERS_MAJOR = 0
 
-\$env.NU_VERS_MINOR = 116
+\$env.NU_VERS_MINOR = 118
 
 \$env.NU_VERS_PATCH = 0
 
@@ -3682,7 +3682,7 @@ def opPrintMaybeRunCmd --wrapped [...args] {
 
 \$env.SH_VERS_MAJOR = 0
 
-\$env.SH_VERS_MINOR = 116
+\$env.SH_VERS_MINOR = 118
 
 do {
   let major = \$env.SH_VERS_MAJOR | into int
@@ -3697,7 +3697,7 @@ do {
 
 \$env.NU_VERS_MAJOR = 0
 
-\$env.NU_VERS_MINOR = 116
+\$env.NU_VERS_MINOR = 118
 
 \$env.NU_VERS_PATCH = 0
 
@@ -4537,7 +4537,7 @@ def opPrintMaybeRunCmd --wrapped [...args] {
 
 \$env.SH_VERS_MAJOR = 0
 
-\$env.SH_VERS_MINOR = 116
+\$env.SH_VERS_MINOR = 118
 
 do {
   let major = \$env.SH_VERS_MAJOR | into int
@@ -4552,7 +4552,7 @@ do {
 
 \$env.NU_VERS_MAJOR = 0
 
-\$env.NU_VERS_MINOR = 116
+\$env.NU_VERS_MINOR = 118
 
 \$env.NU_VERS_PATCH = 0
 

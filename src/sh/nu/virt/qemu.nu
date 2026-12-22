@@ -383,8 +383,7 @@ def --env virtQemu [] {
         ## the handover needs to settle before the gpu is rebound
         'sleep 2',
       ]
-      # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
-      opPrintMaybeRunCmd $"r##'(($unbindEfiFbLines | str join "\n") + "\n")'##" '|' sudo tee $unbindEfiFbScriptFilePath '|' ignore
+      opPrintMaybeRunCmd $"r#'(($unbindEfiFbLines | str join "\n") + "\n")'#" '|' sudo tee $unbindEfiFbScriptFilePath '|' ignore
       opPrintMaybeRunCmd sudo chmod +x $unbindEfiFbScriptFilePath
       $serviceLines = $serviceLines | append $"ExecStartPre=($unbindEfiFbScriptFilePath)"
 
@@ -409,8 +408,7 @@ def --env virtQemu [] {
           ## usually already bound at host boot, so the settle is dead time unless something moved
           'if [ -n "$rebound" ]; then sleep 2; fi',
         ]
-        # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
-        opPrintMaybeRunCmd $"r##'(($rebindLines | str join "\n") + "\n")'##" '|' sudo tee $rebindScriptFilePath '|' ignore
+        opPrintMaybeRunCmd $"r#'(($rebindLines | str join "\n") + "\n")'#" '|' sudo tee $rebindScriptFilePath '|' ignore
         opPrintMaybeRunCmd sudo chmod +x $rebindScriptFilePath
         $serviceLines = $serviceLines | append $"ExecStartPre=($rebindScriptFilePath)"
       } else {
@@ -433,8 +431,7 @@ def --env virtQemu [] {
           'done',
           'exit 1',
         ]
-        # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
-        opPrintMaybeRunCmd $"r##'(($swtpmLines | str join "\n") + "\n")'##" '|' sudo tee $swtpmScriptFilePath '|' ignore
+        opPrintMaybeRunCmd $"r#'(($swtpmLines | str join "\n") + "\n")'#" '|' sudo tee $swtpmScriptFilePath '|' ignore
         opPrintMaybeRunCmd sudo chmod +x $swtpmScriptFilePath
         $serviceLines = $serviceLines | append [
           $"ExecStartPre=-/usr/bin/pkill --full \"(virtSwtpmMatch $instance)\"",
@@ -452,8 +449,7 @@ def --env virtQemu [] {
       let qemuScriptFilePath = ($configDirPath | path join qemu.sh)
       let qemuArgs = (replaceEnv $qemuEnv ($merged | get qemu?.arguments? | default [])) | append [$"-pidfile ($pidFilePath)", '-daemonize']
       let qemuCmd = (qemuCmdWrap $qemuBin $qemuArgs)
-      # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
-      opPrintMaybeRunCmd $"r##'((['#!/usr/bin/bash', ('exec ' + $qemuCmd)] | str join "\n") + "\n")'##" '|' sudo tee $qemuScriptFilePath '|' ignore
+      opPrintMaybeRunCmd $"r#'((['#!/usr/bin/bash', ('exec ' + $qemuCmd)] | str join "\n") + "\n")'#" '|' sudo tee $qemuScriptFilePath '|' ignore
       opPrintMaybeRunCmd sudo chmod +x $qemuScriptFilePath
       $serviceLines = $serviceLines | append $"ExecStart=($qemuScriptFilePath)"
 
@@ -483,8 +479,7 @@ def --env virtQemu [] {
         '  waited=$((waited + 1))',
         'done',
       ]
-      # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
-      opPrintMaybeRunCmd $"r##'(($shutdownLines | str join "\n") + "\n")'##" '|' sudo tee $shutdownScriptFilePath '|' ignore
+      opPrintMaybeRunCmd $"r#'(($shutdownLines | str join "\n") + "\n")'#" '|' sudo tee $shutdownScriptFilePath '|' ignore
       opPrintMaybeRunCmd sudo chmod +x $shutdownScriptFilePath
       $serviceLines = $serviceLines | append $"ExecStop=($shutdownScriptFilePath) ($qmpSocketPath) ($pidFilePath) 45"
 
@@ -543,8 +538,7 @@ def --env virtQemu [] {
           '  done',
           ') > /dev/null 2>&1 &',
         ]
-        # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
-        opPrintMaybeRunCmd $"r##'(($pinLines | str join "\n") + "\n")'##" '|' sudo tee $pinScriptFilePath '|' ignore
+        opPrintMaybeRunCmd $"r#'(($pinLines | str join "\n") + "\n")'#" '|' sudo tee $pinScriptFilePath '|' ignore
         opPrintMaybeRunCmd sudo chmod +x $pinScriptFilePath
         $serviceLines = $serviceLines | append $"ExecStartPost=($pinScriptFilePath)"
       } else {
@@ -607,8 +601,7 @@ def --env virtQemu [] {
       let swtpmArgs = replaceEnv $qemuEnv ($merged | get swtpm?.arguments? | default [])
       let swtpmCmd = (qemuCmdWrap 'swtpm' $swtpmArgs)
 
-      # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
-      opPrintMaybeRunCmd $"r##'((['#!/usr/bin/bash', ('exec ' + $swtpmCmd)] | str join "\n") + "\n")'##" '|' sudo tee $swtpmScriptFilePath '|' ignore
+      opPrintMaybeRunCmd $"r#'((['#!/usr/bin/bash', ('exec ' + $swtpmCmd)] | str join "\n") + "\n")'#" '|' sudo tee $swtpmScriptFilePath '|' ignore
       opPrintMaybeRunCmd sudo chmod +x $swtpmScriptFilePath
       try { opPrintMaybeRunCmd sudo pkill --full --ignore-ancestors (virtSwtpmMatch $instance) } catch { |e| opRethrowInterrupt $e }
       opPrintMaybeRunCmd sudo rm -f $"($tmpDirPath)/tpm.socket"
@@ -620,8 +613,7 @@ def --env virtQemu [] {
     let qemuArgs = replaceEnv $qemuEnv ($merged | get qemu?.arguments? | default [])
       | where { |a| not (($a | str starts-with '-daemonize') or ($a | str starts-with '-pidfile')) }
     let qemuCmd = (qemuCmdWrap $qemuBin $qemuArgs)
-    # r##, since content starts with #! and nushell misparses r#'# as a comment start: https://github.com/nushell/nushell/pull/14548
-    opPrintMaybeRunCmd $"r##'((['#!/usr/bin/bash', ('exec ' + $qemuCmd)] | str join "\n") + "\n")'##" '|' sudo tee $qemuScriptFilePath '|' ignore
+    opPrintMaybeRunCmd $"r#'((['#!/usr/bin/bash', ('exec ' + $qemuCmd)] | str join "\n") + "\n")'#" '|' sudo tee $qemuScriptFilePath '|' ignore
     opPrintMaybeRunCmd sudo chmod +x $qemuScriptFilePath
 
     # the cleanup runs however qemu ended, twice if a ctrl-c cuts it short
